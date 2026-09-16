@@ -5,6 +5,8 @@ namespace Inventar.ViewModels.Inventory
     public class ScannedProductViewModel
     {
         public string LineId { get; set; } = Guid.NewGuid().ToString("N");
+        public long ActivityOrder { get; set; }
+        public int? ExistingSaleId { get; set; }
         public int Id { get; set; }
         public string Name { get; set; }
         public string ProductNumber { get; set; }
@@ -39,6 +41,9 @@ namespace Inventar.ViewModels.Inventory
         public decimal Price { get; set; }
         public bool PerM2 { get; set; }
         public bool PoMjeri { get; set; }
+        public bool HasDzakInventory { get; set; }
+        public bool IsDzakSale { get; set; }
+        public List<DzakAllocationItemViewModel> DzakAllocations { get; set; } = new();
         public bool IsDirectSaleProduct { get; set; }
         public decimal? DirectSaleOriginalTotal { get; set; }
         public string? UnID { get; set; }

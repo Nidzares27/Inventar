@@ -17,6 +17,8 @@ namespace Inventar.Data
         public DbSet<Dug> Dugovanja { get; set; }
 
         public DbSet<ProductImage> ProductImages { get; set; }
+        public DbSet<Dzak> Dzaks { get; set; }
+        public DbSet<ProdajaDzakAllocation> ProdajaDzakAllocations { get; set; }
         public DbSet<WebOrder> WebOrders { get; set; }
         public DbSet<WebOrderItem> WebOrderItems { get; set; }
         public DbSet<WebOrderStatusHistory> WebOrderStatusHistory { get; set; }
@@ -30,6 +32,11 @@ namespace Inventar.Data
             {
                 entity.Property(x => x.Price).HasColumnType("decimal(18,2)");
                 entity.Property(x => x.OnlinePrice).HasColumnType("decimal(18,2)");
+                entity.Property(x => x.Shape).HasMaxLength(100).HasDefaultValue(Tepih.DefaultShapeValue);
+                entity.Property(x => x.Warehouse).HasMaxLength(20);
+                entity.ToTable(table => table.HasCheckConstraint(
+                    "CK_Tepisi_Warehouse",
+                    "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')"));
                 entity.Property(x => x.RowVersion).IsRowVersion();
                 entity.HasIndex(x => x.Slug).IsUnique().HasFilter("[Slug] IS NOT NULL");
                 entity.HasIndex(x => x.UnID).IsUnique().HasFilter("[UnID] IS NOT NULL");
@@ -44,6 +51,21 @@ namespace Inventar.Data
                 entity.HasIndex(x => new { x.TepihId, x.IsPrimary });
                 entity.HasOne(x => x.Tepih)
                     .WithMany(x => x.ProductImages)
+                    .HasForeignKey(x => x.TepihId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Dzak>(entity =>
+            {
+                entity.Property(x => x.Sacks).IsRequired();
+                entity.Property(x => x.Quantity).IsRequired();
+                entity.Property(x => x.SackCapacity).IsRequired();
+                entity.Property(x => x.Warehouse).HasMaxLength(20);
+                entity.ToTable(table => table.HasCheckConstraint(
+                    "CK_Dzaks_Warehouse",
+                    "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')"));
+                entity.HasOne(x => x.Tepih)
+                    .WithMany(x => x.Dzaks)
                     .HasForeignKey(x => x.TepihId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
@@ -111,6 +133,18 @@ namespace Inventar.Data
             {
                 entity.Property(x => x.Price).HasColumnType("decimal(18,4)");
                 entity.Property(x => x.DirectSaleOriginalTotal).HasColumnType("decimal(18,2)");
+            });
+
+            builder.Entity<ProdajaDzakAllocation>(entity =>
+            {
+                entity.Property(x => x.Warehouse).HasMaxLength(20);
+                entity.ToTable(table => table.HasCheckConstraint(
+                    "CK_ProdajaDzakAllocations_Warehouse",
+                    "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')"));
+                entity.HasOne(x => x.Prodaja)
+                    .WithMany(x => x.DzakAllocations)
+                    .HasForeignKey(x => x.ProdajaId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             builder.Entity<Dug>(entity =>

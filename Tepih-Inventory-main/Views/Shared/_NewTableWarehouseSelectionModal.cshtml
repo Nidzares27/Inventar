@@ -1,0 +1,45 @@
+@{
+    var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var title = resourceManager.GetString("NewTableWarehouseSelection") ?? "New table warehouse selection";
+    var instruction = resourceManager.GetString("ChooseNewTableWarehouses") ?? "Choose the warehouses from which you want the results.";
+    var warning = resourceManager.GetString("NewTableWarehouseSelectionWarning") ?? "To change this selection, you must first delete the entire new table.";
+    var confirm = resourceManager.GetString("ConfirmWarehouseSelection") ?? "Confirm selection";
+    var warehouse = resourceManager.GetString("Warehouse") ?? "Warehouse";
+}
+
+<div class="modal fade" id="newTableWarehouseSelectionModal" tabindex="-1" aria-labelledby="newTableWarehouseSelectionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newTableWarehouseSelectionModalLabel">@title</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>@instruction</p>
+                <p class="alert alert-warning mb-3">@warning</p>
+                <fieldset class="inventory-report-warehouse-filters inventory-report-new-table-warehouse-filters">
+                    <legend class="visually-hidden">@warehouse</legend>
+                    <label class="form-check">
+                        <input class="form-check-input inventory-report-new-table-warehouse-filter"
+                               type="checkbox"
+                               data-warehouse="kasmir"
+                               checked="@includeKasmir" />
+                        <span class="form-check-label">@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+                    </label>
+                    <label class="form-check">
+                        <input class="form-check-input inventory-report-new-table-warehouse-filter"
+                               type="checkbox"
+                               data-warehouse="nagrada"
+                               checked="@includeNagrada" />
+                        <span class="form-check-label">@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+                    </label>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="confirmNewTableWarehouseSelection">@confirm</button>
+            </div>
+        </div>
+    </div>
+</div>

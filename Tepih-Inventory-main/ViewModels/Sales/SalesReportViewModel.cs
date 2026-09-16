@@ -14,9 +14,12 @@ namespace Inventar.ViewModels.Sales
         public string? Size { get; set; }
         public string Color { get; set; }
         public int TotalQuantity { get; set; }
+        public int TotalQuantityPerM2 { get; set; }
+        public int TotalQuantityPerUnit { get; set; }
         public decimal TotalPrice { get; set; }
         public decimal Price { get; set; }
         public bool PerM2 { get; set; }
+        public bool IsDirectSaleProduct { get; set; }
         [Range(0, 100)]
         public int? Rabat { get; set; }
     }

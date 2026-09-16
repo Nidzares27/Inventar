@@ -13,10 +13,10 @@
 }
 
 <div class="inventory-report-page">
-    <div class="inventory-report-toolbar">
+    <div class="inventory-report-toolbar inventory-report-toolbar--new-table">
         <button type="button" id="toggleCustomTable" class="btn btn-primary">@Inventar.Resources.Resource.CreateNewTable</button>
 
-        <div class="inventory-report-toolbar__search">
+        <div class="inventory-report-toolbar__search" hidden>
             <input type="text"
                    id="customTableProductName"
                    class="form-control"
@@ -28,7 +28,7 @@
                     <option value="@name"></option>
                 }
             </datalist>
-            <button type="button" id="addToCustomTable" class="btn btn-outline-primary" disabled>@Inventar.Resources.Resource.Add</button>
+            <span id="addToCustomTable" hidden aria-hidden="true"></span>
         </div>
     </div>
 
@@ -58,6 +58,7 @@
     <section class="inventory-report-card">
         <div class="inventory-report-card__header">
             <h2 class="inventory-report-card__title">@Inventar.Resources.Resource.ReportPerUnit</h2>
+            <partial name="_WarehouseReportFilters" />
         </div>
 
         <div class="table-responsive">
@@ -68,7 +69,7 @@
                         <th>@Inventar.Resources.Resource.Quantity</th>
                     </tr>
                     <tr class="inventory-report-table__filters">
-                        <th>
+                        <th colspan="2">
                             <div class="inventory-report-filter-stack">
                                 <input type="text"
                                        id="productNameFilter"
@@ -80,7 +81,6 @@
                                 </div>
                             </div>
                         </th>
-                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,6 +120,8 @@
         </div>
     </section>
 </div>
+
+<partial name="_NewTableWarehouseSelectionModal" />
 
 @section Scripts {
     <script>
@@ -289,6 +291,7 @@
             }
 
             async function downloadReport(url, payload, fileName) {
+                payload = { ...payload, ...(window.InventarWarehouseReportFilters?.getSelection() ?? {}) };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

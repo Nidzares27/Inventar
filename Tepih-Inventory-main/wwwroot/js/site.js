@@ -249,6 +249,408 @@
 })();
 
 (function () {
+    function normalizeValue(value) {
+        return (value || '').trim().toLocaleUpperCase();
+    }
+
+    function getRowValue(row, key) {
+        if (!row || !key) {
+            return '';
+        }
+
+        if (Object.prototype.hasOwnProperty.call(row, key)) {
+            return typeof row[key] === 'string' ? row[key].trim() : '';
+        }
+
+        var pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+        if (Object.prototype.hasOwnProperty.call(row, pascalKey)) {
+            return typeof row[pascalKey] === 'string' ? row[pascalKey].trim() : '';
+        }
+
+        var matchingKey = Object.keys(row).find(function (candidate) {
+            return candidate.toLocaleUpperCase() === key.toLocaleUpperCase();
+        });
+
+        if (!matchingKey) {
+            return '';
+        }
+
+        return typeof row[matchingKey] === 'string' ? row[matchingKey].trim() : '';
+    }
+
+    function sortValues(values) {
+        return values.sort(function (left, right) {
+            return left.localeCompare(right, undefined, { sensitivity: 'base' });
+        });
+    }
+
+    function createOptionButton(value, label, extraClassName) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'inventar-filter-combobox__option' + (extraClassName ? ' ' + extraClassName : '');
+        button.dataset.value = value;
+        button.textContent = label;
+        return button;
+    }
+
+    function resolveAvailableOptions(rows, states, targetKey, searchText) {
+        var normalizedSearch = normalizeValue(searchText);
+        var uniqueValues = new Map();
+        var exactMatches = [];
+        var partialMatches = [];
+
+        rows.forEach(function (row) {
+            var matchesOtherSelections = states.every(function (state) {
+                if (state.key === targetKey) {
+                    return true;
+                }
+
+                var selectedValue = state.hiddenInput.value;
+                if (!selectedValue) {
+                    return true;
+                }
+
+                return normalizeValue(getRowValue(row, state.key)) === normalizeValue(selectedValue);
+            });
+
+            if (!matchesOtherSelections) {
+                return;
+            }
+
+            var candidate = getRowValue(row, targetKey);
+            if (!candidate) {
+                return;
+            }
+
+            var normalizedCandidate = normalizeValue(candidate);
+
+            if (normalizedSearch && !normalizedCandidate.includes(normalizedSearch)) {
+                return;
+            }
+
+            if (!uniqueValues.has(normalizedCandidate)) {
+                uniqueValues.set(normalizedCandidate, candidate);
+
+                if (normalizedSearch && normalizedCandidate === normalizedSearch) {
+                    exactMatches.push(candidate);
+                } else {
+                    partialMatches.push(candidate);
+                }
+            }
+        });
+
+        if (exactMatches.length > 0) {
+            return sortValues(exactMatches);
+        }
+
+        if (normalizedSearch) {
+            return sortValues(partialMatches);
+        }
+
+        return sortValues(Array.from(uniqueValues.values()));
+    }
+
+    function closeDropdown(state, revertText) {
+        if (!state) {
+            return;
+        }
+
+        state.wrapper.classList.remove('is-open');
+        state.menu.hidden = true;
+        state.highlightedIndex = -1;
+
+        if (revertText) {
+            state.textInput.value = state.hiddenInput.value;
+        }
+    }
+
+    function updateHighlightedOption(state) {
+        var buttons = state.optionsContainer.querySelectorAll('.inventar-filter-combobox__option');
+        buttons.forEach(function (button, index) {
+            button.classList.toggle('is-active', index === state.highlightedIndex);
+        });
+    }
+
+    function renderOptions(state, rows, states, searchText, emptyText) {
+        var options = resolveAvailableOptions(rows, states, state.key, searchText);
+        state.availableOptions = options.slice();
+        state.optionsContainer.innerHTML = '';
+
+        var clearButton = createOptionButton('', '—', 'inventar-filter-combobox__option--clear');
+        state.optionsContainer.appendChild(clearButton);
+
+        if (options.length === 0) {
+            var emptyButton = createOptionButton('', emptyText || '—', 'inventar-filter-combobox__option--empty');
+            emptyButton.disabled = true;
+            emptyButton.tabIndex = -1;
+            state.optionsContainer.appendChild(emptyButton);
+        } else {
+            options.forEach(function (option) {
+                state.optionsContainer.appendChild(createOptionButton(option, option));
+            });
+        }
+
+        state.highlightedIndex = options.length > 0 ? 1 : 0;
+        updateHighlightedOption(state);
+    }
+
+    function clearInvalidSelections(changedKey, rows, states) {
+        states.forEach(function (state) {
+            if (state.key === changedKey || !state.hiddenInput.value) {
+                return;
+            }
+
+            var allowedOptions = resolveAvailableOptions(rows, states, state.key, '');
+            var isStillValid = allowedOptions.some(function (option) {
+                return normalizeValue(option) === normalizeValue(state.hiddenInput.value);
+            });
+
+            if (!isStillValid) {
+                state.hiddenInput.value = '';
+                state.textInput.value = '';
+            }
+        });
+    }
+
+    function commitSelection(state, value, rows, states) {
+        state.hiddenInput.value = value;
+        state.textInput.value = value;
+        clearInvalidSelections(state.key, rows, states);
+    }
+
+    function tryCommitUniqueSearch(state, rows, states) {
+        var searchText = (state.textInput.value || '').trim();
+        if (!searchText) {
+            state.hiddenInput.value = '';
+            state.textInput.value = '';
+            return true;
+        }
+
+        var options = resolveAvailableOptions(rows, states, state.key, searchText);
+        var exactMatch = options.find(function (option) {
+            return normalizeValue(option) === normalizeValue(searchText);
+        });
+
+        if (exactMatch) {
+            commitSelection(state, exactMatch, rows, states);
+            return true;
+        }
+
+        if (options.length === 1) {
+            commitSelection(state, options[0], rows, states);
+            return true;
+        }
+
+        return false;
+    }
+
+    function initializeDependentDropdownGroup(config) {
+        if (!config || !Array.isArray(config.rows) || !Array.isArray(config.fields)) {
+            return;
+        }
+
+        var rows = config.rows
+            .map(function (row) {
+                var normalizedRow = {};
+                config.fields.forEach(function (field) {
+                    normalizedRow[field.key] = getRowValue(row, field.key);
+                });
+
+                return normalizedRow;
+            })
+            .filter(function (row) {
+                return config.fields.some(function (field) {
+                    return !!row[field.key];
+                });
+            });
+
+        var states = config.fields
+            .map(function (field) {
+                var wrapper = document.querySelector(field.wrapperSelector);
+                var textInput = document.getElementById(field.inputId);
+                if (!wrapper || !textInput) {
+                    return null;
+                }
+
+                var hiddenInput = wrapper.querySelector('input[type="hidden"]');
+                var menu = wrapper.querySelector('[data-combobox-menu]');
+                var optionsContainer = wrapper.querySelector('[data-combobox-options]');
+                if (!hiddenInput || !menu || !optionsContainer) {
+                    return null;
+                }
+
+                textInput.value = hiddenInput.value;
+
+                return {
+                    key: field.key,
+                    wrapper: wrapper,
+                    textInput: textInput,
+                    hiddenInput: hiddenInput,
+                    menu: menu,
+                    optionsContainer: optionsContainer,
+                    availableOptions: [],
+                    highlightedIndex: -1
+                };
+            })
+            .filter(function (state) {
+                return state !== null;
+            });
+
+        if (states.length === 0) {
+            return;
+        }
+
+        var activeState = null;
+        var emptyText = config.emptyText || '—';
+
+        function openDropdown(state, searchText) {
+            if (activeState && activeState !== state) {
+                closeDropdown(activeState, true);
+                activeState = null;
+            }
+
+            renderOptions(state, rows, states, searchText, emptyText);
+            state.menu.hidden = false;
+            state.wrapper.classList.add('is-open');
+            activeState = state;
+        }
+
+        function selectHighlightedOption(state) {
+            var optionButtons = state.optionsContainer.querySelectorAll('.inventar-filter-combobox__option:not(.inventar-filter-combobox__option--empty)');
+            if (optionButtons.length === 0) {
+                return false;
+            }
+
+            var optionIndex = state.highlightedIndex;
+            if (optionIndex < 0 || optionIndex >= optionButtons.length) {
+                optionIndex = 0;
+            }
+
+            var selectedButton = optionButtons[optionIndex];
+            if (!selectedButton) {
+                return false;
+            }
+
+            commitSelection(state, selectedButton.dataset.value || '', rows, states);
+            closeDropdown(state, false);
+            activeState = null;
+            return true;
+        }
+
+        states.forEach(function (state) {
+            state.textInput.addEventListener('focus', function () {
+                var searchText = normalizeValue(state.textInput.value) === normalizeValue(state.hiddenInput.value)
+                    ? ''
+                    : state.textInput.value;
+                openDropdown(state, searchText);
+            });
+
+            state.textInput.addEventListener('input', function () {
+                openDropdown(state, state.textInput.value);
+            });
+
+            state.textInput.addEventListener('keydown', function (event) {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    openDropdown(state, state.textInput.value);
+
+                    var optionButtons = state.optionsContainer.querySelectorAll('.inventar-filter-combobox__option:not(.inventar-filter-combobox__option--empty)');
+                    if (optionButtons.length === 0) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    var direction = event.key === 'ArrowDown' ? 1 : -1;
+                    state.highlightedIndex += direction;
+
+                    if (state.highlightedIndex < 0) {
+                        state.highlightedIndex = optionButtons.length - 1;
+                    } else if (state.highlightedIndex >= optionButtons.length) {
+                        state.highlightedIndex = 0;
+                    }
+
+                    updateHighlightedOption(state);
+                    return;
+                }
+
+                if (event.key === 'Enter') {
+                    if (activeState === state) {
+                        event.preventDefault();
+                        if (!selectHighlightedOption(state)) {
+                            tryCommitUniqueSearch(state, rows, states);
+                            closeDropdown(state, true);
+                            activeState = null;
+                        }
+                    }
+
+                    return;
+                }
+
+                if (event.key === 'Escape') {
+                    closeDropdown(state, true);
+                }
+            });
+
+            state.textInput.addEventListener('blur', function () {
+                window.setTimeout(function () {
+                    if (activeState === state && !state.wrapper.contains(document.activeElement)) {
+                        if (!tryCommitUniqueSearch(state, rows, states)) {
+                            state.textInput.value = state.hiddenInput.value;
+                        }
+
+                        closeDropdown(state, true);
+                        activeState = null;
+                    }
+                }, 120);
+            });
+
+            state.optionsContainer.addEventListener('mousedown', function (event) {
+                var button = event.target.closest('.inventar-filter-combobox__option:not(.inventar-filter-combobox__option--empty)');
+                if (!button) {
+                    return;
+                }
+
+                event.preventDefault();
+                commitSelection(state, button.dataset.value || '', rows, states);
+                closeDropdown(state, false);
+                activeState = null;
+            });
+        });
+
+        document.addEventListener('mousedown', function (event) {
+            if (!activeState) {
+                return;
+            }
+
+            if (activeState.wrapper.contains(event.target)) {
+                return;
+            }
+
+            if (!tryCommitUniqueSearch(activeState, rows, states)) {
+                activeState.textInput.value = activeState.hiddenInput.value;
+            }
+
+            closeDropdown(activeState, true);
+            activeState = null;
+        });
+
+        if (config.formSelector) {
+            var form = document.querySelector(config.formSelector);
+            form?.addEventListener('submit', function () {
+                states.forEach(function (state) {
+                    if (normalizeValue(state.textInput.value) !== normalizeValue(state.hiddenInput.value)) {
+                        tryCommitUniqueSearch(state, rows, states);
+                    }
+                });
+            });
+        }
+    }
+
+    window.InventarDependentDropdowns = {
+        init: initializeDependentDropdownGroup
+    };
+})();
+
+(function () {
     var fetchTrackingInitialized = false;
     var jqueryTrackingInitialized = false;
 
@@ -444,6 +846,45 @@
     window.InventarNumber = window.InventarNumber || {};
     window.InventarNumber.parseUiNumber = parseUiNumber;
 
+    window.InventarQuantitySplit = {
+        formatDisplayHtml: function (totalQuantity, totalQuantityPerM2, totalQuantityPerUnit) {
+            totalQuantity = Number(totalQuantity || 0);
+            totalQuantityPerM2 = Number(totalQuantityPerM2 || 0);
+            totalQuantityPerUnit = Number(totalQuantityPerUnit || 0);
+
+            if (totalQuantityPerM2 > 0 && totalQuantityPerUnit > 0) {
+                return totalQuantity
+                    + ' (<span class="inventory-report-quantity--m2">'
+                    + totalQuantityPerM2
+                    + '</span>+'
+                    + totalQuantityPerUnit
+                    + ')';
+            }
+
+            if (totalQuantityPerM2 > 0) {
+                return '<span class="inventory-report-quantity--m2">' + totalQuantity + '</span>';
+            }
+
+            return String(totalQuantity);
+        },
+        formatGrandTotalHtml: function (totalQuantityPerM2, totalQuantityPerUnit, labels) {
+            totalQuantityPerM2 = Number(totalQuantityPerM2 || 0);
+            totalQuantityPerUnit = Number(totalQuantityPerUnit || 0);
+
+            var perM2Label = labels && labels.perM2 ? labels.perM2 : 'Per m2';
+            var perUnitLabel = labels && labels.perUnit ? labels.perUnit : 'Per unit';
+
+            return '<span class="inventory-report-quantity--m2">'
+                + perM2Label
+                + ': '
+                + totalQuantityPerM2
+                + '</span> | '
+                + perUnitLabel
+                + ': '
+                + totalQuantityPerUnit;
+        }
+    };
+
     function defaultRowMatch(row) {
         return row.dataset.filterMatch !== 'false';
     }
@@ -624,7 +1065,7 @@
 })();
 
 (function () {
-    const restorableActionPattern = /\/(details|edit|delete)(\/|$|\?)/i;
+    const restorableActionPattern = /\/[^/?]*(details|edit|delete)(\/|$|\?)/i;
 
     function getSessionStorage() {
         try {
@@ -1079,4 +1520,205 @@
             });
         }
     };
+})();
+
+(function () {
+    function getWarehouseFilterInputs() {
+        return Array.from(document.querySelectorAll('.inventory-report-warehouse-filter'));
+    }
+
+    function getWarehouseSelection() {
+        var filters = getWarehouseFilterInputs();
+        var kasmirFilter = filters.find(function (input) {
+            return input.dataset.warehouse === 'kasmir';
+        });
+        var nagradaFilter = filters.find(function (input) {
+            return input.dataset.warehouse === 'nagrada';
+        });
+
+        return {
+            includeKasmir: kasmirFilter ? kasmirFilter.checked : true,
+            includeNagrada: nagradaFilter ? nagradaFilter.checked : true
+        };
+    }
+
+    function synchronizeWarehouseFilters(selection) {
+        getWarehouseFilterInputs().forEach(function (input) {
+            if (input.dataset.warehouse === 'kasmir') {
+                input.checked = selection.includeKasmir;
+            }
+
+            if (input.dataset.warehouse === 'nagrada') {
+                input.checked = selection.includeNagrada;
+            }
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        if (!(event.target instanceof HTMLInputElement) || !event.target.classList.contains('inventory-report-warehouse-filter')) {
+            return;
+        }
+
+        var selection = getWarehouseSelection();
+        if (event.target.dataset.warehouse === 'kasmir') {
+            selection.includeKasmir = event.target.checked;
+        }
+
+        if (event.target.dataset.warehouse === 'nagrada') {
+            selection.includeNagrada = event.target.checked;
+        }
+
+        synchronizeWarehouseFilters(selection);
+
+        var url = new URL(window.location.href);
+        url.searchParams.set('includeKasmir', selection.includeKasmir.toString());
+        url.searchParams.set('includeNagrada', selection.includeNagrada.toString());
+        window.InventarPageLoader?.showForNavigation();
+        window.location.assign(url.toString());
+    });
+
+    window.InventarWarehouseReportFilters = {
+        getSelection: getWarehouseSelection
+    };
+})();
+
+(function () {
+    function getNewTableWarehouseSelection(modalElement) {
+        var filters = Array.from(modalElement.querySelectorAll('.inventory-report-new-table-warehouse-filter'));
+        var kasmirFilter = filters.find(function (input) {
+            return input.dataset.warehouse === 'kasmir';
+        });
+        var nagradaFilter = filters.find(function (input) {
+            return input.dataset.warehouse === 'nagrada';
+        });
+
+        return {
+            includeKasmir: kasmirFilter ? kasmirFilter.checked : true,
+            includeNagrada: nagradaFilter ? nagradaFilter.checked : true
+        };
+    }
+
+    window.InventarNewTableWarehouseSelection = {
+        open: function (onConfirm) {
+            var modalElement = document.getElementById('newTableWarehouseSelectionModal');
+            var confirmButton = document.getElementById('confirmNewTableWarehouseSelection');
+            if (!modalElement || !confirmButton || typeof window.bootstrap === 'undefined') {
+                return;
+            }
+
+            var modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+            confirmButton.onclick = function () {
+                var selection = getNewTableWarehouseSelection(modalElement);
+                modal.hide();
+                onConfirm(selection);
+            };
+
+            modal.show();
+        }
+    };
+})();
+
+(function () {
+    const pendingCreationKey = 'inventar.newTable.pendingCreation';
+
+    function getCurrentWarehouseSelection() {
+        return window.InventarWarehouseReportFilters?.getSelection?.() ?? {
+            includeKasmir: true,
+            includeNagrada: true
+        };
+    }
+
+    function selectionsMatch(left, right) {
+        return left.includeKasmir === right.includeKasmir
+            && left.includeNagrada === right.includeNagrada;
+    }
+
+    function activateCustomTable(button) {
+        button.dataset.newTableWarehouseConfirmed = 'true';
+        button.click();
+    }
+
+    function initializeNewTableControls() {
+        const modalElement = document.getElementById('newTableWarehouseSelectionModal');
+        const toggleButton = document.getElementById('toggleCustomTable');
+        const customTableSection = document.getElementById('customTableSection');
+        const toolbar = toggleButton?.closest('.inventory-report-toolbar');
+        const searchContainer = toolbar?.querySelector('.inventory-report-toolbar__search');
+        const addButton = document.getElementById('addToCustomTable');
+
+        if (!modalElement || !toggleButton || !customTableSection || !searchContainer) {
+            return;
+        }
+
+        // A selection is added through the input itself, so the redundant button is not shown.
+        if (addButton) {
+            addButton.hidden = true;
+        }
+
+        function syncSearchVisibility() {
+            searchContainer.hidden = customTableSection.hidden;
+        }
+
+        syncSearchVisibility();
+        new MutationObserver(syncSearchVisibility).observe(customTableSection, {
+            attributes: true,
+            attributeFilter: ['hidden']
+        });
+
+        try {
+            const pendingCreation = JSON.parse(sessionStorage.getItem(pendingCreationKey) || 'null');
+            if (pendingCreation?.pathname === window.location.pathname) {
+                sessionStorage.removeItem(pendingCreationKey);
+                window.requestAnimationFrame(function () {
+                    activateCustomTable(toggleButton);
+                });
+            }
+        } catch {
+            sessionStorage.removeItem(pendingCreationKey);
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        const toggleButton = event.target.closest('#toggleCustomTable');
+        if (!toggleButton || !document.getElementById('newTableWarehouseSelectionModal')) {
+            return;
+        }
+
+        if (toggleButton.dataset.newTableWarehouseConfirmed === 'true') {
+            delete toggleButton.dataset.newTableWarehouseConfirmed;
+            return;
+        }
+
+        const customTableSection = document.getElementById('customTableSection');
+        if (!customTableSection?.hidden) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        window.InventarNewTableWarehouseSelection?.open(function (selection) {
+            const currentSelection = getCurrentWarehouseSelection();
+            if (selectionsMatch(selection, currentSelection)) {
+                activateCustomTable(toggleButton);
+                return;
+            }
+
+            sessionStorage.setItem(pendingCreationKey, JSON.stringify({
+                pathname: window.location.pathname
+            }));
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('includeKasmir', selection.includeKasmir.toString());
+            url.searchParams.set('includeNagrada', selection.includeNagrada.toString());
+            window.InventarPageLoader?.showForNavigation();
+            window.location.assign(url.toString());
+        });
+    }, true);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeNewTableControls);
+    } else {
+        initializeNewTableControls();
+    }
 })();

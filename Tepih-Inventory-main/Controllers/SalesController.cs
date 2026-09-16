@@ -19,6 +19,8 @@ using Microsoft.Extensions.Logging;
 using static iText.Kernel.Font.PdfFontFactory;
 using iText.Layout;
 using Inventar.Utils;
+using System.Globalization;
+using Newtonsoft.Json;
 
 namespace Inventar.Controllers
 {
@@ -56,6 +58,53 @@ namespace Inventar.Controllers
         private static decimal? GetSaleM2Total(Tepih product, Prodaja sale)
         {
             return PoMjeriHelper.CalculateM2Total(product.PerM2, GetSaleWidth(product, sale), GetSaleLength(product, sale), sale.Quantity);
+        }
+
+        private void RestoreDzakSaleAllocations(Tepih product, IEnumerable<ProdajaDzakAllocation> allocations)
+        {
+            var allocationGroups = allocations
+                .Where(allocation => allocation.Amount > 0 && allocation.SackCapacity > 0)
+                .GroupBy(allocation => new
+                {
+                    Warehouse = Tepih.TryNormalizeWarehouse(allocation.Warehouse, out var warehouse)
+                        ? warehouse
+                        : allocation.Warehouse?.Trim(),
+                    allocation.SackCapacity
+                });
+
+            foreach (var allocationGroup in allocationGroups)
+            {
+                var matchingDzaks = product.Dzaks
+                    .Where(dzak =>
+                        dzak.Sacks > 0 &&
+                        dzak.Quantity > 0 &&
+                        (dzak.SackCapacity > 0 ? dzak.SackCapacity : dzak.Quantity) == allocationGroup.Key.SackCapacity &&
+                        string.Equals(
+                            Tepih.TryNormalizeWarehouse(dzak.Warehouse, out var warehouse) ? warehouse : dzak.Warehouse?.Trim(),
+                            allocationGroup.Key.Warehouse,
+                            StringComparison.Ordinal))
+                    .ToList();
+
+                var totalUnits = DzakHelper.CalculateUnits(matchingDzaks) + allocationGroup.Sum(allocation => allocation.Amount);
+
+                foreach (var dzak in matchingDzaks)
+                {
+                    product.Dzaks.Remove(dzak);
+                    _context.Dzaks.Remove(dzak);
+                }
+
+                foreach (var restoredPart in DzakHelper.BuildRemainingParts(allocationGroup.Key.SackCapacity, totalUnits))
+                {
+                    product.Dzaks.Add(new Dzak
+                    {
+                        TepihId = product.Id,
+                        Sacks = restoredPart.Sacks,
+                        Quantity = restoredPart.Quantity,
+                        SackCapacity = allocationGroup.Key.SackCapacity,
+                        Warehouse = allocationGroup.Key.Warehouse
+                    });
+                }
+            }
         }
 
         private static decimal ApplyDiscount(decimal amount, int? rabat)
@@ -97,6 +146,40 @@ namespace Inventar.Controllers
             return width.HasValue && length.HasValue
                 ? $"{width.Value}X{length.Value}"
                 : string.Empty;
+        }
+
+        private static string JoinDistinctValues(IEnumerable<string?> values)
+        {
+            return string.Join(
+                ", ",
+                values
+                    .Where(value => !string.IsNullOrWhiteSpace(value))
+                    .Select(value => value!.Trim())
+                    .Distinct(StringComparer.CurrentCultureIgnoreCase)
+                    .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase));
+        }
+
+        private static string GetLocalizedToggleText(bool groupByDay)
+        {
+            var culture = CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
+
+            if (culture.StartsWith("sr"))
+            {
+                return groupByDay
+                    ? "Prebaci na razdvojeno po danu"
+                    : "Prebaci na grupisano po danu";
+            }
+
+            if (culture.StartsWith("tr"))
+            {
+                return groupByDay
+                    ? "Güne göre ayrılmış görünüme geç"
+                    : "Güne göre gruplanmış görünüme geç";
+            }
+
+            return groupByDay
+                ? "Switch to separated by day"
+                : "Switch to grouped by day";
         }
 
         private static int CalculateAvailableQuantity(Tepih product)
@@ -279,7 +362,7 @@ namespace Inventar.Controllers
             return (true, string.Empty);
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(bool groupByDay = true)
         {
             try
             {
@@ -289,30 +372,73 @@ namespace Inventar.Controllers
                     .AsNoTracking()
                     .ToListAsync();
 
-                var query = sales
-                    .GroupBy(sale => new
-                    {
-                        sale.CustomerFullName,
-                        sale.VrijemeProdaje,
-                        sale.Prodavac,
-                        sale.PlannedPaymentType
-                    })
-                    .Select(group => new SummaryViewModel
-                    {
-                        CustomerFullName = group.Key.CustomerFullName,
-                        VrijemeProdaje = group.Key.VrijemeProdaje,
-                        Prodavac = group.Key.Prodavac,
-                        PlannedPaymentType = group.Key.PlannedPaymentType,
-                        TotalQuantity = group.Sum(entry => entry.Quantity),
-                        M2Total = group.Sum(entry => GetSaleM2Total(entry.Tepih, entry) ?? 0m),
-                        TotalPrice = group.Sum(entry => GetSaleTotalPrice(entry.Tepih, entry)),
-                        IsDirectSaleGroup = group.Any(entry => entry.Tepih.CreatedForDirectSale)
-                    })
-                    .OrderByDescending(item => item.VrijemeProdaje)
-                    .ToList();
+                var query = groupByDay
+                    ? sales
+                        .GroupBy(sale => new
+                        {
+                            sale.CustomerFullName,
+                            SaleDate = sale.VrijemeProdaje.Date
+                        })
+                        .Select(group => new SummaryViewModel
+                        {
+                            CustomerFullName = group.Key.CustomerFullName,
+                            // Keep the latest sale timestamp for correct day-group ordering.
+                            VrijemeProdaje = group.Max(entry => entry.VrijemeProdaje),
+                            SaleDate = group.Key.SaleDate,
+                            Prodavac = JoinDistinctValues(group.Select(entry => entry.Prodavac)),
+                            PlannedPaymentType = JoinDistinctValues(group.Select(entry => entry.PlannedPaymentType)),
+                            TotalQuantity = group.Sum(entry => entry.Quantity),
+                            TotalQuantityPerM2 = group
+                                .Where(entry => QuantitySplitHelper.IsM2Like(entry.Tepih.PerM2, entry.Tepih.PoMjeri))
+                                .Sum(entry => entry.Quantity),
+                            TotalQuantityPerUnit = group
+                                .Where(entry => !QuantitySplitHelper.IsM2Like(entry.Tepih.PerM2, entry.Tepih.PoMjeri))
+                                .Sum(entry => entry.Quantity),
+                            M2Total = group.Sum(entry => GetSaleM2Total(entry.Tepih, entry) ?? 0m),
+                            TotalPrice = group.Sum(entry => GetSaleTotalPrice(entry.Tepih, entry)),
+                            IsDirectSaleGroup = group.Any(entry => entry.Tepih.CreatedForDirectSale),
+                            IsGroupedByDay = true
+                        })
+                        .OrderByDescending(item => item.VrijemeProdaje)
+                        .ThenBy(item => item.CustomerFullName, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList()
+                    : sales
+                        .GroupBy(sale => new
+                        {
+                            sale.CustomerFullName,
+                            sale.VrijemeProdaje,
+                            sale.Prodavac,
+                            sale.PlannedPaymentType
+                        })
+                        .Select(group => new SummaryViewModel
+                        {
+                            CustomerFullName = group.Key.CustomerFullName,
+                            VrijemeProdaje = group.Key.VrijemeProdaje,
+                            SaleDate = group.Key.VrijemeProdaje.Date,
+                            Prodavac = group.Key.Prodavac,
+                            PlannedPaymentType = group.Key.PlannedPaymentType,
+                            TotalQuantity = group.Sum(entry => entry.Quantity),
+                            TotalQuantityPerM2 = group
+                                .Where(entry => QuantitySplitHelper.IsM2Like(entry.Tepih.PerM2, entry.Tepih.PoMjeri))
+                                .Sum(entry => entry.Quantity),
+                            TotalQuantityPerUnit = group
+                                .Where(entry => !QuantitySplitHelper.IsM2Like(entry.Tepih.PerM2, entry.Tepih.PoMjeri))
+                                .Sum(entry => entry.Quantity),
+                            M2Total = group.Sum(entry => GetSaleM2Total(entry.Tepih, entry) ?? 0m),
+                            TotalPrice = group.Sum(entry => GetSaleTotalPrice(entry.Tepih, entry)),
+                            IsDirectSaleGroup = group.Any(entry => entry.Tepih.CreatedForDirectSale),
+                            IsGroupedByDay = false
+                        })
+                        .OrderByDescending(item => item.VrijemeProdaje)
+                        .ToList();
 
-                var referer = $"{Request.Scheme}://{Request.Host}{Request.Path}";
+                var referer = $"{Request.Scheme}://{Request.Host}{Request.Path}{Request.QueryString}";
                 ViewBag.ReturnFromDetails = referer;
+                ViewBag.IsGroupedByDay = groupByDay;
+                ViewBag.SalesIndexHeading = groupByDay
+                    ? Inventar.Resources.Resource.SalesByDay
+                    : Inventar.Resources.Resource.SalesGrouped;
+                ViewBag.ToggleGroupingText = GetLocalizedToggleText(groupByDay);
 
                 return View(query);
             }
@@ -329,6 +455,7 @@ namespace Inventar.Controllers
             try
             {
                 var sales = await _context.Prodaje
+                    .Include(sale => sale.DzakAllocations)
                     .Include(sale => sale.Tepih)
                     .Where(sale => sale.Disabled != true && sale.Tepih.Disabled != true)
                     .AsNoTracking()
@@ -341,6 +468,7 @@ namespace Inventar.Controllers
                     Name = prodaja.Tepih.Name,
                     ProductNumber = prodaja.Tepih.ProductNumber,
                     Model = prodaja.Tepih.Model,
+                    Warehouse = prodaja.Tepih.Warehouse,
                     Length = GetSaleLength(prodaja.Tepih, prodaja),
                     Width = GetSaleWidth(prodaja.Tepih, prodaja),
                     Color = prodaja.Tepih.Color,
@@ -354,7 +482,8 @@ namespace Inventar.Controllers
                     M2Total = GetSaleM2Total(prodaja.Tepih, prodaja),
                     Rabat = prodaja.Rabat,
                     PriceTotal = GetSaleTotalPrice(prodaja.Tepih, prodaja),
-                    IsDirectSaleProduct = prodaja.Tepih.CreatedForDirectSale
+                    IsDirectSaleProduct = prodaja.Tepih.CreatedForDirectSale,
+                    IsDzakSale = prodaja.DzakAllocations.Count > 0
                 });
                 var referer = Request.Scheme.ToString() + "://" + Request.Host.Value.ToString() + Request.Path.Value.ToString() + Request.QueryString.Value.ToString();
                 ViewBag.ReturnUrl = referer;
@@ -368,15 +497,43 @@ namespace Inventar.Controllers
             }
         }
 
-        public async Task<IActionResult> Details(string customer, DateTime saleTime, string? returnFromDetails)
+        public async Task<IActionResult> Details(
+            string customer,
+            DateTime? saleTime,
+            DateTime? saleDate,
+            bool groupByDay = false,
+            string? returnFromDetails = null)
         {
             try
             {
-                var sales = await _context.Prodaje
+                var salesQuery = _context.Prodaje
+                    .Include(sale => sale.DzakAllocations)
                     .Include(sale => sale.Tepih)
-                    .Where(sale => sale.CustomerFullName == customer && sale.VrijemeProdaje == saleTime)
-                    .AsNoTracking()
-                    .ToListAsync();
+                    .Where(sale => sale.CustomerFullName == customer)
+                    .AsNoTracking();
+
+                if (groupByDay)
+                {
+                    if (!saleDate.HasValue)
+                    {
+                        return BadRequest("Sale date is required for grouped by day details.");
+                    }
+
+                    var dayStart = saleDate.Value.Date;
+                    var nextDay = dayStart.AddDays(1);
+                    salesQuery = salesQuery.Where(sale => sale.VrijemeProdaje >= dayStart && sale.VrijemeProdaje < nextDay);
+                }
+                else
+                {
+                    if (!saleTime.HasValue)
+                    {
+                        return BadRequest("Sale time is required for separated details.");
+                    }
+
+                    salesQuery = salesQuery.Where(sale => sale.VrijemeProdaje == saleTime.Value);
+                }
+
+                var sales = await salesQuery.ToListAsync();
 
                 var query = sales.Select(prodaja => new SaleDetailsViewModel
                 {
@@ -385,6 +542,7 @@ namespace Inventar.Controllers
                     Name = prodaja.Tepih.Name,
                     ProductNumber = prodaja.Tepih.ProductNumber,
                     Model = prodaja.Tepih.Model,
+                    Warehouse = prodaja.Tepih.Warehouse,
                     Length = GetSaleLength(prodaja.Tepih, prodaja),
                     Width = GetSaleWidth(prodaja.Tepih, prodaja),
                     Color = prodaja.Tepih.Color,
@@ -398,12 +556,31 @@ namespace Inventar.Controllers
                     Seller = prodaja.Prodavac,
                     Rabat = prodaja.Rabat,
                     PriceTotal = GetSaleTotalPrice(prodaja.Tepih, prodaja),
-                    IsDirectSaleProduct = prodaja.Tepih.CreatedForDirectSale
-                }).ToList();
+                    IsDirectSaleProduct = prodaja.Tepih.CreatedForDirectSale,
+                    IsDzakSale = prodaja.DzakAllocations.Count > 0
+                })
+                .OrderBy(item => item.Name ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(item => item.Model ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(item => item.Color ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(item => item.Width ?? int.MaxValue)
+                .ThenBy(item => item.Length ?? int.MaxValue)
+                .ThenBy(item => item.ProductNumber ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+                var displayMoment = groupByDay
+                    ? saleDate!.Value.Date
+                    : saleTime!.Value;
 
                 ViewBag.CustomerFullName = customer;
-                ViewBag.SaleTime = saleTime.ToString("dd-MM-yyyy HH:mm:ss");
-                ViewBag.SaleTimeIso = saleTime.ToString("o");
+                ViewBag.SaleTime = groupByDay
+                    ? displayMoment.ToString("dd-MM-yyyy")
+                    : displayMoment.ToString("dd-MM-yyyy HH:mm:ss");
+                ViewBag.SaleTimeIso = displayMoment.ToString("o");
+                ViewBag.SaleTimeLabel = groupByDay
+                    ? Inventar.Resources.Resource.Day
+                    : Inventar.Resources.Resource.SaleTime;
+                ViewBag.IsGroupedByDay = groupByDay;
+                ViewBag.SaleDateIso = saleDate?.ToString("o");
                 var referer = Request.Scheme.ToString() + "://" + Request.Host.Value.ToString() + Request.Path.Value.ToString() + Request.QueryString.Value.ToString();
                 ViewBag.ReturnFromDetails = returnFromDetails;
                 ViewBag.ReturnUrl = referer;
@@ -419,20 +596,137 @@ namespace Inventar.Controllers
 
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AddSale(
+            string customer,
+            DateTime? saleTime,
+            string? returnFromDetails = null)
+        {
+            if (string.IsNullOrWhiteSpace(customer) || !saleTime.HasValue)
+            {
+                return BadRequest("Customer and sale time are required when adding to a separated sale.");
+            }
+
+            var existingSales = await _context.Prodaje
+                .Include(sale => sale.Tepih)
+                .Where(sale =>
+                    !sale.Disabled &&
+                    !sale.Tepih.Disabled &&
+                    sale.CustomerFullName == customer &&
+                    sale.VrijemeProdaje == saleTime.Value)
+                .OrderBy(sale => sale.Id)
+                .ToListAsync();
+
+            if (existingSales.Count == 0)
+            {
+                return NotFound("The separated sale could not be found.");
+            }
+
+            var scannedProducts = existingSales
+                .Select(sale =>
+                {
+                    var scannedProduct = new ScannedProductViewModel
+                    {
+                        ExistingSaleId = sale.Id,
+                        Id = sale.TepihId,
+                        ProductNumber = sale.Tepih.ProductNumber,
+                        Name = sale.Tepih.Name,
+                        Model = sale.Tepih.Model,
+                        Color = sale.Tepih.Color,
+                        Quantity = sale.Quantity,
+                        Length = GetSaleLength(sale.Tepih, sale),
+                        Width = GetSaleWidth(sale.Tepih, sale),
+                        OriginalLength = GetSaleLength(sale.Tepih, sale),
+                        OriginalWidth = GetSaleWidth(sale.Tepih, sale),
+                        ConsumedLengthPerUnit = sale.ConsumedLength,
+                        M2PerUnit = GetSaleM2PerUnit(sale.Tepih, sale),
+                        Price = sale.Price,
+                        Rabat = sale.Rabat,
+                        PerM2 = sale.Tepih.PerM2,
+                        PoMjeri = sale.Tepih.PoMjeri,
+                        IsDirectSaleProduct = sale.Tepih.CreatedForDirectSale,
+                        DirectSaleOriginalTotal = sale.DirectSaleOriginalTotal,
+                        UnID = sale.Tepih.UnID
+                    };
+
+                    scannedProduct.M2Total = GetSaleM2Total(sale.Tepih, sale);
+                    scannedProduct.PriceTotal = sale.DirectSaleOriginalTotal ?? GetSaleTotalPrice(sale.Tepih, sale);
+                    return scannedProduct;
+                })
+                .ToList();
+
+            var detailsUrl = Url.Action(nameof(Details), new
+            {
+                customer,
+                saleTime = saleTime.Value,
+                groupByDay = false,
+                returnFromDetails
+            });
+
+            SaleEditSession.Set(HttpContext.Session, new SaleEditSessionContext
+            {
+                ExistingSaleIds = existingSales.Select(sale => sale.Id).ToList(),
+                CustomerFullName = existingSales[0].CustomerFullName,
+                SaleTime = saleTime.Value,
+                PlannedPaymentType = existingSales[0].PlannedPaymentType,
+                ReturnToDetailsUrl = detailsUrl
+            });
+            HttpContext.Session.SetString("scannedProducts", JsonConvert.SerializeObject(scannedProducts));
+
+            return RedirectToAction("QRCodeScanning", "InventoryItem");
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteGroupedSale(string customer, DateTime saleTime, string? returnFromDetails)
+        public async Task<IActionResult> DeleteGroupedSale(
+            string customer,
+            DateTime? saleTime,
+            DateTime? saleDate,
+            bool groupByDay = false,
+            string? returnFromDetails = null)
         {
+            // A grouped-by-day request is identifiable by its day even if a browser omits the boolean form value.
+            var deleteByDay = groupByDay || (saleDate.HasValue && !saleTime.HasValue);
+
             try
             {
-                var sales = await _context.Prodaje
+                var salesQuery = _context.Prodaje
+                    .Include(sale => sale.DzakAllocations)
                     .Include(sale => sale.Tepih)
-                    .Where(sale => sale.CustomerFullName == customer && sale.VrijemeProdaje == saleTime)
-                    .ToListAsync();
+                        .ThenInclude(product => product.Dzaks)
+                    .AsSplitQuery()
+                    .Where(sale => sale.CustomerFullName == customer);
+
+                if (deleteByDay)
+                {
+                    if (!saleDate.HasValue)
+                    {
+                        return BadRequest("Sale date is required for grouped by day deletion.");
+                    }
+
+                    var dayStart = saleDate.Value.Date;
+                    var nextDay = dayStart.AddDays(1);
+                    salesQuery = salesQuery.Where(sale => sale.VrijemeProdaje >= dayStart && sale.VrijemeProdaje < nextDay);
+                }
+                else
+                {
+                    if (!saleTime.HasValue)
+                    {
+                        return BadRequest("Sale time is required for separated deletion.");
+                    }
+
+                    salesQuery = salesQuery.Where(sale => sale.VrijemeProdaje == saleTime.Value);
+                }
+
+                var sales = await salesQuery.ToListAsync();
 
                 if (sales.Count == 0)
                 {
-                    _logger.LogError("Sales Controller - DeleteGroupedSale: Couldn't find grouped sale for customer {customer} at {saleTime}", customer, saleTime);
+                    _logger.LogError(
+                        "Sales Controller - DeleteGroupedSale: Couldn't find grouped sale for customer {customer} at {saleMarker} (groupByDay: {groupByDay})",
+                        customer,
+                        deleteByDay ? saleDate : saleTime,
+                        deleteByDay);
                     return NotFound("Grouped sale not found.");
                 }
 
@@ -449,7 +743,14 @@ namespace Inventar.Controllers
 
                     if (!product.PoMjeri && !product.CreatedForDirectSale)
                     {
-                        product.Quantity += sale.Quantity;
+                        if (sale.DzakAllocations.Count > 0)
+                        {
+                            RestoreDzakSaleAllocations(product, sale.DzakAllocations);
+                        }
+                        else
+                        {
+                            product.Quantity += sale.Quantity;
+                        }
                     }
 
                     if (product.CreatedForDirectSale)
@@ -484,13 +785,18 @@ namespace Inventar.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Sales Controller - DeleteGroupedSale: Error deleting grouped sale for customer {customer} at {saleTime}", customer, saleTime);
+                _logger.LogError(
+                    ex,
+                    "Sales Controller - DeleteGroupedSale: Error deleting grouped sale for customer {customer} at {saleMarker} (groupByDay: {groupByDay})",
+                    customer,
+                    deleteByDay ? saleDate : saleTime,
+                    deleteByDay);
                 ModelState.AddModelError("", "Došlo je do greške prilikom brisanja prodaje.");
                 return StatusCode(500, "An error occurred while deleting grouped sale! Please try again.");
             }
         }
 
-        public async Task<IActionResult> Delete(int id, string returnUrl, string returnFromDetails)
+        public async Task<IActionResult> Delete(int id, string returnUrl, string returnFromDetails, bool groupByDay = false, DateTime? saleDate = null)
         {
             try
             {
@@ -504,6 +810,8 @@ namespace Inventar.Controllers
 
                 ViewBag.ReturnUrl = returnUrl;
                 ViewBag.ReturnFromDetails = returnFromDetails;
+                ViewBag.IsGroupedByDay = groupByDay;
+                ViewBag.SaleDateIso = saleDate?.ToString("o");
 
                 return View(prodaja);
             }
@@ -516,18 +824,29 @@ namespace Inventar.Controllers
         }
 
         [HttpPost, ActionName("Delete")]
-        public async Task<IActionResult> DeleteProdaja(int id, string returnUrl, string CustomerFullName, DateTime VrijemeProdaje, string returnFromDetails)
+        public async Task<IActionResult> DeleteProdaja(
+            int id,
+            string returnUrl,
+            string CustomerFullName,
+            DateTime VrijemeProdaje,
+            string returnFromDetails,
+            bool groupByDay = false,
+            DateTime? saleDate = null)
         {
             try
             {
-                var prodaja = await _salesRepository.GetByIdAsync(id);
+                var prodaja = await _context.Prodaje
+                    .Include(sale => sale.DzakAllocations)
+                    .FirstOrDefaultAsync(sale => sale.Id == id);
                 if (prodaja == null)
                 {
                     _logger.LogError("Sales Controller - DeleteProdaja: Couldn't find a sale with an ID: {id}", id);
                     return NotFound("Sale not found!!! Please try with another one to see if the error keeps happening.");
                 }
 
-                var proizvod = await _tepihRepository.GetByIdAsync(prodaja.TepihId);
+                var proizvod = await _context.Tepisi
+                    .Include(product => product.Dzaks)
+                    .FirstOrDefaultAsync(product => product.Id == prodaja.TepihId);
                 if (proizvod == null)
                 {
                     _logger.LogError("Sales Controller - Delete: Couldn't find a product with an ID: {id}", prodaja.TepihId);
@@ -536,11 +855,18 @@ namespace Inventar.Controllers
 
                 if (!proizvod.PoMjeri && !proizvod.CreatedForDirectSale)
                 {
-                    proizvod.Quantity += prodaja.Quantity;
-                    _tepihRepository.Update(proizvod);
+                    if (prodaja.DzakAllocations.Count > 0)
+                    {
+                        RestoreDzakSaleAllocations(proizvod, prodaja.DzakAllocations);
+                    }
+                    else
+                    {
+                        proizvod.Quantity += prodaja.Quantity;
+                    }
                 }
 
-                _salesRepository.Delete(prodaja);
+                _context.Prodaje.Remove(prodaja);
+                await _context.SaveChangesAsync();
                 if (proizvod.CreatedForDirectSale)
                 {
                     await RemoveDirectSaleProductIfUnusedAsync(proizvod.Id);
@@ -563,7 +889,9 @@ namespace Inventar.Controllers
                 return RedirectToAction("Details", new
                 {
                     customer = CustomerFullName,
-                    saleTime = VrijemeProdaje,
+                    saleTime = groupByDay ? (DateTime?)null : VrijemeProdaje,
+                    saleDate = groupByDay ? saleDate : null,
+                    groupByDay = groupByDay,
                     returnFromDetails = returnFromDetails
                 });
             }
@@ -575,11 +903,21 @@ namespace Inventar.Controllers
             }
         }
 
-        public async Task<IActionResult> Edit(int id, string returnUrl, string returnFromDetails)
+        public async Task<IActionResult> Edit(int id, string? returnUrl, string? returnFromDetails, bool groupByDay = false, DateTime? saleDate = null)
         {
             try
             {
-                Prodaja prodaja = await _salesRepository.GetByIdAsyncNoTracking(id);
+                returnUrl = string.IsNullOrWhiteSpace(returnUrl)
+                    ? Url.Action(nameof(Index), "Sales") ?? "/Sales"
+                    : returnUrl;
+                returnFromDetails = string.IsNullOrWhiteSpace(returnFromDetails)
+                    ? returnUrl
+                    : returnFromDetails;
+
+                Prodaja prodaja = await _context.Prodaje
+                    .AsNoTracking()
+                    .Include(sale => sale.DzakAllocations)
+                    .FirstOrDefaultAsync(sale => sale.Id == id);
                 if (prodaja == null)
                 {
                     _logger.LogError("Sales Controller - Edit: Couldn't find a sale with an ID: {id}", id);
@@ -605,6 +943,7 @@ namespace Inventar.Controllers
                     PerM2 = proizvod.PerM2,
                     PoMjeri = proizvod.PoMjeri,
                     IsDirectSaleProduct = proizvod.CreatedForDirectSale,
+                    IsDzakSale = prodaja.DzakAllocations.Count > 0,
                     M2Total = GetSaleM2Total(proizvod, prodaja),
                     Length = GetSaleLength(proizvod, prodaja),
                     Width = GetSaleWidth(proizvod, prodaja),
@@ -620,6 +959,8 @@ namespace Inventar.Controllers
                 };
                 ViewBag.ReturnUrl = returnUrl;
                 ViewBag.ReturnFromDetails = returnFromDetails;
+                ViewBag.IsGroupedByDay = groupByDay;
+                ViewBag.SaleDateIso = saleDate?.ToString("o");
 
                 return View(prodajaVM);
             }
@@ -633,8 +974,22 @@ namespace Inventar.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, EditProdajaViewModel prodajaVM, string returnUrl, string returnFromDetails)
+        public async Task<IActionResult> Edit(
+            int id,
+            EditProdajaViewModel prodajaVM,
+            string? returnUrl,
+            string? returnFromDetails,
+            string? groupByDay = null,
+            DateTime? saleDate = null)
         {
+            returnUrl = string.IsNullOrWhiteSpace(returnUrl)
+                ? Url.Action(nameof(Index), "Sales") ?? "/Sales"
+                : returnUrl;
+            returnFromDetails = string.IsNullOrWhiteSpace(returnFromDetails)
+                ? returnUrl
+                : returnFromDetails;
+            var isGroupedByDay = bool.TryParse(groupByDay, out var parsedGroupByDay) && parsedGroupByDay;
+
             if (!ModelState.IsValid)
             {
                 var validationErrors = ModelState
@@ -654,6 +1009,8 @@ namespace Inventar.Controllers
                 ModelState.AddModelError("", "Editovanje prodaje nije uspjelo");
                 ViewBag.ReturnUrl = returnUrl;
                 ViewBag.ReturnFromDetails = returnFromDetails;
+                ViewBag.IsGroupedByDay = isGroupedByDay;
+                ViewBag.SaleDateIso = saleDate?.ToString("o");
                 return View("Edit", prodajaVM);
             }
             try
@@ -670,6 +1027,23 @@ namespace Inventar.Controllers
                 {
                     _logger.LogError("Sales Controller - Edit: Couldn't find a product with an ID: {id}", prodaja.TepihId);
                     return NotFound("Product not found for this sale!!!");
+                }
+
+                var isDzakSale = await _context.ProdajaDzakAllocations
+                    .AnyAsync(allocation => allocation.ProdajaId == id);
+
+                if (isDzakSale && prodajaVM.Quantity != prodaja.Quantity)
+                {
+                    ModelState.AddModelError(
+                        nameof(EditProdajaViewModel.Quantity),
+                        Inventar.Resources.Resource.ResourceManager.GetString("FixedQuantityForSackSale") ??
+                        "Quantity for the sack sale is fixed.");
+                    prodajaVM.IsDzakSale = true;
+                    ViewBag.ReturnUrl = returnUrl;
+                    ViewBag.ReturnFromDetails = returnFromDetails;
+                    ViewBag.IsGroupedByDay = isGroupedByDay;
+                    ViewBag.SaleDateIso = saleDate?.ToString("o");
+                    return View("Edit", prodajaVM);
                 }
 
                 var prodajaEdit = new Prodaja
@@ -709,7 +1083,9 @@ namespace Inventar.Controllers
                 {
                     id,
                     returnUrl = returnUrl,
-                    returnFromDetails = returnFromDetails
+                    returnFromDetails = returnFromDetails,
+                    groupByDay = isGroupedByDay,
+                    saleDate = saleDate
                 });
             }
             catch (Exception ex)
@@ -717,6 +1093,8 @@ namespace Inventar.Controllers
                 _logger.LogError(ex, "Sales Controller - Edit post: Error editing sale with an ID: {id}", id);
                 ViewBag.ReturnUrl = returnUrl;
                 ViewBag.ReturnFromDetails = returnFromDetails;
+                ViewBag.IsGroupedByDay = isGroupedByDay;
+                ViewBag.SaleDateIso = saleDate?.ToString("o");
                 return View("Edit", prodajaVM);
             }
         }
@@ -866,6 +1244,7 @@ namespace Inventar.Controllers
                                        product.Color,
                                        product.PerM2,
                                        product.PoMjeri,
+                                       IsDirectSaleProduct = product.CreatedForDirectSale,
                                        Length = sale.CustomLength ?? product.Length,
                                        Width = sale.CustomWidth ?? product.Width,
                                        sale.Quantity,
@@ -883,7 +1262,8 @@ namespace Inventar.Controllers
                             sale.Width,
                             sale.ProductNumber,
                             sale.PerM2,
-                            sale.PoMjeri
+                            sale.PoMjeri,
+                            sale.IsDirectSaleProduct
                         })
                         .Select(groupedSales => new SalesReportViewModel
                         {
@@ -894,9 +1274,16 @@ namespace Inventar.Controllers
                             ProductNumber = groupedSales.Key.ProductNumber,
                             Price = groupedSales.First().Price,
                             TotalQuantity = groupedSales.Sum(g => g.Quantity),
+                            TotalQuantityPerM2 = groupedSales
+                                .Where(g => QuantitySplitHelper.IsM2Like(g.PerM2, g.PoMjeri))
+                                .Sum(g => g.Quantity),
+                            TotalQuantityPerUnit = groupedSales
+                                .Where(g => !QuantitySplitHelper.IsM2Like(g.PerM2, g.PoMjeri))
+                                .Sum(g => g.Quantity),
                             TotalPrice = groupedSales.Sum(g => GetSaleTotalPrice(g.PerM2, g.PoMjeri, g.Price, g.Width, g.Length, g.Quantity, g.Rabat)),
                             PerM2 = groupedSales.Key.PerM2,
-                            PoMjeri = groupedSales.Key.PoMjeri
+                            PoMjeri = groupedSales.Key.PoMjeri,
+                            IsDirectSaleProduct = groupedSales.Key.IsDirectSaleProduct
                         })
                         .ToList();
                 }
@@ -913,7 +1300,8 @@ namespace Inventar.Controllers
                             sale.Width,
                             sale.Color,
                             sale.PerM2,
-                            sale.PoMjeri
+                            sale.PoMjeri,
+                            sale.IsDirectSaleProduct
                         })
                         .Select(groupedd => new SalesReportViewModel
                         {
@@ -926,9 +1314,16 @@ namespace Inventar.Controllers
                             Size = FormatSize(groupedd.Key.Width, groupedd.Key.Length),
                             Color = groupedd.Key.Color,
                             TotalQuantity = groupedd.Sum(g => g.Quantity),
+                            TotalQuantityPerM2 = groupedd
+                                .Where(g => QuantitySplitHelper.IsM2Like(g.PerM2, g.PoMjeri))
+                                .Sum(g => g.Quantity),
+                            TotalQuantityPerUnit = groupedd
+                                .Where(g => !QuantitySplitHelper.IsM2Like(g.PerM2, g.PoMjeri))
+                                .Sum(g => g.Quantity),
                             TotalPrice = groupedd.Sum(g => GetSaleTotalPrice(g.PerM2, g.PoMjeri, g.Price, g.Width, g.Length, g.Quantity, g.Rabat)),
                             PerM2 = groupedd.Key.PerM2,
-                            PoMjeri = groupedd.Key.PoMjeri
+                            PoMjeri = groupedd.Key.PoMjeri,
+                            IsDirectSaleProduct = groupedd.Key.IsDirectSaleProduct
                         })
                         .ToList();
                 }
@@ -1008,6 +1403,7 @@ namespace Inventar.Controllers
                     Quantity = p.Quantity,
                     PerM2 = p.Tepih.PerM2,
                     PoMjeri = p.Tepih.PoMjeri,
+                    IsDzakSale = p.DzakAllocations.Any(),
                     Rabat = p.Rabat
                 }).ToList();
 
@@ -1092,6 +1488,7 @@ namespace Inventar.Controllers
                     Quantity = p.Quantity,
                     PerM2 = p.Tepih.PerM2,
                     PoMjeri = p.Tepih.PoMjeri,
+                    IsDzakSale = p.DzakAllocations.Any(),
                     Rabat = p.Rabat
                 }).ToListAsync();
 
@@ -1164,6 +1561,8 @@ namespace Inventar.Controllers
                         CustomerName = grouped.Key,
                         M2Total = grouped.Sum(g => PoMjeriHelper.CalculateM2Total(g.PerM2, g.Width, g.Length, g.Quantity) ?? 0m),
                         TotalQuantity = grouped.Sum(g => g.Quantity),
+                        TotalQuantityPerM2 = grouped.Where(g => g.PerM2).Sum(g => g.Quantity),
+                        TotalQuantityPerUnit = grouped.Where(g => !g.PerM2).Sum(g => g.Quantity),
                         TotalSpent = grouped.Sum(g =>
                         {
                             var m2Total = PoMjeriHelper.CalculateM2Total(g.PerM2, g.Width, g.Length, g.Quantity);
@@ -1177,6 +1576,8 @@ namespace Inventar.Controllers
                 var total = salesReport.Sum(r => r.TotalSpent);
                 var totalM2 = salesReport.Sum(r => r.M2Total);
                 var totalQty = salesReport.Sum(r => r.TotalQuantity);
+                var totalQtyPerM2 = salesReport.Sum(r => r.TotalQuantityPerM2);
+                var totalQtyPerUnit = salesReport.Sum(r => r.TotalQuantityPerUnit);
 
                 var vm = new PerDayViewModel
                 {
@@ -1184,7 +1585,9 @@ namespace Inventar.Controllers
                     Date = DateOnly.FromDateTime(date),
                     TotalSpentSum = Math.Round(total, 2),
                     TotalM2 = Math.Round((decimal)totalM2, 2),
-                    TotalQuantity = totalQty
+                    TotalQuantity = totalQty,
+                    TotalQuantityPerM2 = totalQtyPerM2,
+                    TotalQuantityPerUnit = totalQtyPerUnit
                 };
 
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")

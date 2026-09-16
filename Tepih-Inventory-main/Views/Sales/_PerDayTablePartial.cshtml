@@ -26,12 +26,16 @@
         <tbody>
             @foreach (var item in Model.SalesReport)
             {
-                <tr>
+                <tr data-quantity-per-m2-value="@item.TotalQuantityPerM2"
+                    data-quantity-per-unit-value="@item.TotalQuantityPerUnit">
                     <td></td>
                     <td>@item.CustomerName</td>
-                    <td>@Math.Round(item.TotalSpent, 2) €</td>
-                    <td>@(item.M2Total > 0 ? Math.Round((decimal)item.M2Total, 2) : "")</td>
-                    <td>@item.TotalQuantity</td>
+                    <td>@Inventar.Utils.DecimalPrecision.Format(item.TotalSpent) €</td>
+                    <td>@(item.M2Total > 0 ? Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
+                    <td>@Html.Raw(Inventar.Utils.QuantitySplitHelper.FormatDisplayHtml(
+                        item.TotalQuantity,
+                        item.TotalQuantityPerM2,
+                        item.TotalQuantityPerUnit))</td>
 
                 </tr>
             }
@@ -40,7 +44,8 @@
 
     <div class="mt-3">
         <strong>@Inventar.Resources.Resource.TotalSpent: <span id="totalSpentDisplay">@Model.TotalSpentSum €</span> | </strong>
-        <strong>@Inventar.Resources.Resource.TotalQuantity: <span id="totalQuantityDisplay">@Model.TotalQuantity</span> | </strong>
+        <strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="totalQuantityPerM2Display">@Model.TotalQuantityPerM2</span> | </strong>
+        <strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="totalQuantityPerUnitDisplay">@Model.TotalQuantityPerUnit</span> | </strong>
         <strong>@Inventar.Resources.Resource.M2Total: <span id="totalM2Display">@Model.TotalM2 m²</span></strong>
     </div>
 }

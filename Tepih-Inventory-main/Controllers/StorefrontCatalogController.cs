@@ -195,6 +195,7 @@ namespace Inventar.Controllers
                 Model = tepih.Model,
                 BroaderCategory = tepih.BroaderCategory,
                 NarrowerCategory = tepih.NarrowerCategory,
+                Shape = tepih.Shape,
                 DateTime = tepih.DateTime,
                 Quantity = tepih.Quantity,
                 QRCodeUrl = tepih.QRCodeUrl,
@@ -232,6 +233,7 @@ namespace Inventar.Controllers
             tepihVM.Color = TextEncodingHelper.NormalizeInput(tepihVM.Color) ?? string.Empty;
             tepihVM.BroaderCategory = TextEncodingHelper.NormalizeInput(tepihVM.BroaderCategory);
             tepihVM.NarrowerCategory = TextEncodingHelper.NormalizeInput(tepihVM.NarrowerCategory);
+            tepihVM.Shape = TextEncodingHelper.NormalizeInput(tepihVM.Shape);
             tepihVM.Description = TextEncodingHelper.NormalizeInput(tepihVM.Description);
             tepihVM.ShortDescription = TextEncodingHelper.NormalizeInput(tepihVM.ShortDescription);
             tepihVM.SeoTitle = TextEncodingHelper.NormalizeInput(tepihVM.SeoTitle);
@@ -275,6 +277,8 @@ namespace Inventar.Controllers
                 Model = tepihVM.Model,
                 BroaderCategory = ProductCategoryHelper.Normalize(tepihVM.BroaderCategory),
                 NarrowerCategory = ProductCategoryHelper.Normalize(tepihVM.NarrowerCategory),
+                Shape = existingProduct.Shape,
+                Warehouse = existingProduct.Warehouse,
                 DateTime = tepihVM.DateTime,
                 Quantity = tepihVM.Quantity,
                 QRCodeUrl = tepihVM.QRCodeUrl,

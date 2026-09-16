@@ -5,6 +5,11 @@
     var isUser = User.IsInRole("user");
     var canSeeInventoryTotals = isAdminLike;
     var canPrintPdf = User.Identity?.IsAuthenticated == true && (isAdminLike || isEmployee);
+    var includeKasmir = ViewBag.GroupedIncludeKasmir is bool kasmirSelected ? kasmirSelected : true;
+    var includeNagrada = ViewBag.GroupedIncludeNagrada is bool nagradaSelected ? nagradaSelected : true;
+    var includeUnit = ViewBag.GroupedIncludeUnit is bool unitSelected ? unitSelected : true;
+    var includeM2 = ViewBag.GroupedIncludeM2 is bool m2Selected ? m2Selected : true;
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
 <style>
@@ -22,10 +27,33 @@
 
 <div class="inventory-page-header">
     <h2>@Inventar.Resources.Resource.QRCodesGrouped</h2>
+    <div class="inventory-page-header__filters">
+        <fieldset class="inventory-table__warehouse-filters">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="groupedWarehouseKasmirFilter">
+                <input id="groupedWarehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="groupedWarehouseNagradaFilter">
+                <input id="groupedWarehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        <div class="inventory-table__type-filters">
+            <label class="inventory-table__type-filter" for="groupedTypeFilterUnit">
+                <input id="groupedTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>unit</span>
+            </label>
+            <label class="inventory-table__type-filter" for="groupedTypeFilterM2">
+                <input id="groupedTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
+        </div>
+    </div>
 </div>
 
 <div class="inventory-mobile-zoom">
-<table id="GroupedQRCodesTable" class="table stripe tabela inventory-table" style="font-weight:500">
+<table id="GroupedQRCodesTable" class="table stripe tabela inventory-table @(isEmployee ? "inventory-table--role-large-text" : string.Empty)" style="font-weight:500">
     <thead>
         <tr>
             <th>#</th>
@@ -34,6 +62,7 @@
             <th>Model</th>
             <th>@Inventar.Resources.Resource.Color</th>
             <th>@Inventar.Resources.Resource.Quantity</th>
+            <th>@Inventar.Resources.Resource.M2Total</th>
             <th></th>
         </tr>
         <tr class="filters">
@@ -43,6 +72,7 @@
             <th><input style="width:7rem" placeholder="Model" /></th>
             <th><input style="width:7rem" placeholder="Color" /></th>
             <th><input style="width:5rem" placeholder="Qty" /></th>
+            <th><input style="width:6rem" placeholder="M2Total" /></th>
             <th><input style="width:4rem" disabled /></th>
         </tr>
     </thead>
@@ -59,20 +89,28 @@
                             ? "inventory-row--low"
                             : "inventory-row--healthy";
 
-            <tr class="inventory-row @rowClass">
+            <tr class="inventory-row @rowClass"
+                data-quantity-per-m2-value="@group.TotalQuantityPerM2"
+                data-quantity-per-unit-value="@group.TotalQuantityPerUnit"
+                data-m2-total-value="@(group.TotalQuantityPerM2 > 0 ? group.TotalM2.GetValueOrDefault().ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "0.00")">
                 <td></td>
                 <td>@group.ProductNumber</td>
                 <td>@group.Name</td>
                 <td>@group.Model</td>
                 <td>@group.Color</td>
                 <td>@group.TotalQuantity</td>
+                <td>@(group.TotalQuantityPerM2 > 0 ? group.TotalM2?.ToString("0.00") : "")</td>
                 <td>
                     <a asp-controller="InventoryItem"
                        asp-action="QRCodesGroupedDetails"
                        asp-route-productNumber="@group.RawProductNumber"
                        asp-route-name="@group.RawName"
                        asp-route-model="@group.RawModel"
-                       asp-route-color="@group.RawColor">
+                       asp-route-color="@group.RawColor"
+                       asp-route-includeKasmir="@includeKasmir"
+                       asp-route-includeNagrada="@includeNagrada"
+                       asp-route-includeUnit="@includeUnit"
+                       asp-route-includeM2="@includeM2">
                         @Inventar.Resources.Resource.Details
                     </a>
                 </td>
@@ -86,15 +124,19 @@
     @if (canSeeInventoryTotals)
     {
         <div class="inventory-summary-bar__totals">
-            <span>@Inventar.Resources.Resource.TotalQuantity: <span id="groupedTotalQuantity">0</span></span>
+            <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="groupedTotalQuantityPerM2">0</span></span>
+            <span>|</span>
+            <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="groupedTotalQuantityPerUnit">0</span></span>
+            <span>|</span>
+            <span>@Inventar.Resources.Resource.M2Total: <span id="groupedTotalM2">0.00</span></span>
         </div>
     }
     <div class="inventory-legend" aria-label="Inventory row colors legend">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--po-mjeri"></span>@Inventar.Resources.Resource.PerMeasureProduct</span>
-        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity < 0</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity &lt; 0</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--empty"></span>@Inventar.Resources.Resource.Quantity 0</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--low"></span>@Inventar.Resources.Resource.Quantity 1-2</span>
-        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--healthy"></span>@Inventar.Resources.Resource.Quantity > 2</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--healthy"></span>@Inventar.Resources.Resource.Quantity &gt; 2</span>
     </div>
 </div>
 
@@ -108,7 +150,12 @@
         $(document).ready(function () {
             const rowNumberColumnIndex = 0;
             const quantityColumnIndex = 5;
-            const actionColumnIndex = 6;
+            const m2TotalColumnIndex = 6;
+            const actionColumnIndex = 7;
+            var warehouseKasmirFilter = $('#groupedWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#groupedWarehouseNagradaFilter');
+            var typeFilterUnit = $('#groupedTypeFilterUnit');
+            var typeFilterM2 = $('#groupedTypeFilterM2');
 
             var table = $('#GroupedQRCodesTable').DataTable({
                 paging: true,
@@ -118,7 +165,8 @@
                 fixedHeader: true,
                 columnDefs: [
                     { targets: rowNumberColumnIndex, visible: @(isAdminLike ? "true" : "false") },
-                    { targets: 1, visible: @(isUser ? "false" : "true") }
+                    { targets: 1, visible: @(isUser ? "false" : "true") },
+                    { targets: m2TotalColumnIndex, visible: @(isAdminLike ? "true" : "false") }
                 ]
             });
 
@@ -134,13 +182,19 @@
             });
 
             function updateTotals() {
-                var totalQuantity = 0;
+                var totalQuantityPerM2 = 0;
+                var totalQuantityPerUnit = 0;
+                var totalM2 = 0;
 
-                table.rows({ filter: 'applied' }).data().each(function (value) {
-                    totalQuantity += window.InventarNumber.parseUiNumber(value[quantityColumnIndex]);
+                $(table.rows({ filter: 'applied' }).nodes()).each(function () {
+                    totalQuantityPerM2 += window.InventarNumber.parseUiNumber(this.dataset.quantityPerM2Value || "0");
+                    totalQuantityPerUnit += window.InventarNumber.parseUiNumber(this.dataset.quantityPerUnitValue || "0");
+                    totalM2 += window.InventarNumber.parseUiNumber(this.dataset.m2TotalValue || "0");
                 });
 
-                $('#groupedTotalQuantity').text(totalQuantity);
+                $('#groupedTotalQuantityPerM2').text(totalQuantityPerM2);
+                $('#groupedTotalQuantityPerUnit').text(totalQuantityPerUnit);
+                $('#groupedTotalM2').text(totalM2.toFixed(2));
             }
             table.on('draw', function () {
                 updateTotals();
@@ -154,10 +208,33 @@
             updateTotals();
             table.draw();
 
+            function reloadWithGroupedFilters() {
+                var url = new URL(window.location.href);
+                url.searchParams.set('includeKasmir', warehouseKasmirFilter.is(':checked'));
+                url.searchParams.set('includeNagrada', warehouseNagradaFilter.is(':checked'));
+                url.searchParams.set('includeUnit', typeFilterUnit.is(':checked'));
+                url.searchParams.set('includeM2', typeFilterM2.is(':checked'));
+                window.location.assign(url.toString());
+            }
+
+            warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', reloadWithGroupedFilters);
+            typeFilterUnit.add(typeFilterM2).on('change', function () {
+                if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                    $(this).prop('checked', true);
+                    return;
+                }
+
+                reloadWithGroupedFilters();
+            });
+
             @if (canPrintPdf)
             {
                 <text>
                 $('#downloadGroupedInventoryPdf').on('click', function () {
+                    var warehouseKasmirFilter = $('#groupedWarehouseKasmirFilter');
+                    var warehouseNagradaFilter = $('#groupedWarehouseNagradaFilter');
+                    var typeFilterUnit = $('#groupedTypeFilterUnit');
+                    var typeFilterM2 = $('#groupedTypeFilterM2');
                     function getPlainText(value) {
                         return $('<div>').html(value ?? '').text().trim();
                     }
@@ -171,7 +248,11 @@
                         });
 
                     var data = [];
+                    var rowQuantityPerM2Values = [];
+                    var rowQuantityPerUnitValues = [];
+
                     table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                        var rowNode = this.node();
                         var rowDataSource = this.data();
                         var rowData = [];
 
@@ -180,6 +261,8 @@
                         });
 
                         data.push(rowData);
+                        rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                        rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
                     });
 
                     var filters = {};
@@ -191,7 +274,30 @@
                         return getPlainText($(table.column(columnIndex).header()).text());
                     });
 
-                    var totalQuantity = parseInt($('#groupedTotalQuantity').text()) || 0;
+                    var selectedWarehouses = [];
+                    if (warehouseKasmirFilter.is(':checked')) {
+                        selectedWarehouses.push(warehouseKasmirFilter.closest('label').find('span').text().trim());
+                    }
+                    if (warehouseNagradaFilter.is(':checked')) {
+                        selectedWarehouses.push(warehouseNagradaFilter.closest('label').find('span').text().trim());
+                    }
+
+                    var selectedTypes = [];
+                    if (typeFilterUnit.is(':checked')) {
+                        selectedTypes.push(typeFilterUnit.closest('label').find('span').text().trim());
+                    }
+                    if (typeFilterM2.is(':checked')) {
+                        selectedTypes.push(typeFilterM2.closest('label').find('span').text().trim());
+                    }
+
+                    var filterSummary = warehouseKasmirFilter.closest('fieldset').find('legend').text().trim()
+                        + ': ' + selectedWarehouses.join(' & ')
+                        + ' | ' + selectedTypes.join(' & ');
+
+                    var totalQuantityPerM2 = parseInt($('#groupedTotalQuantityPerM2').text(), 10) || 0;
+                    var totalQuantityPerUnit = parseInt($('#groupedTotalQuantityPerUnit').text(), 10) || 0;
+                    var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
+                    var totalM2 = window.InventarNumber.parseUiNumber($('#groupedTotalM2').text());
 
                     $.ajax({
                         url: '@Url.Action("GenerateInventoryPDF", "Pdf")',
@@ -199,12 +305,18 @@
                         contentType: 'application/json',
                         data: JSON.stringify({
                             heading: $('h2').text(),
+                            filterSummary: filterSummary,
                             data: data,
                             filters: filters,
                             columnHeaders: columnHeaders,
                             totalQuantity: @Html.Raw(canSeeInventoryTotals ? "totalQuantity" : "0"),
-                            totalM2: null,
-                            includeTotalM2: false
+                            totalQuantityPerM2: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerM2" : "0"),
+                            totalQuantityPerUnit: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerUnit" : "0"),
+                            totalM2: @Html.Raw(canSeeInventoryTotals ? "totalM2" : "0"),
+                            includeTotalM2: true,
+                            includeProductNumberSummaryTable: @Html.Raw(isAdminLike ? "true" : "false"),
+                            rowQuantityPerM2Values: rowQuantityPerM2Values,
+                            rowQuantityPerUnitValues: rowQuantityPerUnitValues
                         }),
                         xhrFields: {
                             responseType: 'blob'

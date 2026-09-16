@@ -19,6 +19,7 @@ namespace Inventar.ViewModels.Sales
         public decimal Price { get; set; }
         public int Quantity { get; set; }
         public bool PerM2 { get; set; }
+        public bool IsDzakSale { get; set; }
         public decimal? M2Total => PoMjeriHelper.CalculateM2Total(PerM2, Width, Length, Quantity);
         public decimal TotalPrice { get; set; }
         [Range(0, 100)]

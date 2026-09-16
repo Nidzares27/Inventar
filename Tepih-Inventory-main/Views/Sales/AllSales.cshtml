@@ -1,5 +1,8 @@
 ﻿@using Inventar.ViewModels.Shared
 @model IEnumerable<ProdajaViewModel>
+@{
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+}
 
 <style>
     #SalesTable thead tr.filters th {
@@ -13,12 +16,49 @@
     }
 
     .sales-all__totals {
-        margin-top: 10px;
-        margin-left: 5px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        min-width: 0;
+        margin: 0;
         font-weight: bold;
+    }
+
+    .sales-all__totals > span {
         white-space: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
+    }
+
+    .sales-all__summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        min-width: 0;
+        margin: 10px 0 0 5px;
+    }
+
+    .sales-all__summary .inventory-legend {
+        margin-left: auto;
+    }
+
+    .sales-all__heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.85rem;
+    }
+
+    .sales-all__heading h2 {
+        margin: 0;
+    }
+
+    .sale-row--dzak,
+    .sale-row--dzak > td {
+        background: #ecd7b3 !important;
     }
 
     @@media (max-width: 768px) {
@@ -27,7 +67,16 @@
         }
 
         .sales-all__totals {
-            font-size: 2rem;
+            font-size: 1rem;
+        }
+
+        .sales-all__summary {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .sales-all__summary .inventory-legend {
+            margin-left: 0;
         }
 
         .container-fluid {
@@ -42,7 +91,20 @@
     }
 </style>
 
-<h2>@Inventar.Resources.Resource.Sales</h2>
+<div class="sales-all__heading">
+    <h2>@Inventar.Resources.Resource.Sales</h2>
+    <fieldset class="inventory-table__warehouse-filters">
+        <legend class="visually-hidden">@warehouseText</legend>
+        <label class="inventory-table__warehouse-filter" for="allSalesWarehouseKasmirFilter">
+            <input id="allSalesWarehouseKasmirFilter" type="checkbox" checked />
+            <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+        </label>
+        <label class="inventory-table__warehouse-filter" for="allSalesWarehouseNagradaFilter">
+            <input id="allSalesWarehouseNagradaFilter" type="checkbox" checked />
+            <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+        </label>
+    </fieldset>
+</div>
 
 <div class="sales-mobile-zoom--all">
 <table id="SalesTable" class="table stripe tabela" style="font-weight:500">
@@ -87,7 +149,7 @@
             <th>
                 <label class="sales-colored-filter" for="showColoredOnly">
                     <input id="showColoredOnly" type="checkbox">
-                    <span>samo obojane</span>
+                        <span>@Inventar.Resources.Resource.Temporary</span>
                 </label>
             </th>
         </tr>
@@ -95,7 +157,15 @@
     <tbody>
         @foreach (var item in Model)
         {
-            <tr class="@(item.IsDirectSaleProduct ? "sale-row sale-row--direct" : string.Empty)">
+            var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                ? "kasmir"
+                : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                    ? "nagrada"
+                    : "none";
+            <tr class="sale-row @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+                data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.Quantity : 0)"
+                data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.Quantity)"
+                data-warehouse-filter-key="@warehouseFilterKey">
                 <td></td>
                 <td data-order="@item.VrijemeProdaje.ToString("yyyy-MM-dd")">@item.VrijemeProdaje.ToString("dd-MM-yyyy")</td>
                 <td>@item.Id</td>
@@ -119,12 +189,12 @@
                 {
                     <td></td>
                 }
-                <td>@(item.PerM2 ? Math.Round((decimal)item.M2PerUnit, 2) : "")</td>
-                <td>@(item.PerM2 ? Math.Round((decimal)item.M2Total, 2) : "")</td>
+                <td>@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2PerUnit ?? 0m) : "")</td>
+                <td>@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
                 <td>@item.Quantity</td>
                 <td>@item.Rabat</td>
                 <td style="color:@(item.PerM2 ? "green" : "black")">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €</td>
-                <td>@Math.Round(item.PriceTotal, 2) €</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal) €</td>
                 <td>@item.CustomerFullName</td>
                 <td>
                     <a href="@Url.Action("Edit", "Sales", new {id=item.Id, returnUrl = Context.Request.Path, returnFromDetails = ViewBag.ReturnUrl })">@Inventar.Resources.Resource.Edit</a>
@@ -136,11 +206,29 @@
 </table>
 </div>
 
+<div class="sales-all__summary">
+    <div class="sales-all__totals">
+        <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="totalQuantityPerM2">0</span></span>
+        <span>|</span>
+        <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="totalQuantityPerUnit">0</span></span>
+        <span>|</span>
+        <span>@Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span></span>
+        <span>|</span>
+        <span>@Inventar.Resources.Resource.PriceTotal: <span id="totalPrice">0.00</span>€</span>
+    </div>
+    <div class="inventory-legend" aria-label="Sale row colors legend">
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--dzak"></span>@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--temporary"></span>@Inventar.Resources.Resource.TemporaryProduct</span>
+    </div>
+</div>
+
 <button id="downloadAllSalesPDF" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
 
 @section Scripts {
     <script>
         $(document).ready(function () {
+            var warehouseKasmirFilter = $('#allSalesWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#allSalesWarehouseNagradaFilter');
             var table = $('#SalesTable').DataTable({
                 "paging": true,
                 "pageLength": 10,
@@ -182,6 +270,20 @@
                     return false;
                 }
 
+                var warehouseFilterKey = rowNode?.dataset.warehouseFilterKey || 'none';
+                var showKasmir = warehouseKasmirFilter.is(':checked');
+                var showNagrada = warehouseNagradaFilter.is(':checked');
+
+                if (showKasmir && showNagrada) {
+                    // Both warehouses selected also keeps legacy products without a warehouse visible.
+                } else if (showKasmir && warehouseFilterKey !== 'kasmir') {
+                    return false;
+                } else if (showNagrada && warehouseFilterKey !== 'nagrada') {
+                    return false;
+                } else if (!showKasmir && !showNagrada && warehouseFilterKey !== 'none') {
+                    return false;
+                }
+
                 var purchaseDate = parseCustomDate(purchaseTime);
                 if (!purchaseDate) return false;
 
@@ -204,6 +306,10 @@
                 updateTotals();
             });
 
+            warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', function () {
+                table.draw();
+            });
+
             $('#SalesTable thead tr:eq(1) th').each(function (i) {
                 $('input[type="text"]', this).on('keyup change', function () {
                     table.column(i).search(this.value).draw();
@@ -212,29 +318,27 @@
 
             function updateTotals() {
                 var table = $('#SalesTable').DataTable();
-                var totalQuantity = 0;
+                var totalQuantityPerM2 = 0;
+                var totalQuantityPerUnit = 0;
                 var totalPrice = 0;
                 var totalM2 = 0;
 
-                table.rows({ filter: 'applied' }).data().each(function (value, index) {
-                    totalQuantity += window.InventarNumber.parseUiNumber(value[quantityColumnIndex]);
+                table.rows({ filter: 'applied' }).every(function () {
+                    var row = this.node();
+                    var value = this.data();
+
+                    totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
+                    totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
                     totalPrice += window.InventarNumber.parseUiNumber(value[priceColumnIndex]);
                     totalM2 += window.InventarNumber.parseUiNumber(value[m2ColumnIndex]);
                 });
 
-                $('#totalQuantity').text(totalQuantity);
+                $('#totalQuantityPerM2').text(totalQuantityPerM2);
+                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
                 $('#totalPrice').text(totalPrice.toFixed(2));
                 $('#totalM2').text(totalM2.toFixed(2));
 
             }
-
-            $('#SalesTable').after(`
-                        <div class="sales-all__totals">
-        @Inventar.Resources.Resource.TotalQuantity: <span id="totalQuantity">0</span>   |
-        @Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span>   |
-        @Inventar.Resources.Resource.PriceTotal: <span id="totalPrice">0.00</span>€
-                        </div>
-                    `);
 
             table.on('draw', function () {
                 updateTotals();
@@ -254,6 +358,8 @@
     <script>
         $(document).ready(function () {
             $('#downloadAllSalesPDF').on('click', function () {
+                var warehouseKasmirFilter = $('#allSalesWarehouseKasmirFilter');
+                var warehouseNagradaFilter = $('#allSalesWarehouseNagradaFilter');
                 var table = $('#SalesTable').DataTable();
 
                 var data = [];
@@ -278,6 +384,15 @@
                 var minDate = $('#minDate').val();
                 var maxDate = $('#maxDate').val();
                 var heading = $('h2').text();
+                var selectedWarehouses = [];
+                if (warehouseKasmirFilter.is(':checked')) {
+                    selectedWarehouses.push(warehouseKasmirFilter.closest('label').find('span').text().trim());
+                }
+                if (warehouseNagradaFilter.is(':checked')) {
+                    selectedWarehouses.push(warehouseNagradaFilter.closest('label').find('span').text().trim());
+                }
+                var filterSummary = warehouseKasmirFilter.closest('fieldset').find('legend').text().trim()
+                    + ': ' + selectedWarehouses.join(' & ');
 
                 var columnHeaders = [];
                 $('#SalesTable thead tr:eq(0) th').each(function (i, th) {
@@ -286,9 +401,19 @@
                     }
                 });
 
-                var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
                 var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
                 var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
+                var rowQuantityPerM2Values = [];
+                var rowQuantityPerUnitValues = [];
+
+                table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                    var rowNode = this.node();
+                    rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                    rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
+                });
 
                 $.ajax({
                     url: '@Url.Action("GenerateAllSalesPDF", "Pdf")',
@@ -296,14 +421,19 @@
                     contentType: 'application/json',
                     data: JSON.stringify({
                         heading: heading,
+                        filterSummary: filterSummary,
                         data: data,
                         filters: filters,
                         minDate: minDate,
                         maxDate: maxDate,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
+                        totalQuantityPerM2: totalQuantityPerM2,
+                        totalQuantityPerUnit: totalQuantityPerUnit,
                         totalM2: totalM2,
-                        totalPrice: totalPrice
+                        totalPrice: totalPrice,
+                        rowQuantityPerM2Values: rowQuantityPerM2Values,
+                        rowQuantityPerUnitValues: rowQuantityPerUnitValues
                     }),
                     xhrFields: {
                         responseType: 'blob'

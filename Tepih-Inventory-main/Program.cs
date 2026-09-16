@@ -119,6 +119,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         inventarConnectionString,
         sqlOptions =>
         {
+            // Prevent cartesian result growth when a query loads sibling collections.
+            sqlOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
             sqlOptions.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
             sqlOptions.CommandTimeout(30);
         });

@@ -1,6 +1,20 @@
 ﻿@using Inventar.ViewModels.Inventory
 @using System.Globalization
 @model ScannedProductsOverviewViewModel
+@{
+    var isAddingToExistingSale = (bool?)ViewBag.IsAddingToExistingSale ?? false;
+    var useLargeRoleTableText = User.IsInRole("employee");
+    var orderedProducts = (Model.Products ?? Enumerable.Empty<ScannedProductViewModel>())
+        .OrderBy(item => item.Name ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.Model ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.Color ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.Width ?? int.MaxValue)
+        .ThenBy(item => item.Length ?? int.MaxValue)
+        .ThenBy(item => item.ProductNumber ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.IsDzakSale ? 1 : 0)
+        .ThenBy(item => item.LineId ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+}
 
 <div class="scanned-purchase-page">
 <h2>@Inventar.Resources.Resource.BuyerInfo</h2>
@@ -24,7 +38,14 @@
         <div class="row g-3 scanned-purchase-form__row">
             <div class="col-sm-6 scanned-purchase-form__name-col">
                 <label for="FullName">@Inventar.Resources.Resource.FullName</label>
-                <input type="text" id="FullName" class="form-control" asp-for="FullName" required autocomplete="off" />
+                @if (isAddingToExistingSale)
+                {
+                    <input type="text" id="FullName" class="form-control input-locked" asp-for="FullName" required autocomplete="off" readonly />
+                }
+                else
+                {
+                    <input type="text" id="FullName" class="form-control" asp-for="FullName" required autocomplete="off" />
+                }
             </div>
             <div class="col-sm-6 scanned-purchase-form__payment-col">
                 <div class="row" style="height:100%; display:none">
@@ -54,7 +75,7 @@
     <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.ConfirmPurchase</button>
 </form>
 <div class="scanned-purchase-table-zoom">
-<table id="productTable" class="table table-hover table-striped">
+<table id="productTable" class="table table-hover table-striped table--mobile-large-text @(useLargeRoleTableText ? "inventory-table--role-larger-text" : string.Empty)">
     <thead>
         <tr>
             <th scope="col">@Inventar.Resources.Resource.Name</th>
@@ -76,7 +97,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var item in  Model.Products)
+        @foreach (var item in orderedProducts)
         {
             <tr data-perm2="@item.PerM2"
                 data-po-mjeri="@item.PoMjeri"
@@ -85,12 +106,26 @@
                 data-line-id="@item.LineId"
                 data-product-id="@item.Id"
                 data-length="@(item.Length?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")"
-                data-m2-total="@(item.M2Total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")">
+                data-m2-total="@(item.M2Total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")"
+                class="@(item.IsDzakSale ? "scanned-purchase-row--dzak" : string.Empty)">
                 <td>
                     @item.Name
                     @if (item.IsDirectSaleProduct)
                     {
                         <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
+                    }
+                    @if (item.IsDzakSale)
+                    {
+                        <div class="small text-muted">@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</div>
+                        var warehouseAmounts = item.DzakAllocations
+                            .Where(allocation => allocation.SelectedAmount > 0)
+                            .GroupBy(allocation => string.IsNullOrWhiteSpace(allocation.Warehouse) ? "--" : allocation.Warehouse)
+                            .Select(group => $"{group.Key}: {group.Sum(allocation => allocation.SelectedAmount)}")
+                            .ToList();
+                        if (warehouseAmounts.Count > 0)
+                        {
+                            <div class="small text-muted">@string.Join(" | ", warehouseAmounts)</div>
+                        }
                     }
                 </td>
                 <td>
@@ -160,8 +195,8 @@
 
 @using System.Text.Json
 @{
-    // serialize Model.Products to a JS-safe payload
-    var productsJson = JsonSerializer.Serialize(Model.Products);
+    // serialize ordered products to a JS-safe payload
+    var productsJson = JsonSerializer.Serialize(orderedProducts);
     var purchaseTimeJson = JsonSerializer.Serialize(Model.PurchaseTime);
     var scannedPurchaseResourcesJson = JsonSerializer.Serialize(new
     {
@@ -197,6 +232,11 @@
     .input-locked {
         background-color: #f3f3f3;
         cursor: not-allowed;
+    }
+
+    .scanned-purchase-row--dzak,
+    .scanned-purchase-row--dzak > td {
+        background: #ecd7b3 !important;
     }
 
         input.is-invalid {

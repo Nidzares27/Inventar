@@ -21,6 +21,7 @@ namespace Inventar.ViewModels.Sales
         public bool PerM2 { get; set; }
         public bool PoMjeri { get; set; }
         public bool IsDirectSaleProduct { get; set; }
+        public bool IsDzakSale { get; set; }
         public decimal? M2Total { get; set; }
         [Range(1, int.MaxValue)]
         public int? Length { get; set; }

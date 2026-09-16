@@ -56,11 +56,11 @@
                 {
                     <td></td>
                 }
-                <td>@Math.Round((decimal)item.M2PerUnit, 2)</td>
-                <td>@Math.Round((decimal)item.M2Total, 2)</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(item.M2PerUnit ?? 0m)</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m)</td>
                 <td>@item.Quantity</td>
                 <td style="color:@(item.PerM2 ? "green" : "black")">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)€</td>
-                <td>@Math.Round((item.PerM2 ? item.Price * (decimal)item.M2Total : item.Price * item.Quantity), 2)€</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(item.PerM2 ? item.Price * (item.M2Total ?? 0m) : item.Price * item.Quantity)€</td>
                 <td>
                     <a href="@Url.Action("Edit", "Sales", new {id=item.Id, returnUrl = Context.Request.Path })">@Inventar.Resources.Resource.Edit</a>
                     <a href="@Url.Action("Delete", "Sales", new {id=item.Id, returnUrl = Context.Request.Path })">@Inventar.Resources.Resource.Delete</a>

@@ -99,8 +99,15 @@
                                 <a class="nav-link dropdown-toggle layout-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">@Inventar.Resources.Resource.Inventory</a>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Index" data-loading="true">@Inventar.Resources.Resource.QRCodes</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="QRCodesGrouped" data-loading="true">@Inventar.Resources.Resource.QRCodesGrouped</a></li>
+                                    @if (!User.IsInRole("user"))
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="QRCodesGrouped" data-loading="true">@Inventar.Resources.Resource.QRCodesGrouped</a></li>
+                                    }
                                     <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Pairs" data-loading="true">@Inventar.Resources.Resource.Pairs</a></li>
+                                    @if (User.IsInRole("admin") || User.IsInRole("employee") || User.IsInRole("superadmin"))
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Dzak" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</a></li>
+                                    }
                                     @if (User.IsInRole("admin") || User.IsInRole("superadmin"))
                                     {
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Create">@Inventar.Resources.Resource.CreateProduct</a></li>
@@ -132,7 +139,7 @@
                                     </ul>
                                 </li>
                             }
-                            @if (User.IsInRole("admin") || User.IsInRole("employee") || User.IsInRole("superadmin"))
+                            @if (User.IsInRole("admin") || User.IsInRole("superadmin"))
                             {
                                 <li class="nav-item dropdown">
                                     <a class="nav-link dropdown-toggle layout-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">e-Comm</a>

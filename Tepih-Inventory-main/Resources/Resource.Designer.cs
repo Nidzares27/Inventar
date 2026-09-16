@@ -88,6 +88,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add row.
+        /// </summary>
+        public static string AddAnotherRow {
+            get {
+                return ResourceManager.GetString("AddAnotherRow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add color to a new table.
         /// </summary>
         public static string AddColorToNewTable {
@@ -178,6 +187,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add Sacks.
+        /// </summary>
+        public static string AddSacks {
+            get {
+                return ResourceManager.GetString("AddSacks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Sale.
+        /// </summary>
+        public static string AddSale {
+            get {
+                return ResourceManager.GetString("AddSale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add size to a new table.
         /// </summary>
         public static string AddSizeToNewTable {
@@ -223,6 +250,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Amount to empty.
+        /// </summary>
+        public static string AmountToEmpty {
+            get {
+                return ResourceManager.GetString("AmountToEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An order must have at least one item.
         /// </summary>
         public static string AnOrderMustHaveAtLeastOneItem {
@@ -237,6 +273,15 @@ namespace Inventar.Resources {
         public static string ApplyAllocation {
             get {
                 return ResourceManager.GetString("ApplyAllocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply selection.
+        /// </summary>
+        public static string ApplySackSelection {
+            get {
+                return ResourceManager.GetString("ApplySackSelection", resourceCulture);
             }
         }
         
@@ -340,6 +385,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Camera.
+        /// </summary>
+        public static string Camera {
+            get {
+                return ResourceManager.GetString("Camera", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
         public static string Cancel {
@@ -394,6 +448,33 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose camera.
+        /// </summary>
+        public static string ChooseCamera {
+            get {
+                return ResourceManager.GetString("ChooseCamera", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose the delete scope for this file..
+        /// </summary>
+        public static string ChooseDeleteScopeForThisFile {
+            get {
+                return ResourceManager.GetString("ChooseDeleteScopeForThisFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose the warehouses from which you want the results..
+        /// </summary>
+        public static string ChooseNewTableWarehouses {
+            get {
+                return ResourceManager.GetString("ChooseNewTableWarehouses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Clear Cart.
         /// </summary>
         public static string ClearCart {
@@ -417,6 +498,15 @@ namespace Inventar.Resources {
         public static string ClearInputs {
             get {
                 return ResourceManager.GetString("ClearInputs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Close {
+            get {
+                return ResourceManager.GetString("Close", resourceCulture);
             }
         }
         
@@ -457,6 +547,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to clear the cart?.
+        /// </summary>
+        public static string ConfirmClearCart {
+            get {
+                return ResourceManager.GetString("ConfirmClearCart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you want to print Excel without entering buyer&apos;s full name?.
+        /// </summary>
+        public static string ConfirmExcelWithoutBuyerFullName {
+            get {
+                return ResourceManager.GetString("ConfirmExcelWithoutBuyerFullName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Confirm Password.
         /// </summary>
         public static string ConfirmPassword {
@@ -466,11 +574,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Do you want to print PDF without entering buyer&apos;s full name?.
+        /// </summary>
+        public static string ConfirmPdfWithoutBuyerFullName {
+            get {
+                return ResourceManager.GetString("ConfirmPdfWithoutBuyerFullName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Confirm Purchase.
         /// </summary>
         public static string ConfirmPurchase {
             get {
                 return ResourceManager.GetString("ConfirmPurchase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm selection.
+        /// </summary>
+        public static string ConfirmWarehouseSelection {
+            get {
+                return ResourceManager.GetString("ConfirmWarehouseSelection", resourceCulture);
             }
         }
         
@@ -489,6 +615,15 @@ namespace Inventar.Resources {
         public static string CopyDescriptionAndShortDescriptionToIdenticalPoMjeriProducts {
             get {
                 return ResourceManager.GetString("CopyDescriptionAndShortDescriptionToIdenticalPoMjeriProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Count.
+        /// </summary>
+        public static string Count {
+            get {
+                return ResourceManager.GetString("Count", resourceCulture);
             }
         }
         
@@ -534,6 +669,24 @@ namespace Inventar.Resources {
         public static string CreateProductForSelling {
             get {
                 return ResourceManager.GetString("CreateProductForSelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Creating Excel file....
+        /// </summary>
+        public static string CreatingExcelFile {
+            get {
+                return ResourceManager.GetString("CreatingExcelFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Creating PDF file....
+        /// </summary>
+        public static string CreatingPdfFile {
+            get {
+                return ResourceManager.GetString("CreatingPdfFile", resourceCulture);
             }
         }
         
@@ -646,6 +799,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Decrease quantity.
+        /// </summary>
+        public static string DecreaseQuantity {
+            get {
+                return ResourceManager.GetString("DecreaseQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
         public static string Delete {
@@ -678,6 +840,42 @@ namespace Inventar.Resources {
         public static string DeleteDebt {
             get {
                 return ResourceManager.GetString("DeleteDebt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete file.
+        /// </summary>
+        public static string DeleteFileTitle {
+            get {
+                return ResourceManager.GetString("DeleteFileTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete for the same Name + Model + Color group.
+        /// </summary>
+        public static string DeleteForSameNameModelColorGroup {
+            get {
+                return ResourceManager.GetString("DeleteForSameNameModelColorGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete for the same Name + Model group.
+        /// </summary>
+        public static string DeleteForSameNameModelGroup {
+            get {
+                return ResourceManager.GetString("DeleteForSameNameModelGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete only for this product.
+        /// </summary>
+        public static string DeleteForThisProductOnly {
+            get {
+                return ResourceManager.GetString("DeleteForThisProductOnly", resourceCulture);
             }
         }
         
@@ -779,15 +977,6 @@ namespace Inventar.Resources {
                 return ResourceManager.GetString("DeleteThis", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Detailed PDF.
-        /// </summary>
-        public static string DetailedPDF {
-            get {
-                return ResourceManager.GetString("DetailedPDF", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to Are you sure you want to delete this account?.
@@ -804,6 +993,24 @@ namespace Inventar.Resources {
         public static string Description {
             get {
                 return ResourceManager.GetString("Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detailed Excel.
+        /// </summary>
+        public static string DetailedExcel {
+            get {
+                return ResourceManager.GetString("DetailedExcel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detailed PDF.
+        /// </summary>
+        public static string DetailedPDF {
+            get {
+                return ResourceManager.GetString("DetailedPDF", resourceCulture);
             }
         }
         
@@ -831,6 +1038,24 @@ namespace Inventar.Resources {
         public static string Download {
             get {
                 return ResourceManager.GetString("Download", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duplicate fast scan ignored..
+        /// </summary>
+        public static string DuplicateFastScanIgnored {
+            get {
+                return ResourceManager.GetString("DuplicateFastScanIgnored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sacks.
+        /// </summary>
+        public static string DzakTab {
+            get {
+                return ResourceManager.GetString("DzakTab", resourceCulture);
             }
         }
         
@@ -907,11 +1132,65 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Empty.
+        /// </summary>
+        public static string EmptySack {
+            get {
+                return ResourceManager.GetString("EmptySack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to End Date.
         /// </summary>
         public static string EndDate {
             get {
                 return ResourceManager.GetString("EndDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If you enter a dimension, enter both width and length..
+        /// </summary>
+        public static string EnterBothWidthAndLength {
+            get {
+                return ResourceManager.GetString("EnterBothWidthAndLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter an amount greater than zero..
+        /// </summary>
+        public static string EnterPositiveAmountToEmpty {
+            get {
+                return ResourceManager.GetString("EnterPositiveAmountToEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter product ID..
+        /// </summary>
+        public static string EnterProductId {
+            get {
+                return ResourceManager.GetString("EnterProductId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while adding the per measure product..
+        /// </summary>
+        public static string ErrorAddingPerMeasureProduct {
+            get {
+                return ResourceManager.GetString("ErrorAddingPerMeasureProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while adding the sack sale..
+        /// </summary>
+        public static string ErrorAddingSackSale {
+            get {
+                return ResourceManager.GetString("ErrorAddingSackSale", resourceCulture);
             }
         }
         
@@ -925,6 +1204,33 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An error occurred while creating the temporary product..
+        /// </summary>
+        public static string ErrorCreatingTemporaryProduct {
+            get {
+                return ResourceManager.GetString("ErrorCreatingTemporaryProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while exporting Excel..
+        /// </summary>
+        public static string ErrorExportingExcel {
+            get {
+                return ResourceManager.GetString("ErrorExportingExcel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while exporting PDF..
+        /// </summary>
+        public static string ErrorExportingPdf {
+            get {
+                return ResourceManager.GetString("ErrorExportingPdf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An error occurred while loading similar products..
         /// </summary>
         public static string ErrorLoadingSimilarProducts {
@@ -934,11 +1240,110 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Error preparing product..
+        /// </summary>
+        public static string ErrorPreparingProduct {
+            get {
+                return ResourceManager.GetString("ErrorPreparingProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while preparing sacks..
+        /// </summary>
+        public static string ErrorPreparingSacks {
+            get {
+                return ResourceManager.GetString("ErrorPreparingSacks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An error occurred while processing the QR code..
         /// </summary>
         public static string ErrorProcessingQR {
             get {
                 return ResourceManager.GetString("ErrorProcessingQR", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while updating the product price..
+        /// </summary>
+        public static string ErrorUpdatingProductPrice {
+            get {
+                return ResourceManager.GetString("ErrorUpdatingProductPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error updating quantity..
+        /// </summary>
+        public static string ErrorUpdatingQuantity {
+            get {
+                return ResourceManager.GetString("ErrorUpdatingQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Excel.
+        /// </summary>
+        public static string Excel {
+            get {
+                return ResourceManager.GetString("Excel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Excel Receipt.
+        /// </summary>
+        public static string ExcelReceipt {
+            get {
+                return ResourceManager.GetString("ExcelReceipt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Existing product was updated and sacks were added successfully..
+        /// </summary>
+        public static string ExistingProductUpdatedAndSacksAdded {
+            get {
+                return ResourceManager.GetString("ExistingProductUpdatedAndSacksAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An existing sale quantity cannot be changed while adding a new sale..
+        /// </summary>
+        public static string ExistingSaleQuantityLocked {
+            get {
+                return ResourceManager.GetString("ExistingSaleQuantityLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The existing sale data changed. Return to the sales report and try again..
+        /// </summary>
+        public static string ExistingSaleSessionChanged {
+            get {
+                return ResourceManager.GetString("ExistingSaleSessionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unable to continue adding to the existing sale. Return to the sales report and try again..
+        /// </summary>
+        public static string ExistingSaleSessionRequired {
+            get {
+                return ResourceManager.GetString("ExistingSaleSessionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The existing sale is no longer available for adding products..
+        /// </summary>
+        public static string ExistingSaleUnavailable {
+            get {
+                return ResourceManager.GetString("ExistingSaleUnavailable", resourceCulture);
             }
         }
         
@@ -1015,6 +1420,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Quantity for the direct-sale product is fixed..
+        /// </summary>
+        public static string FixedQuantityForDirectSaleProduct {
+            get {
+                return ResourceManager.GetString("FixedQuantityForDirectSaleProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quantity for the sack sale is fixed..
+        /// </summary>
+        public static string FixedQuantityForSackSale {
+            get {
+                return ResourceManager.GetString("FixedQuantityForSackSale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Forgot password?.
         /// </summary>
         public static string ForgotPassword {
@@ -1029,6 +1452,15 @@ namespace Inventar.Resources {
         public static string From {
             get {
                 return ResourceManager.GetString("From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Front camera.
+        /// </summary>
+        public static string FrontCamera {
+            get {
+                return ResourceManager.GetString("FrontCamera", resourceCulture);
             }
         }
         
@@ -1078,11 +1510,38 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Image.
+        /// </summary>
+        public static string ImageLabel {
+            get {
+                return ResourceManager.GetString("ImageLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Images and videos.
+        /// </summary>
+        public static string ImagesAndVideos {
+            get {
+                return ResourceManager.GetString("ImagesAndVideos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Upload product photos and videos, sync them across the group, and remove old files as needed..
         /// </summary>
         public static string ImgVidUploadTxt {
             get {
                 return ResourceManager.GetString("ImgVidUploadTxt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Increase quantity.
+        /// </summary>
+        public static string IncreaseQuantity {
+            get {
+                return ResourceManager.GetString("IncreaseQuantity", resourceCulture);
             }
         }
         
@@ -1105,11 +1564,317 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enter valid dimensions..
+        /// </summary>
+        public static string InvalidDimensions {
+            get {
+                return ResourceManager.GetString("InvalidDimensions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid length..
+        /// </summary>
+        public static string InvalidLength {
+            get {
+                return ResourceManager.GetString("InvalidLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invalid price..
+        /// </summary>
+        public static string InvalidPrice {
+            get {
+                return ResourceManager.GetString("InvalidPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter valid product data..
+        /// </summary>
+        public static string InvalidProductData {
+            get {
+                return ResourceManager.GetString("InvalidProductData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid product price..
+        /// </summary>
+        public static string InvalidProductPrice {
+            get {
+                return ResourceManager.GetString("InvalidProductPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid quantity..
+        /// </summary>
+        public static string InvalidQuantity {
+            get {
+                return ResourceManager.GetString("InvalidQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warehouse must be Kašmir or Nagrada..
+        /// </summary>
+        public static string InvalidWarehouse {
+            get {
+                return ResourceManager.GetString("InvalidWarehouse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid width..
+        /// </summary>
+        public static string InvalidWidth {
+            get {
+                return ResourceManager.GetString("InvalidWidth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Inventory.
         /// </summary>
         public static string Inventory {
             get {
                 return ResourceManager.GetString("Inventory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All products in this {0} group already have the selected gallery files..
+        /// </summary>
+        public static string InventoryGalleryAlreadySynced {
+            get {
+                return ResourceManager.GetString("InventoryGalleryAlreadySynced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleting the file from Cloudinary failed. The record was still removed from the gallery..
+        /// </summary>
+        public static string InventoryGalleryCloudinaryDeleteFailed {
+            get {
+                return ResourceManager.GetString("InventoryGalleryCloudinaryDeleteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cloudinary is not configured. Add a valid ApiSecret before uploading product gallery media..
+        /// </summary>
+        public static string InventoryGalleryCloudinaryNotConfigured {
+            get {
+                return ResourceManager.GetString("InventoryGalleryCloudinaryNotConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} additional entries have been copied to related products from the same {1} group..
+        /// </summary>
+        public static string InventoryGalleryCopiedToRelatedProducts {
+            get {
+                return ResourceManager.GetString("InventoryGalleryCopiedToRelatedProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery file has been removed from {0} products in the same Name + Model + Color group..
+        /// </summary>
+        public static string InventoryGalleryDeletedColorGroup {
+            get {
+                return ResourceManager.GetString("InventoryGalleryDeletedColorGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery file has been removed from {0} products in the same Name + Model group..
+        /// </summary>
+        public static string InventoryGalleryDeletedGroup {
+            get {
+                return ResourceManager.GetString("InventoryGalleryDeletedGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery file has been removed..
+        /// </summary>
+        public static string InventoryGalleryDeletedSingle {
+            get {
+                return ResourceManager.GetString("InventoryGalleryDeletedSingle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} gallery files have been uploaded..
+        /// </summary>
+        public static string InventoryGalleryManyFilesUploaded {
+            get {
+                return ResourceManager.GetString("InventoryGalleryManyFilesUploaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No active gallery files were selected, so nothing was synchronized..
+        /// </summary>
+        public static string InventoryGalleryNoActiveCheckedItems {
+            get {
+                return ResourceManager.GetString("InventoryGalleryNoActiveCheckedItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No gallery files were selected, so nothing was synchronized..
+        /// </summary>
+        public static string InventoryGalleryNoCheckedItems {
+            get {
+                return ResourceManager.GetString("InventoryGalleryNoCheckedItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No gallery files have been uploaded..
+        /// </summary>
+        public static string InventoryGalleryNoFilesUploaded {
+            get {
+                return ResourceManager.GetString("InventoryGalleryNoFilesUploaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no other products yet in this {0} group..
+        /// </summary>
+        public static string InventoryGalleryNoOtherProductsInScope {
+            get {
+                return ResourceManager.GetString("InventoryGalleryNoOtherProductsInScope", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 gallery file has been uploaded..
+        /// </summary>
+        public static string InventoryGalleryOneFileUploaded {
+            get {
+                return ResourceManager.GetString("InventoryGalleryOneFileUploaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can select only one gallery reuse option..
+        /// </summary>
+        public static string InventoryGalleryOnlyOneReuseOption {
+            get {
+                return ResourceManager.GetString("InventoryGalleryOnlyOneReuseOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The main gallery image has been updated..
+        /// </summary>
+        public static string InventoryGalleryPrimaryUpdated {
+            get {
+                return ResourceManager.GetString("InventoryGalleryPrimaryUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name + Model.
+        /// </summary>
+        public static string InventoryGalleryScopeNameModel {
+            get {
+                return ResourceManager.GetString("InventoryGalleryScopeNameModel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name + Model + Color.
+        /// </summary>
+        public static string InventoryGalleryScopeNameModelColor {
+            get {
+                return ResourceManager.GetString("InventoryGalleryScopeNameModelColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select at least one file for the product gallery..
+        /// </summary>
+        public static string InventoryGallerySelectAtLeastOneFile {
+            get {
+                return ResourceManager.GetString("InventoryGallerySelectAtLeastOneFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected: {0}.
+        /// </summary>
+        public static string InventoryGallerySelectedCount {
+            get {
+                return ResourceManager.GetString("InventoryGallerySelectedCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inventory gallery selection controls.
+        /// </summary>
+        public static string InventoryGallerySelectionControls {
+            get {
+                return ResourceManager.GetString("InventoryGallerySelectionControls", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} gallery entries were synchronized through this {1} group..
+        /// </summary>
+        public static string InventoryGallerySyncedItems {
+            get {
+                return ResourceManager.GetString("InventoryGallerySyncedItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is not a supported file..
+        /// </summary>
+        public static string InventoryGalleryUnsupportedFile {
+            get {
+                return ResourceManager.GetString("InventoryGalleryUnsupportedFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while uploading product gallery media..
+        /// </summary>
+        public static string InventoryGalleryUploadError {
+            get {
+                return ResourceManager.GetString("InventoryGalleryUploadError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while uploading product gallery media. Detail: {0}.
+        /// </summary>
+        public static string InventoryGalleryUploadErrorWithDetail {
+            get {
+                return ResourceManager.GetString("InventoryGalleryUploadErrorWithDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uploading the file &apos;{0}&apos; failed..
+        /// </summary>
+        public static string InventoryGalleryUploadFailedForFile {
+            get {
+                return ResourceManager.GetString("InventoryGalleryUploadFailedForFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A video cannot be set as the main gallery image..
+        /// </summary>
+        public static string InventoryGalleryVideoCannotBePrimary {
+            get {
+                return ResourceManager.GetString("InventoryGalleryVideoCannotBePrimary", resourceCulture);
             }
         }
         
@@ -1375,6 +2140,33 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to It is possible to order at most {0} pieces for the selected product..
+        /// </summary>
+        public static string MaxPiecesForGivenProduct {
+            get {
+                return ResourceManager.GetString("MaxPiecesForGivenProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Max.
+        /// </summary>
+        public static string MaxShort {
+            get {
+                return ResourceManager.GetString("MaxShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Model.
+        /// </summary>
+        public static string Model {
+            get {
+                return ResourceManager.GetString("Model", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to more.
         /// </summary>
         public static string more {
@@ -1429,11 +2221,38 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New table warehouse selection.
+        /// </summary>
+        public static string NewTableWarehouseSelection {
+            get {
+                return ResourceManager.GetString("NewTableWarehouseSelection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To change this selection, you must first delete the entire new table..
+        /// </summary>
+        public static string NewTableWarehouseSelectionWarning {
+            get {
+                return ResourceManager.GetString("NewTableWarehouseSelectionWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Don&apos;t have an account?.
         /// </summary>
         public static string NoAccount {
             get {
                 return ResourceManager.GetString("NoAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No alt text.
+        /// </summary>
+        public static string NoAltText {
+            get {
+                return ResourceManager.GetString("NoAltText", resourceCulture);
             }
         }
         
@@ -1465,6 +2284,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No products to export..
+        /// </summary>
+        public static string NoProductsToExport {
+            get {
+                return ResourceManager.GetString("NoProductsToExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to There are no products with a quantity less than zero..
         /// </summary>
         public static string NoProductsWithQuantityLessThanZero_ {
@@ -1488,6 +2316,33 @@ namespace Inventar.Resources {
         public static string NoResultsFound {
             get {
                 return ResourceManager.GetString("NoResultsFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No sacks were added..
+        /// </summary>
+        public static string NoSacksAdded {
+            get {
+                return ResourceManager.GetString("NoSacksAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no available sacks for this product..
+        /// </summary>
+        public static string NoSacksAvailableForProduct {
+            get {
+                return ResourceManager.GetString("NoSacksAvailableForProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No sack quantities were selected..
+        /// </summary>
+        public static string NoSacksSelected {
+            get {
+                return ResourceManager.GetString("NoSacksSelected", resourceCulture);
             }
         }
         
@@ -1913,15 +2768,6 @@ namespace Inventar.Resources {
                 return ResourceManager.GetString("PrintPDF", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Excel.
-        /// </summary>
-        public static string Excel {
-            get {
-                return ResourceManager.GetString("Excel", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to Product.
@@ -1929,6 +2775,15 @@ namespace Inventar.Resources {
         public static string Product {
             get {
                 return ResourceManager.GetString("Product", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Product was created successfully and sacks were added..
+        /// </summary>
+        public static string ProductCreatedAndSacksAdded {
+            get {
+                return ResourceManager.GetString("ProductCreatedAndSacksAdded", resourceCulture);
             }
         }
         
@@ -1956,6 +2811,15 @@ namespace Inventar.Resources {
         public static string ProductImages {
             get {
                 return ResourceManager.GetString("ProductImages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Product name is required..
+        /// </summary>
+        public static string ProductNameRequired {
+            get {
+                return ResourceManager.GetString("ProductNameRequired", resourceCulture);
             }
         }
         
@@ -2023,6 +2887,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QR code URL.
+        /// </summary>
+        public static string QRCodeUrlLabel {
+            get {
+                return ResourceManager.GetString("QRCodeUrlLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Quantities and custom dimensions are revalidated before saving.
         /// </summary>
         public static string QuantitiesAndCustomDimensionsAreRevalidatedBeforeSaving {
@@ -2037,6 +2910,15 @@ namespace Inventar.Resources {
         public static string Quantity {
             get {
                 return ResourceManager.GetString("Quantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rear camera.
+        /// </summary>
+        public static string RearCamera {
+            get {
+                return ResourceManager.GetString("RearCamera", resourceCulture);
             }
         }
         
@@ -2064,6 +2946,15 @@ namespace Inventar.Resources {
         public static string RemainingSize {
             get {
                 return ResourceManager.GetString("RemainingSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove row.
+        /// </summary>
+        public static string RemoveRow {
+            get {
+                return ResourceManager.GetString("RemoveRow", resourceCulture);
             }
         }
         
@@ -2185,11 +3076,119 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Reuse this file for products with the same Name + Model + Color.
+        /// </summary>
+        public static string ReuseCloudinaryImagesByColor {
+            get {
+                return ResourceManager.GetString("ReuseCloudinaryImagesByColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Role.
         /// </summary>
         public static string Role {
             get {
                 return ResourceManager.GetString("Role", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sack was deleted successfully..
+        /// </summary>
+        public static string SackDeletedMessage {
+            get {
+                return ResourceManager.GetString("SackDeletedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected amount was transferred to the product quantity..
+        /// </summary>
+        public static string SackEmptiedMessage {
+            get {
+                return ResourceManager.GetString("SackEmptiedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quantity per sack.
+        /// </summary>
+        public static string SackQuantity {
+            get {
+                return ResourceManager.GetString("SackQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sack values must be greater than zero..
+        /// </summary>
+        public static string SackRowPositiveValues {
+            get {
+                return ResourceManager.GetString("SackRowPositiveValues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each sack row must include both sacks and quantity..
+        /// </summary>
+        public static string SackRowRequiresValues {
+            get {
+                return ResourceManager.GetString("SackRowRequiresValues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sacks.
+        /// </summary>
+        public static string Sacks {
+            get {
+                return ResourceManager.GetString("Sacks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added sacks: {0}..
+        /// </summary>
+        public static string SacksAddedMessage {
+            get {
+                return ResourceManager.GetString("SacksAddedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected sack amount exceeds the available amount ({0})..
+        /// </summary>
+        public static string SackSelectionExceedsAvailableAmount {
+            get {
+                return ResourceManager.GetString("SackSelectionExceedsAvailableAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sacks are currently not supported for per-measure products..
+        /// </summary>
+        public static string SacksNotSupportedForPerMeasureProducts {
+            get {
+                return ResourceManager.GetString("SacksNotSupportedForPerMeasureProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sack was updated successfully..
+        /// </summary>
+        public static string SackUpdatedMessage {
+            get {
+                return ResourceManager.GetString("SackUpdatedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sale was added to the existing sales group successfully..
+        /// </summary>
+        public static string SaleAddedToExistingGroup {
+            get {
+                return ResourceManager.GetString("SaleAddedToExistingGroup", resourceCulture);
             }
         }
         
@@ -2293,6 +3292,42 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The selected product is not a per measure product..
+        /// </summary>
+        public static string SelectedProductIsNotPerMeasure {
+            get {
+                return ResourceManager.GetString("SelectedProductIsNotPerMeasure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One of the selected sacks was not found..
+        /// </summary>
+        public static string SelectedSackWasNotFound {
+            get {
+                return ResourceManager.GetString("SelectedSackWasNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select media {0}.
+        /// </summary>
+        public static string SelectMediaAria {
+            get {
+                return ResourceManager.GetString("SelectMediaAria", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a valid product type..
+        /// </summary>
+        public static string SelectValidProductType {
+            get {
+                return ResourceManager.GetString("SelectValidProductType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Seller.
         /// </summary>
         public static string Seller {
@@ -2334,6 +3369,15 @@ namespace Inventar.Resources {
         public static string SetPrimary {
             get {
                 return ResourceManager.GetString("SetPrimary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shape.
+        /// </summary>
+        public static string Shape {
+            get {
+                return ResourceManager.GetString("Shape", resourceCulture);
             }
         }
         
@@ -2401,6 +3445,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Start scanning.
+        /// </summary>
+        public static string StartScanning {
+            get {
+                return ResourceManager.GetString("StartScanning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Status.
         /// </summary>
         public static string Status {
@@ -2428,6 +3481,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Stop scanning.
+        /// </summary>
+        public static string StopScanning {
+            get {
+                return ResourceManager.GetString("StopScanning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Submit.
         /// </summary>
         public static string Submit {
@@ -2442,6 +3504,33 @@ namespace Inventar.Resources {
         public static string SyncImages {
             get {
                 return ResourceManager.GetString("SyncImages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: Name + Model.
+        /// </summary>
+        public static string SyncImagesByNameModel {
+            get {
+                return ResourceManager.GetString("SyncImagesByNameModel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: Name + Model + Color.
+        /// </summary>
+        public static string SyncImagesByNameModelColor {
+            get {
+                return ResourceManager.GetString("SyncImagesByNameModelColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Temporary.
+        /// </summary>
+        public static string Temporary {
+            get {
+                return ResourceManager.GetString("Temporary", resourceCulture);
             }
         }
         
@@ -2671,11 +3760,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Unable to change scanner state. Please try again..
+        /// </summary>
+        public static string UnableToChangeScannerState {
+            get {
+                return ResourceManager.GetString("UnableToChangeScannerState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unable to start QR scanner. Please refresh the page and allow camera access..
         /// </summary>
         public static string UnableToStartQRScanner {
             get {
                 return ResourceManager.GetString("UnableToStartQRScanner", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unable to switch camera. Please try a different camera..
+        /// </summary>
+        public static string UnableToSwitchCamera {
+            get {
+                return ResourceManager.GetString("UnableToSwitchCamera", resourceCulture);
             }
         }
         
@@ -2721,6 +3828,15 @@ namespace Inventar.Resources {
         public static string UploadProductPhotos {
             get {
                 return ResourceManager.GetString("UploadProductPhotos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Video.
+        /// </summary>
+        public static string VideoLabel {
+            get {
+                return ResourceManager.GetString("VideoLabel", resourceCulture);
             }
         }
         
@@ -2775,6 +3891,15 @@ namespace Inventar.Resources {
         public static string Waiting {
             get {
                 return ResourceManager.GetString("Waiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warehouse.
+        /// </summary>
+        public static string Warehouse {
+            get {
+                return ResourceManager.GetString("Warehouse", resourceCulture);
             }
         }
         
@@ -2959,663 +4084,6 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Camera.
-        /// </summary>
-        public static string Camera {
-            get {
-                return ResourceManager.GetString("Camera", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Choose camera.
-        /// </summary>
-        public static string ChooseCamera {
-            get {
-                return ResourceManager.GetString("ChooseCamera", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Close.
-        /// </summary>
-        public static string Close {
-            get {
-                return ResourceManager.GetString("Close", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Decrease quantity.
-        /// </summary>
-        public static string DecreaseQuantity {
-            get {
-                return ResourceManager.GetString("DecreaseQuantity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Duplicate fast scan ignored.
-        /// </summary>
-        public static string DuplicateFastScanIgnored {
-            get {
-                return ResourceManager.GetString("DuplicateFastScanIgnored", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter both width and length.
-        /// </summary>
-        public static string EnterBothWidthAndLength {
-            get {
-                return ResourceManager.GetString("EnterBothWidthAndLength", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter product ID.
-        /// </summary>
-        public static string EnterProductId {
-            get {
-                return ResourceManager.GetString("EnterProductId", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while adding the per measure product..
-        /// </summary>
-        public static string ErrorAddingPerMeasureProduct {
-            get {
-                return ResourceManager.GetString("ErrorAddingPerMeasureProduct", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Error preparing product.
-        /// </summary>
-        public static string ErrorPreparingProduct {
-            get {
-                return ResourceManager.GetString("ErrorPreparingProduct", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while creating the temporary product..
-        /// </summary>
-        public static string ErrorCreatingTemporaryProduct {
-            get {
-                return ResourceManager.GetString("ErrorCreatingTemporaryProduct", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while updating the product price..
-        /// </summary>
-        public static string ErrorUpdatingProductPrice {
-            get {
-                return ResourceManager.GetString("ErrorUpdatingProductPrice", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Error updating quantity.
-        /// </summary>
-        public static string ErrorUpdatingQuantity {
-            get {
-                return ResourceManager.GetString("ErrorUpdatingQuantity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Front camera.
-        /// </summary>
-        public static string FrontCamera {
-            get {
-                return ResourceManager.GetString("FrontCamera", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Quantity for the direct-sale product is fixed..
-        /// </summary>
-        public static string FixedQuantityForDirectSaleProduct {
-            get {
-                return ResourceManager.GetString("FixedQuantityForDirectSaleProduct", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Increase quantity.
-        /// </summary>
-        public static string IncreaseQuantity {
-            get {
-                return ResourceManager.GetString("IncreaseQuantity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter valid dimensions.
-        /// </summary>
-        public static string InvalidDimensions {
-            get {
-                return ResourceManager.GetString("InvalidDimensions", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a valid length.
-        /// </summary>
-        public static string InvalidLength {
-            get {
-                return ResourceManager.GetString("InvalidLength", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Invalid price.
-        /// </summary>
-        public static string InvalidPrice {
-            get {
-                return ResourceManager.GetString("InvalidPrice", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter valid product data.
-        /// </summary>
-        public static string InvalidProductData {
-            get {
-                return ResourceManager.GetString("InvalidProductData", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a valid product price.
-        /// </summary>
-        public static string InvalidProductPrice {
-            get {
-                return ResourceManager.GetString("InvalidProductPrice", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a valid quantity.
-        /// </summary>
-        public static string InvalidQuantity {
-            get {
-                return ResourceManager.GetString("InvalidQuantity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a valid width.
-        /// </summary>
-        public static string InvalidWidth {
-            get {
-                return ResourceManager.GetString("InvalidWidth", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Max.
-        /// </summary>
-        public static string MaxShort {
-            get {
-                return ResourceManager.GetString("MaxShort", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to It is possible to order at most {0} pieces for the selected product..
-        /// </summary>
-        public static string MaxPiecesForGivenProduct {
-            get {
-                return ResourceManager.GetString("MaxPiecesForGivenProduct", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Model.
-        /// </summary>
-        public static string Model {
-            get {
-                return ResourceManager.GetString("Model", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Product name is required.
-        /// </summary>
-        public static string ProductNameRequired {
-            get {
-                return ResourceManager.GetString("ProductNameRequired", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rear camera.
-        /// </summary>
-        public static string RearCamera {
-            get {
-                return ResourceManager.GetString("RearCamera", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Choose the delete scope for this file..
-        /// </summary>
-        public static string ChooseDeleteScopeForThisFile {
-            get {
-                return ResourceManager.GetString("ChooseDeleteScopeForThisFile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete file.
-        /// </summary>
-        public static string DeleteFileTitle {
-            get {
-                return ResourceManager.GetString("DeleteFileTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete for the same Name + Model + Color group.
-        /// </summary>
-        public static string DeleteForSameNameModelColorGroup {
-            get {
-                return ResourceManager.GetString("DeleteForSameNameModelColorGroup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete for the same Name + Model group.
-        /// </summary>
-        public static string DeleteForSameNameModelGroup {
-            get {
-                return ResourceManager.GetString("DeleteForSameNameModelGroup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete only for this product.
-        /// </summary>
-        public static string DeleteForThisProductOnly {
-            get {
-                return ResourceManager.GetString("DeleteForThisProductOnly", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Image.
-        /// </summary>
-        public static string ImageLabel {
-            get {
-                return ResourceManager.GetString("ImageLabel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Images and videos.
-        /// </summary>
-        public static string ImagesAndVideos {
-            get {
-                return ResourceManager.GetString("ImagesAndVideos", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to All products in this {0} group already have the selected gallery files..
-        /// </summary>
-        public static string InventoryGalleryAlreadySynced {
-            get {
-                return ResourceManager.GetString("InventoryGalleryAlreadySynced", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Cloudinary is not configured. Add a valid ApiSecret before uploading product gallery media..
-        /// </summary>
-        public static string InventoryGalleryCloudinaryNotConfigured {
-            get {
-                return ResourceManager.GetString("InventoryGalleryCloudinaryNotConfigured", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Deleting the file from Cloudinary failed. The record was still removed from the gallery..
-        /// </summary>
-        public static string InventoryGalleryCloudinaryDeleteFailed {
-            get {
-                return ResourceManager.GetString("InventoryGalleryCloudinaryDeleteFailed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to {0} additional entries have been copied to related products from the same {1} group..
-        /// </summary>
-        public static string InventoryGalleryCopiedToRelatedProducts {
-            get {
-                return ResourceManager.GetString("InventoryGalleryCopiedToRelatedProducts", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The gallery file has been removed from {0} products in the same Name + Model + Color group..
-        /// </summary>
-        public static string InventoryGalleryDeletedColorGroup {
-            get {
-                return ResourceManager.GetString("InventoryGalleryDeletedColorGroup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The gallery file has been removed from {0} products in the same Name + Model group..
-        /// </summary>
-        public static string InventoryGalleryDeletedGroup {
-            get {
-                return ResourceManager.GetString("InventoryGalleryDeletedGroup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The gallery file has been removed..
-        /// </summary>
-        public static string InventoryGalleryDeletedSingle {
-            get {
-                return ResourceManager.GetString("InventoryGalleryDeletedSingle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to {0} gallery files have been uploaded..
-        /// </summary>
-        public static string InventoryGalleryManyFilesUploaded {
-            get {
-                return ResourceManager.GetString("InventoryGalleryManyFilesUploaded", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No active gallery files were selected, so nothing was synchronized..
-        /// </summary>
-        public static string InventoryGalleryNoActiveCheckedItems {
-            get {
-                return ResourceManager.GetString("InventoryGalleryNoActiveCheckedItems", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No gallery files were selected, so nothing was synchronized..
-        /// </summary>
-        public static string InventoryGalleryNoCheckedItems {
-            get {
-                return ResourceManager.GetString("InventoryGalleryNoCheckedItems", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No gallery files have been uploaded..
-        /// </summary>
-        public static string InventoryGalleryNoFilesUploaded {
-            get {
-                return ResourceManager.GetString("InventoryGalleryNoFilesUploaded", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to There are no other products yet in this {0} group..
-        /// </summary>
-        public static string InventoryGalleryNoOtherProductsInScope {
-            get {
-                return ResourceManager.GetString("InventoryGalleryNoOtherProductsInScope", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to You can select only one gallery reuse option..
-        /// </summary>
-        public static string InventoryGalleryOnlyOneReuseOption {
-            get {
-                return ResourceManager.GetString("InventoryGalleryOnlyOneReuseOption", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 1 gallery file has been uploaded..
-        /// </summary>
-        public static string InventoryGalleryOneFileUploaded {
-            get {
-                return ResourceManager.GetString("InventoryGalleryOneFileUploaded", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Inventory gallery selection controls.
-        /// </summary>
-        public static string InventoryGallerySelectionControls {
-            get {
-                return ResourceManager.GetString("InventoryGallerySelectionControls", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Select at least one file for the product gallery..
-        /// </summary>
-        public static string InventoryGallerySelectAtLeastOneFile {
-            get {
-                return ResourceManager.GetString("InventoryGallerySelectAtLeastOneFile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Selected: {0}.
-        /// </summary>
-        public static string InventoryGallerySelectedCount {
-            get {
-                return ResourceManager.GetString("InventoryGallerySelectedCount", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Name + Model.
-        /// </summary>
-        public static string InventoryGalleryScopeNameModel {
-            get {
-                return ResourceManager.GetString("InventoryGalleryScopeNameModel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Name + Model + Color.
-        /// </summary>
-        public static string InventoryGalleryScopeNameModelColor {
-            get {
-                return ResourceManager.GetString("InventoryGalleryScopeNameModelColor", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to {0} gallery entries were synchronized through this {1} group..
-        /// </summary>
-        public static string InventoryGallerySyncedItems {
-            get {
-                return ResourceManager.GetString("InventoryGallerySyncedItems", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' is not a supported file..
-        /// </summary>
-        public static string InventoryGalleryUnsupportedFile {
-            get {
-                return ResourceManager.GetString("InventoryGalleryUnsupportedFile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while uploading product gallery media..
-        /// </summary>
-        public static string InventoryGalleryUploadError {
-            get {
-                return ResourceManager.GetString("InventoryGalleryUploadError", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while uploading product gallery media. Detail: {0}.
-        /// </summary>
-        public static string InventoryGalleryUploadErrorWithDetail {
-            get {
-                return ResourceManager.GetString("InventoryGalleryUploadErrorWithDetail", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Uploading the file '{0}' failed..
-        /// </summary>
-        public static string InventoryGalleryUploadFailedForFile {
-            get {
-                return ResourceManager.GetString("InventoryGalleryUploadFailedForFile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The main gallery image has been updated..
-        /// </summary>
-        public static string InventoryGalleryPrimaryUpdated {
-            get {
-                return ResourceManager.GetString("InventoryGalleryPrimaryUpdated", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to A video cannot be set as the main gallery image..
-        /// </summary>
-        public static string InventoryGalleryVideoCannotBePrimary {
-            get {
-                return ResourceManager.GetString("InventoryGalleryVideoCannotBePrimary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No alt text.
-        /// </summary>
-        public static string NoAltText {
-            get {
-                return ResourceManager.GetString("NoAltText", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to QR code URL.
-        /// </summary>
-        public static string QRCodeUrlLabel {
-            get {
-                return ResourceManager.GetString("QRCodeUrlLabel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Reuse this file for products with the same Name + Model + Color.
-        /// </summary>
-        public static string ReuseCloudinaryImagesByColor {
-            get {
-                return ResourceManager.GetString("ReuseCloudinaryImagesByColor", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The selected product is not a per measure product.
-        /// </summary>
-        public static string SelectedProductIsNotPerMeasure {
-            get {
-                return ResourceManager.GetString("SelectedProductIsNotPerMeasure", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Select a valid product type.
-        /// </summary>
-        public static string SelectValidProductType {
-            get {
-                return ResourceManager.GetString("SelectValidProductType", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Select media {0}.
-        /// </summary>
-        public static string SelectMediaAria {
-            get {
-                return ResourceManager.GetString("SelectMediaAria", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Sync: Name + Model.
-        /// </summary>
-        public static string SyncImagesByNameModel {
-            get {
-                return ResourceManager.GetString("SyncImagesByNameModel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Sync: Name + Model + Color.
-        /// </summary>
-        public static string SyncImagesByNameModelColor {
-            get {
-                return ResourceManager.GetString("SyncImagesByNameModelColor", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Start scanning.
-        /// </summary>
-        public static string StartScanning {
-            get {
-                return ResourceManager.GetString("StartScanning", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Stop scanning.
-        /// </summary>
-        public static string StopScanning {
-            get {
-                return ResourceManager.GetString("StopScanning", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unable to change scanner state. Please try again..
-        /// </summary>
-        public static string UnableToChangeScannerState {
-            get {
-                return ResourceManager.GetString("UnableToChangeScannerState", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unable to switch camera. Please try a different camera..
-        /// </summary>
-        public static string UnableToSwitchCamera {
-            get {
-                return ResourceManager.GetString("UnableToSwitchCamera", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter width and length for the selected product type.
-        /// </summary>
-        public static string WidthAndLengthRequiredForSelectedProductType {
-            get {
-                return ResourceManager.GetString("WidthAndLengthRequiredForSelectedProductType", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Width.
         /// </summary>
         public static string Width {
@@ -3623,16 +4091,16 @@ namespace Inventar.Resources {
                 return ResourceManager.GetString("Width", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up a localized string similar to Video.
+        ///   Looks up a localized string similar to Enter width and length for the selected product type..
         /// </summary>
-        public static string VideoLabel {
+        public static string WidthAndLengthRequiredForSelectedProductType {
             get {
-                return ResourceManager.GetString("VideoLabel", resourceCulture);
+                return ResourceManager.GetString("WidthAndLengthRequiredForSelectedProductType", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to with your new password.
         /// </summary>

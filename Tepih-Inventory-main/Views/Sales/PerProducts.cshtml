@@ -195,7 +195,8 @@
                                 });
                             function updateTotals() {
                                 var table = $('#PerProductsTable').DataTable();
-                                var totalQuantity = 0;
+                                var totalQuantityPerM2 = 0;
+                                var totalQuantityPerUnit = 0;
                                 var totalPrice = 0;
                                 var totalM2 = 0;
 
@@ -215,13 +216,18 @@
                                 }
 
                                 // Loop through filtered data
-                                table.rows({ filter: 'applied' }).data().each(function (value) {
-                                    totalQuantity += window.InventarNumber.parseUiNumber(value[indexes.quantity]);
+                                table.rows({ filter: 'applied' }).every(function () {
+                                    var row = this.node();
+                                    var value = this.data();
+
+                                    totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
+                                    totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
                                     totalPrice += window.InventarNumber.parseUiNumber(value[indexes.price]);
                                     totalM2 += window.InventarNumber.parseUiNumber(value[indexes.m2]);
                                 });
 
-                                $('#totalQuantity').text(totalQuantity);
+                                $('#totalQuantityPerM2').text(totalQuantityPerM2);
+                                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
                                 $('#totalPrice').text(totalPrice.toFixed(2));
                                 $('#totalM2').text(totalM2.toFixed(2));
                             }
@@ -229,7 +235,8 @@
 
                             $('#PerProductsTable').after(`
                     <div class="sales-per-products__totals">
-        @Inventar.Resources.Resource.TotalQuantity: <span id="totalQuantity">0</span> |
+        @Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="totalQuantityPerM2">0</span> |
+        @Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="totalQuantityPerUnit">0</span> |
         @Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span> |
         @Inventar.Resources.Resource.PriceTotal: <span id="totalPrice">0.00</span>€
                     </div>
@@ -283,8 +290,11 @@
                     });
 
                 var data = [];
+                var rowQuantityPerM2Values = [];
+                var rowQuantityPerUnitValues = [];
 
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                    var rowNode = this.node();
                     var rowDataSource = this.data();
                     var rowData = [];
 
@@ -293,6 +303,8 @@
                     });
 
                     data.push(rowData);
+                    rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                    rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
                 });
 
                 // Get filter values
@@ -313,7 +325,9 @@
                 });
 
                 // Get totals from your DOM or compute here
-                var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
                 var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
                 var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
 
@@ -332,8 +346,12 @@
                         filters: filters,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
+                        totalQuantityPerM2: totalQuantityPerM2,
+                        totalQuantityPerUnit: totalQuantityPerUnit,
                         totalM2: totalM2,
-                        totalPrice: totalPrice
+                        totalPrice: totalPrice,
+                        rowQuantityPerM2Values: rowQuantityPerM2Values,
+                        rowQuantityPerUnitValues: rowQuantityPerUnitValues
                     }),
                     xhrFields: {
                         responseType: 'blob'
@@ -363,8 +381,11 @@
                     });
 
                 var data = [];
+                var rowQuantityPerM2Values = [];
+                var rowQuantityPerUnitValues = [];
 
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                    var rowNode = this.node();
                     var rowDataSource = this.data();
                     var rowData = [];
 
@@ -373,6 +394,8 @@
                     });
 
                     data.push(rowData);
+                    rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                    rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
                 });
 
                 // Get filter values
@@ -393,7 +416,9 @@
                 });
 
                 // Get totals from your DOM or compute here
-                var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
                 var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
                 var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
 
@@ -413,8 +438,12 @@
                         filters: filters,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
+                        totalQuantityPerM2: totalQuantityPerM2,
+                        totalQuantityPerUnit: totalQuantityPerUnit,
                         totalM2: totalM2,
-                        totalPrice: totalPrice
+                        totalPrice: totalPrice,
+                        rowQuantityPerM2Values: rowQuantityPerM2Values,
+                        rowQuantityPerUnitValues: rowQuantityPerUnitValues
                     }),
                     xhrFields: {
                         responseType: 'blob'

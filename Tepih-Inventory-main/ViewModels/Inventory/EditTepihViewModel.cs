@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
+using Inventar.Models;
+
 namespace Inventar.ViewModels.Inventory
 {
     public class EditTepihViewModel
@@ -16,6 +18,10 @@ namespace Inventar.ViewModels.Inventory
         [StringLength(100)]
         [Display(Name = "Narrower Category")]
         public string NarrowerCategory { get; set; } = string.Empty;
+        [StringLength(100)]
+        public string? Shape { get; set; } = Tepih.DefaultShapeValue;
+        [StringLength(20)]
+        public string? Warehouse { get; set; }
 
         [DisplayFormat(DataFormatString = "{0:dd-MM-yyyy HH:mm:ss}", ApplyFormatInEditMode = true)]
         public string? DateTime { get; set; }
@@ -48,5 +54,6 @@ namespace Inventar.ViewModels.Inventory
         public int AvailableQuantity { get; set; }
         public bool Disabled { get; set; }
         public List<StorefrontProductImageViewModel> ProductImages { get; set; } = new();
+        public List<DzakInstanceListItemViewModel> Dzaks { get; set; } = new();
     }
 }

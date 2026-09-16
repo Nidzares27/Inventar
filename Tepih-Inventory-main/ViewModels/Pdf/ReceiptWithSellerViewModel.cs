@@ -21,6 +21,9 @@ namespace Inventar.ViewModels.Pdf
         public decimal Price { get; set; }
         public decimal PriceTotal { get; set; }
         public string Seller { get; set; }
+        public bool PerM2 { get; set; }
+        public bool PoMjeri { get; set; }
+        public bool IsDzakSale { get; set; }
 
     }
 }

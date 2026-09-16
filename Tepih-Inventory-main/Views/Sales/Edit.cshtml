@@ -2,7 +2,23 @@
 @model EditProdajaViewModel
 @{
     ViewData["Title"] = "Edit";
-    var discountedUnitPrice = Math.Round(Model.Price * (1m - ((Model.Rabat ?? 0) / 100m)), 2);
+    var discountedUnitPrice = Inventar.Utils.DecimalPrecision.Round(Model.Price * (1m - ((Model.Rabat ?? 0) / 100m)));
+    var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
+    var saleDateIso = ViewBag.SaleDateIso as string;
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var returnFromDetails = ViewBag.ReturnFromDetails as string;
+
+    if (string.IsNullOrWhiteSpace(returnUrl))
+    {
+        returnUrl = Url.Action("Index", "Sales") ?? "/Sales";
+    }
+
+    if (string.IsNullOrWhiteSpace(returnFromDetails))
+    {
+        returnFromDetails = returnUrl;
+    }
+
+    var groupByDayValue = isGroupedByDay ? "true" : "false";
 }
 
 <h1>@Inventar.Resources.Resource.EditSale</h1>
@@ -32,8 +48,10 @@
         <input type="hidden" id="PoMjeri" asp-for="PoMjeri" />
         <input type="hidden" id="DirectSaleOriginalTotal" asp-for="DirectSaleOriginalTotal" />
         <input type="hidden" id="PlannedPaymentType" asp-for="PlannedPaymentType" />
-        <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
-        <input type="hidden" name="returnUrl" value="@Context.Request.Query["returnUrl"]" />
+        <input type="hidden" name="returnFromDetails" value="@returnFromDetails" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <input type="hidden" name="groupByDay" value="@groupByDayValue" />
+        <input type="hidden" name="saleDate" value="@saleDateIso" />
 
         <div class="col-sm-3">
             <label asp-for="TepihId" class="control-label">@Inventar.Resources.Resource.ProductID</label>
@@ -42,9 +60,13 @@
         </div>
         <div class="col-sm-3">
             <label asp-for="Quantity" class="control-label">@Inventar.Resources.Resource.Quantity</label>
-            @if (Model.IsDirectSaleProduct)
+            @if (Model.IsDirectSaleProduct || Model.IsDzakSale)
             {
                 <input asp-for="Quantity" id="Quantity" class="form-control" min="1" readonly="readonly" />
+                @if (Model.IsDzakSale)
+                {
+                    <div class="small text-muted">@(Inventar.Resources.Resource.ResourceManager.GetString("FixedQuantityForSackSale") ?? "Quantity for the sack sale is fixed.")</div>
+                }
             }
             else
             {

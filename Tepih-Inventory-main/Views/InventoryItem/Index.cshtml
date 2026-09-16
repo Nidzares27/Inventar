@@ -1,14 +1,32 @@
 ﻿@using System.Text.Json
 @using Inventar.Utils
+@using Inventar.ViewModels.Inventory
 @model IEnumerable<Inventar.Models.Tepih>
 @{
     var remainingLengths = ViewBag.RemainingLengths as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();
+    var dzaksByProductId = ViewBag.DzaksByProductId as IReadOnlyDictionary<int, List<Inventar.Models.Dzak>> ?? new Dictionary<int, List<Inventar.Models.Dzak>>();
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
     var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
     var isEmployee = User.IsInRole("employee");
     var isUser = User.IsInRole("user");
     var isCompactRole = isEmployee || isUser;
     var canSeeInventoryTotals = isAdminLike;
     var canPrintPdf = User.Identity?.IsAuthenticated == true && (isAdminLike || isEmployee);
+    var showUserInventoryTable = ViewBag.ShowUserInventoryTable is bool show && show;
+    var showInventoryTable = !isUser || showUserInventoryTable;
+    var userInventoryValidationMessage = ViewBag.UserInventoryValidationMessage as string;
+    var userInventoryName = ViewBag.UserInventoryName as string ?? string.Empty;
+    var userInventoryModel = ViewBag.UserInventoryModel as string ?? string.Empty;
+    var userInventoryColor = ViewBag.UserInventoryColor as string ?? string.Empty;
+    var userInventorySize = ViewBag.UserInventorySize as string ?? string.Empty;
+    var userInventoryNameOptions = ViewBag.UserInventoryNameOptions as IReadOnlyList<string> ?? Array.Empty<string>();
+    var userInventoryModelOptions = ViewBag.UserInventoryModelOptions as IReadOnlyList<string> ?? Array.Empty<string>();
+    var userInventoryColorOptions = ViewBag.UserInventoryColorOptions as IReadOnlyList<string> ?? Array.Empty<string>();
+    var userInventorySizeOptions = ViewBag.UserInventorySizeOptions as IReadOnlyList<string> ?? Array.Empty<string>();
+    var userInventoryOptionRows = ViewBag.UserInventoryOptionRows as IReadOnlyList<InventoryFilterOptionRowViewModel> ?? Array.Empty<InventoryFilterOptionRowViewModel>();
+    var userInventoryOptionRowsJson = JsonSerializer.Serialize(userInventoryOptionRows);
+    var searchText = resourceManager.GetString("Search") ?? "Search";
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
 
     const int rowNumberColumnIndex = 0;
     const int actionColumnIndex = 11;
@@ -43,6 +61,46 @@
     #TepisiTable thead tr.filters input {
         width: 100%;
         box-sizing: border-box;
+    }
+
+    .inventory-table__type-filters {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        white-space: nowrap;
+        font-size: 0.95rem;
+        line-height: 1;
+    }
+
+    .inventory-table__type-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .inventory-table__type-filter input {
+        width: 1rem !important;
+        height: 1rem;
+        margin: 0;
+        flex: 0 0 auto;
+    }
+
+    .inventory-page-header__filters {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-left: auto;
+    }
+
+    .user-inventory-filter-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
     }
 
     @@media (max-width: 768px) {
@@ -276,11 +334,115 @@
 
 <div class="inventory-page-header">
     <h2>@Inventar.Resources.Resource.InventoryItems</h2>
+    <div class="inventory-page-header__filters">
+        <fieldset class="inventory-table__warehouse-filters">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="inventoryWarehouseKasmirFilter">
+                <input id="inventoryWarehouseKasmirFilter" type="checkbox" checked />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="inventoryWarehouseNagradaFilter">
+                <input id="inventoryWarehouseNagradaFilter" type="checkbox" checked />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        @if (!isUser)
+        {
+            <div class="inventory-table__type-filters">
+                <label class="inventory-table__type-filter" for="inventoryTypeFilterUnit">
+                    <input id="inventoryTypeFilterUnit" type="checkbox" checked />
+                    <span>unit</span>
+                </label>
+                <label class="inventory-table__type-filter" for="inventoryTypeFilterM2">
+                    <input id="inventoryTypeFilterM2" type="checkbox" checked />
+                    <span>m2</span>
+                </label>
+            </div>
+        }
+    </div>
 </div>
 
+@if (isUser)
+{
+    <form asp-action="Index" method="get" class="card p-3 mb-3 user-inventory-filter-card">
+        <input type="hidden" name="submitted" value="true" />
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">@Inventar.Resources.Resource.Name</label>
+                <div class="inventar-filter-combobox" data-user-inventory-combobox="name">
+                    <input type="hidden" id="userInventoryNameValue" name="name" value="@userInventoryName" />
+                    <input id="userInventoryName"
+                           type="text"
+                           value="@userInventoryName"
+                           class="form-control inventar-filter-combobox__input"
+                           autocomplete="off" />
+                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">@Inventar.Resources.Resource.Model</label>
+                <div class="inventar-filter-combobox" data-user-inventory-combobox="model">
+                    <input type="hidden" id="userInventoryModelValue" name="model" value="@userInventoryModel" />
+                    <input id="userInventoryModel"
+                           type="text"
+                           value="@userInventoryModel"
+                           class="form-control inventar-filter-combobox__input"
+                           autocomplete="off" />
+                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">@Inventar.Resources.Resource.Color</label>
+                <div class="inventar-filter-combobox" data-user-inventory-combobox="color">
+                    <input type="hidden" id="userInventoryColorValue" name="color" value="@userInventoryColor" />
+                    <input id="userInventoryColor"
+                           type="text"
+                           value="@userInventoryColor"
+                           class="form-control inventar-filter-combobox__input"
+                           autocomplete="off" />
+                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">@Inventar.Resources.Resource.Size</label>
+                <div class="inventar-filter-combobox" data-user-inventory-combobox="size">
+                    <input type="hidden" id="userInventorySizeValue" name="size" value="@userInventorySize" />
+                    <input id="userInventorySize"
+                           type="text"
+                           value="@userInventorySize"
+                           class="form-control inventar-filter-combobox__input"
+                           autocomplete="off" />
+                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="user-inventory-filter-actions">
+                    <button type="submit" class="btn btn-primary">@searchText</button>
+                    <button type="button" id="clearUserInventoryInputs" class="btn btn-outline-secondary">@Inventar.Resources.Resource.ClearInputs</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(userInventoryValidationMessage))
+    {
+        <div class="alert alert-warning">@userInventoryValidationMessage</div>
+    }
+}
+
+@if (showInventoryTable)
+{
 <div class="inventory-mobile-zoom">
 <table id="TepisiTable"
-       class="table stripe tabela inventory-table @(isCompactRole ? "inventory-table--compact" : string.Empty)"
+       class="table stripe tabela inventory-table @(isCompactRole ? "inventory-table--compact" : string.Empty) @(isCompactRole ? "inventory-table--role-large-text" : string.Empty)"
        style="font-weight:500">
     <thead>
         <tr>
@@ -309,25 +471,41 @@
             <th><input class="inventory-table__filter-input" data-column-index="8" placeholder="m2" /></th>
             <th><input class="inventory-table__filter-input" data-column-index="9" placeholder="Qty" /></th>
             <th><input class="inventory-table__filter-input" data-column-index="10" placeholder="M2Total" /></th>
-            <th><input class="inventory-table__filter-input" data-column-index="11" disabled /></th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
         {
+            var itemDzaks = dzaksByProductId.TryGetValue(item.Id, out var productDzaks)
+                ? productDzaks
+                : new List<Inventar.Models.Dzak>();
+            var effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(item.Quantity, itemDzaks);
+            var dzakQuantity = DzakHelper.CalculateUnits(itemDzaks);
             var itemM2 = PoMjeriHelper.CalculateInventoryDisplayM2PerUnit(item, remainingLengths);
-            var itemM2Total = PoMjeriHelper.CalculateInventoryDisplayM2Total(item, remainingLengths);
+            var itemM2Total = PoMjeriHelper.CalculateInventoryDisplayM2Total(item, remainingLengths, effectiveQuantity);
             var rowClass = item.PoMjeri
                 ? "inventory-row--po-mjeri"
-                : item.Quantity < 0
+                : effectiveQuantity < 0
                     ? "inventory-row--negative"
-                    : item.Quantity == 0
+                    : effectiveQuantity == 0
                         ? "inventory-row--empty"
-                        : item.Quantity <= 2
+                        : effectiveQuantity <= 2
                             ? "inventory-row--low"
                             : "inventory-row--healthy";
+            var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                ? "kasmir"
+                : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                    ? "nagrada"
+                    : "none";
 
-            <tr class="inventory-row @rowClass">
+            <tr class="inventory-row @rowClass"
+                data-quantity-value="@effectiveQuantity"
+                data-quantity-per-m2-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? effectiveQuantity : 0)"
+                data-quantity-per-unit-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : effectiveQuantity)"
+                data-product-kind="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
+                data-m2-total-value="@((itemM2Total ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                data-warehouse-filter-key="@warehouseFilterKey">
                 <td>
                     @if (isAdminLike)
                     {
@@ -368,9 +546,18 @@
                 </td>
                 <td>@item.Color</td>
                 <td>@((item.Width != null && item.Length != null) ? $"{item.Width}X{item.Length}" : "")</td>
-                <td>@(itemM2?.ToString("0.##") ?? "")</td>
-                <td>@item.Quantity</td>
-                <td>@(itemM2Total?.ToString("0.##") ?? "")</td>
+                <td>@(itemM2?.ToString("0.00") ?? "")</td>
+                <td>
+                    @if (dzakQuantity > 0)
+                    {
+                        <strong>@effectiveQuantity</strong><span> = @item.Quantity + (@dzakQuantity)</span>
+                    }
+                    else
+                    {
+                        @effectiveQuantity
+                    }
+                </td>
+                <td>@(itemM2Total?.ToString("0.00") ?? "")</td>
 
                 <td>
                     @if (isAdminLike)
@@ -389,17 +576,19 @@
     @if (canSeeInventoryTotals)
     {
         <div class="inventory-summary-bar__totals">
-            <span>@Inventar.Resources.Resource.TotalQuantity: <span id="totalQuantity">0</span></span>
+            <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="totalQuantityPerM2">0</span></span>
+            <span>|</span>
+            <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="totalQuantityPerUnit">0</span></span>
             <span>|</span>
             <span>@Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span></span>
         </div>
     }
     <div class="inventory-legend" aria-label="Inventory row colors legend">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--po-mjeri"></span>@Inventar.Resources.Resource.PerMeasureProduct</span>
-        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity < 0</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity &lt; 0</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--empty"></span>@Inventar.Resources.Resource.Quantity 0</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--low"></span>@Inventar.Resources.Resource.Quantity 1-2</span>
-        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--healthy"></span>@Inventar.Resources.Resource.Quantity > 2</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--healthy"></span>@Inventar.Resources.Resource.Quantity &gt; 2</span>
     </div>
 </div>
 
@@ -412,7 +601,7 @@
 {
     <button id="downloadPDF" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
 }
-</div>
+}
 
 <div id="inventoryGalleryModal" class="inventory-gallery-modal" aria-hidden="true">
     <div class="inventory-gallery-modal__panel" role="dialog" aria-modal="true" aria-labelledby="inventoryGalleryModalTitle">
@@ -431,80 +620,190 @@
 
 @section Scripts {
     <script>
+        (function () {
+            window.InventarDependentDropdowns?.init({
+                formSelector: 'form.user-inventory-filter-card',
+                rows: @Html.Raw(userInventoryOptionRowsJson),
+                emptyText: '@Inventar.Resources.Resource.NoResultsFound',
+                fields: [
+                    {
+                        key: 'name',
+                        inputId: 'userInventoryName',
+                        wrapperSelector: '[data-user-inventory-combobox="name"]'
+                    },
+                    {
+                        key: 'model',
+                        inputId: 'userInventoryModel',
+                        wrapperSelector: '[data-user-inventory-combobox="model"]'
+                    },
+                    {
+                        key: 'color',
+                        inputId: 'userInventoryColor',
+                        wrapperSelector: '[data-user-inventory-combobox="color"]'
+                    },
+                    {
+                        key: 'size',
+                        inputId: 'userInventorySize',
+                        wrapperSelector: '[data-user-inventory-combobox="size"]'
+                    }
+                ]
+            });
+
+            document.getElementById('clearUserInventoryInputs')?.addEventListener('click', function () {
+                ['userInventoryName', 'userInventoryModel', 'userInventoryColor', 'userInventorySize'].forEach(function (inputId) {
+                    const input = document.getElementById(inputId);
+                    if (input) {
+                        input.value = '';
+                    }
+                });
+
+                window.location.href = '@Url.Action("Index", "InventoryItem")';
+            });
+        })();
+
         $(document).ready(function () {
-            var table = $('#TepisiTable').DataTable({
-                paging: true,
-                pageLength: 25,
-                order: [[1, "desc"]],
-                orderCellsTop: true,
-                fixedHeader: true,
-                columnDefs: @Html.Raw(visibilityJson)
-            });
+            var table = null;
+            var tableElement = $('#TepisiTable');
+            var typeFilterUnit = $('#inventoryTypeFilterUnit');
+            var typeFilterM2 = $('#inventoryTypeFilterM2');
+            var warehouseKasmirFilter = $('#inventoryWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#inventoryWarehouseNagradaFilter');
 
-            $(document)
-                .off('keyup change.inventoryFilters', '.inventory-table__filter-input')
-                .on('keyup change.inventoryFilters', '.inventory-table__filter-input', function () {
-                    var input = $(this);
-
-                    if (input.is(':disabled')) {
-                        return;
-                    }
-
-                    var columnIndex = parseInt(input.attr('data-column-index'), 10);
-                    if (Number.isNaN(columnIndex)) {
-                        return;
-                    }
-
-                    if (!table.column(columnIndex).visible()) {
-                        return;
-                    }
-
-                    $('.inventory-table__filter-input[data-column-index="' + columnIndex + '"]')
-                        .not(this)
-                        .val(input.val());
-
-                    table.column(columnIndex).search(input.val()).draw();
-                });
-
-            $('#TepisiTable thead tr:eq(1) th').each(function () {
-                var input = $('input', this);
-                if (input.length === 0 || input.is(':disabled')) {
-                    return;
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'TepisiTable') {
+                    return true;
                 }
+
+                var rowNode = settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+                if (!rowNode) {
+                    return true;
+                }
+
+                var warehouseFilterKey = rowNode.dataset.warehouseFilterKey || 'none';
+                var showKasmir = warehouseKasmirFilter.is(':checked');
+                var showNagrada = warehouseNagradaFilter.is(':checked');
+
+                if (showKasmir && showNagrada) {
+                    // Both warehouses selected also keeps legacy products without a warehouse visible.
+                } else if (showKasmir && warehouseFilterKey !== 'kasmir') {
+                    return false;
+                } else if (showNagrada && warehouseFilterKey !== 'nagrada') {
+                    return false;
+                } else if (!showKasmir && !showNagrada && warehouseFilterKey !== 'none') {
+                    return false;
+                }
+
+                if (!typeFilterUnit.length || !typeFilterM2.length) {
+                    return true;
+                }
+
+                var showUnit = typeFilterUnit.is(':checked');
+                var showM2 = typeFilterM2.is(':checked');
+                var productKind = rowNode.dataset.productKind;
+
+                if (productKind === 'unit') {
+                    return showUnit;
+                }
+
+                if (productKind === 'm2') {
+                    return showM2;
+                }
+
+                return true;
             });
 
-            function updateTotals() {
-                var totalQuantity = 0;
-                var totalM2 = 0;
-
-                table.rows({ filter: 'applied' }).data().each(function (value) {
-                    totalQuantity += window.InventarNumber.parseUiNumber(value[@quantityColumnIndex]);
-                    totalM2 += window.InventarNumber.parseUiNumber(value[@m2TotalColumnIndex]);
+            if (tableElement.length) {
+                table = tableElement.DataTable({
+                    paging: true,
+                    pageLength: 25,
+                    order: [[1, "desc"]],
+                    orderCellsTop: true,
+                    fixedHeader: true,
+                    columnDefs: @Html.Raw(visibilityJson)
                 });
 
-                $('#totalQuantity').text(totalQuantity);
-                $('#totalM2').text(totalM2.toFixed(2));
-            }
-            table.on('draw', function () {
-                updateTotals();
+                $(document)
+                    .off('keyup change.inventoryFilters', '.inventory-table__filter-input')
+                    .on('keyup change.inventoryFilters', '.inventory-table__filter-input', function () {
+                        var input = $(this);
 
-                let counter = 1;
-                table.rows({ search: 'applied', order: 'applied' }).every(function () {
-                    var rowNumber = counter++;
-                    var firstCell = $('td:eq(@rowNumberColumnIndex)', this.node());
-                    var link = firstCell.find('a');
+                        if (input.is(':disabled') || !table) {
+                            return;
+                        }
 
-                    if (link.length) {
-                        var href = link.attr('href');
-                        table.cell(this.index(), @rowNumberColumnIndex).data('<a href="' + href + '">' + rowNumber + '</a>');
-                    } else {
-                        table.cell(this.index(), @rowNumberColumnIndex).data(rowNumber);
+                        var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                        if (Number.isNaN(columnIndex)) {
+                            return;
+                        }
+
+                        if (!table.column(columnIndex).visible()) {
+                            return;
+                        }
+
+                        $('.inventory-table__filter-input[data-column-index="' + columnIndex + '"]')
+                            .not(this)
+                            .val(input.val());
+
+                        table.column(columnIndex).search(input.val()).draw();
+                    });
+
+                $('#TepisiTable thead tr:eq(1) th').each(function () {
+                    var input = $('input', this);
+                    if (input.length === 0 || input.is(':disabled')) {
+                        return;
                     }
                 });
-            });
 
-            updateTotals();
-            table.draw();
+                function updateTotals() {
+                    var totalQuantityPerM2 = 0;
+                    var totalQuantityPerUnit = 0;
+                    var totalM2 = 0;
+
+                    $(table.rows({ filter: 'applied' }).nodes()).each(function () {
+                        totalQuantityPerM2 += window.InventarNumber.parseUiNumber(this.dataset.quantityPerM2Value || "0");
+                        totalQuantityPerUnit += window.InventarNumber.parseUiNumber(this.dataset.quantityPerUnitValue || "0");
+                        totalM2 += window.InventarNumber.parseUiNumber(this.dataset.m2TotalValue || "0");
+                    });
+
+                    $('#totalQuantityPerM2').text(totalQuantityPerM2);
+                    $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
+                    $('#totalM2').text(totalM2.toFixed(2));
+                }
+
+                table.on('draw', function () {
+                    updateTotals();
+
+                    let counter = 1;
+                    table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                        var rowNumber = counter++;
+                        var firstCell = $('td:eq(@rowNumberColumnIndex)', this.node());
+                        var link = firstCell.find('a');
+
+                        if (link.length) {
+                            var href = link.attr('href');
+                            table.cell(this.index(), @rowNumberColumnIndex).data('<a href="' + href + '">' + rowNumber + '</a>');
+                        } else {
+                            table.cell(this.index(), @rowNumberColumnIndex).data(rowNumber);
+                        }
+                    });
+                });
+
+                typeFilterUnit.add(typeFilterM2).on('change', function () {
+                    if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                        $(this).prop('checked', true);
+                        return;
+                    }
+
+                    table.draw();
+                });
+
+                warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', function () {
+                    table.draw();
+                });
+
+                updateTotals();
+                table.draw();
+            }
 
             var galleryModal = document.getElementById('inventoryGalleryModal');
             var galleryModalContent = document.getElementById('inventoryGalleryModalContent');
@@ -656,6 +955,10 @@
         <script>
             $(document).ready(function () {
                 $('#downloadPDF').on('click', function () {
+                    var warehouseKasmirFilter = $('#inventoryWarehouseKasmirFilter');
+                    var warehouseNagradaFilter = $('#inventoryWarehouseNagradaFilter');
+                    var typeFilterUnit = $('#inventoryTypeFilterUnit');
+                    var typeFilterM2 = $('#inventoryTypeFilterM2');
                     var table = $('#TepisiTable').DataTable();
                     var visibleColumnIndexes = table
                         .columns()
@@ -671,8 +974,11 @@
                     }
 
                     var data = [];
+                    var rowQuantityPerM2Values = [];
+                    var rowQuantityPerUnitValues = [];
 
                     table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                        var rowNode = this.node();
                         var rowDataSource = this.data();
                         var rowData = [];
 
@@ -681,6 +987,8 @@
                         });
 
                         data.push(rowData);
+                        rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                        rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
                     });
 
                     var filters = {};
@@ -689,11 +997,34 @@
                     });
 
                     var heading = $('h2').text();
+                    var selectedWarehouses = [];
+                    if (warehouseKasmirFilter.is(':checked')) {
+                        selectedWarehouses.push(warehouseKasmirFilter.closest('label').find('span').text().trim());
+                    }
+                    if (warehouseNagradaFilter.is(':checked')) {
+                        selectedWarehouses.push(warehouseNagradaFilter.closest('label').find('span').text().trim());
+                    }
+
+                    var filterSummaryParts = [warehouseKasmirFilter.closest('fieldset').find('legend').text().trim() + ': ' + selectedWarehouses.join(' & ')];
+                    if (typeFilterUnit.length && typeFilterM2.length) {
+                        var selectedTypes = [];
+                        if (typeFilterUnit.is(':checked')) {
+                            selectedTypes.push(typeFilterUnit.closest('label').find('span').text().trim());
+                        }
+                        if (typeFilterM2.is(':checked')) {
+                            selectedTypes.push(typeFilterM2.closest('label').find('span').text().trim());
+                        }
+                        filterSummaryParts.push(selectedTypes.join(' & '));
+                    }
+
+                    var filterSummary = filterSummaryParts.join(' | ');
                     var columnHeaders = visibleColumnIndexes.map(function (columnIndex) {
                         return getPlainText($(table.column(columnIndex).header()).text());
                     });
 
-                    var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+                    var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+                    var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                    var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
                     var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
 
                     $.ajax({
@@ -702,11 +1033,16 @@
                         contentType: 'application/json',
                         data: JSON.stringify({
                             heading: heading,
+                            filterSummary: filterSummary,
                             data: data,
                             filters: filters,
                             columnHeaders: columnHeaders,
                             totalQuantity: @Html.Raw(canSeeInventoryTotals ? "totalQuantity" : "0"),
+                            totalQuantityPerM2: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerM2" : "0"),
+                            totalQuantityPerUnit: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerUnit" : "0"),
                             totalM2: @Html.Raw(canSeeInventoryTotals ? "totalM2" : "0")
+                            ,rowQuantityPerM2Values: rowQuantityPerM2Values
+                            ,rowQuantityPerUnitValues: rowQuantityPerUnitValues
                         }),
                         xhrFields: {
                             responseType: 'blob'

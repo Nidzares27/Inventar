@@ -1,7 +1,24 @@
-﻿@model Tepih
+@using System.Globalization
+@using Inventar.ViewModels.Inventory
+@model Tepih
 @{
     var createSuccessMessage = TempData["CreateSuccessMessage"] as string;
     var createQrPdfUrl = TempData["CreateQrPdfUrl"] as string;
+    var dzakRows = (ViewBag.DzakRows as IEnumerable<DzakFormRowViewModel> ?? Enumerable.Empty<DzakFormRowViewModel>()).ToList();
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var addSacksText = resourceManager.GetString("AddSacks") ?? "Add Sacks";
+    var sacksText = resourceManager.GetString("Sacks") ?? "Sacks";
+    var sackQuantityText = resourceManager.GetString("SackQuantity") ?? "Quantity per sack";
+    var addRowText = resourceManager.GetString("AddAnotherRow") ?? "Add row";
+    var removeRowText = resourceManager.GetString("RemoveRow") ?? "Remove row";
+    var shapeText = resourceManager.GetString("Shape") ?? "Shape";
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var dzakEditorInitiallyOpen = dzakRows.Count > 0;
+
+    if (dzakRows.Count == 0)
+    {
+        dzakRows.Add(new DzakFormRowViewModel());
+    }
 }
 
 <h2>@Inventar.Resources.Resource.CreateProduct</h2>
@@ -12,11 +29,6 @@
          role="alert"
          data-auto-download-url="@createQrPdfUrl">
         <span>@createSuccessMessage</span>
-@*         @if (!string.IsNullOrWhiteSpace(createQrPdfUrl))
-        {
-            <span class="small text-success-emphasis">QR PDF preuzimanje je pokrenuto automatski.</span>
-            <a class="btn btn-outline-success btn-sm" href="@createQrPdfUrl" target="_blank" rel="noopener">Preuzmi QR PDF</a>
-        } *@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
@@ -45,17 +57,20 @@
         <label for="Model">Model<span style="color:red">*</span></label>
         <input type="text" class="form-control" asp-for="Model" />
     </div>
-    <div class="col-sm-6">
-@*         <label asp-for="BroaderCategory"></label><span style="color:red">*</span>
- *@        <label for="BroaderCategory">@Inventar.Resources.Resource.BroaderCategory<span style="color:red">*</span></label>
+    <div class="col-lg-4 col-md-6">
+        <label for="BroaderCategory">@Inventar.Resources.Resource.BroaderCategory<span style="color:red">*</span></label>
         <input type="text" class="form-control" asp-for="BroaderCategory" />
         <span asp-validation-for="BroaderCategory" class="text-danger"></span>
     </div>
-    <div class="col-sm-6">
-@*         <label asp-for="NarrowerCategory"></label><span style="color:red">*</span>
- *@        <label for="NarrowerCategory">@Inventar.Resources.Resource.NarrowerCategory<span style="color:red">*</span></label>
+    <div class="col-lg-4 col-md-6">
+        <label for="NarrowerCategory">@Inventar.Resources.Resource.NarrowerCategory<span style="color:red">*</span></label>
         <input type="text" class="form-control" asp-for="NarrowerCategory" />
         <span asp-validation-for="NarrowerCategory" class="text-danger"></span>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <label asp-for="Shape">@shapeText</label>
+        <input type="text" class="form-control" asp-for="Shape" />
+        <span asp-validation-for="Shape" class="text-danger"></span>
     </div>
     <div class="col-sm-6">
         <label for="Color">@Inventar.Resources.Resource.Color<span style="color:red">*</span></label>
@@ -75,22 +90,75 @@
     </div>
     <div class="col-sm-6">
         <label for="Price">@Inventar.Resources.Resource.Price<span style="color:red">*</span></label>
-        <input type="number" step="0.01" class="form-control" asp-for="Price" value="@Model.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+        <input type="number" step="0.01" class="form-control" asp-for="Price" value="@Model.Price.ToString("0.00", CultureInfo.InvariantCulture)" />
     </div>
     <div class="col-sm-6">
         <label for="Description">@Inventar.Resources.Resource.Description</label>
         <textarea class="form-control" asp-for="Description"></textarea>
     </div>
-    <div class="col-12">
-        <div class="form-check">
-            <input type="checkbox" id="PerM2" asp-for="PerM2" style="vertical-align:middle" />
-            <label for="PerM2" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerM2</label>
-        </div>
+    <div class="col-sm-6">
+        <label asp-for="Warehouse">@warehouseText</label>
+        <select asp-for="Warehouse" class="form-select">
+            <option value="">--</option>
+            <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+            <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+        </select>
+        <span asp-validation-for="Warehouse" class="text-danger"></span>
     </div>
     <div class="col-12">
-        <div class="form-check">
-            <input type="checkbox" id="PoMjeri" asp-for="PoMjeri" style="vertical-align:middle" />
-            <label for="PoMjeri" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerMeasure</label>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check">
+                <input type="checkbox" id="PerM2" asp-for="PerM2" style="vertical-align:middle" />
+                <label for="PerM2" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerM2</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" id="PoMjeri" asp-for="PoMjeri" style="vertical-align:middle" />
+                <label for="PoMjeri" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerMeasure</label>
+            </div>
+            <button type="button"
+                    id="toggleCreateDzakEditor"
+                    class="btn btn-outline-secondary btn-sm">
+                @addSacksText
+            </button>
+        </div>
+    </div>
+    <div class="col-12" id="createDzakEditorWrap" style="display:@(dzakEditorInitiallyOpen ? "block" : "none");">
+        <div class="dzak-editor-card">
+            <div id="createDzakRows" class="dzak-editor-rows" data-prefix="dzakRows">
+                @for (var index = 0; index < dzakRows.Count; index++)
+                {
+                    <div class="dzak-editor-row" data-dzak-row>
+                        <div class="dzak-editor-row__field">
+                            <label>@sacksText</label>
+                            <input type="number"
+                                   min="1"
+                                   class="form-control"
+                                   name="dzakRows[@index].Sacks"
+                                   value="@(dzakRows[index].Sacks?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)" />
+                        </div>
+                        <div class="dzak-editor-row__field">
+                            <label>@sackQuantityText</label>
+                            <input type="number"
+                                   min="1"
+                                   class="form-control"
+                                   name="dzakRows[@index].Quantity"
+                                   value="@(dzakRows[index].Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)" />
+                        </div>
+                        <div class="dzak-editor-row__field">
+                            <label>@warehouseText</label>
+                            <select class="form-select" name="dzakRows[@index].Warehouse">
+                                <option value="" selected="@(string.IsNullOrWhiteSpace(dzakRows[index].Warehouse))">--</option>
+                                <option value="@Inventar.Models.Tepih.KasmirWarehouseValue" selected="@(string.Equals(dzakRows[index].Warehouse, Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.Ordinal))">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                                <option value="@Inventar.Models.Tepih.NagradaWarehouseValue" selected="@(string.Equals(dzakRows[index].Warehouse, Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.Ordinal))">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                            </select>
+                        </div>
+                        <div class="dzak-editor-row__actions">
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-remove-dzak-row aria-label="@removeRowText">×</button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <button type="button" id="addCreateDzakRow" class="btn btn-outline-primary btn-sm mt-2">+ @addRowText</button>
         </div>
     </div>
     <div class="col-12">
@@ -103,29 +171,130 @@
     </div>
     <div style="color:firebrick; font-size:larger">@Inventar.Resources.Resource.CreatingProduct</div>
 </div>
-<script>
-    document.getElementById("createForm").addEventListener("submit", function (event) {
-        document.getElementById("loading-spinner-prodCreate").style.display = "flex";
 
+<script>
+    function syncPoMjeriWithPerM2() {
+        const poMjeriCheckbox = document.getElementById("PoMjeri");
+        const perM2Checkbox = document.getElementById("PerM2");
+        const toggleDzakButton = document.getElementById("toggleCreateDzakEditor");
+        const dzakEditorWrap = document.getElementById("createDzakEditorWrap");
+
+        if (poMjeriCheckbox.checked) {
+            perM2Checkbox.checked = true;
+            if (toggleDzakButton) {
+                toggleDzakButton.disabled = true;
+            }
+            if (dzakEditorWrap) {
+                dzakEditorWrap.style.display = "none";
+            }
+        } else if (toggleDzakButton) {
+            toggleDzakButton.disabled = false;
+        }
+    }
+
+    function renumberDzakRows(container) {
+        const rows = Array.from(container.querySelectorAll("[data-dzak-row]"));
+        rows.forEach((row, index) => {
+            row.querySelectorAll("input, select").forEach((field) => {
+                const propertyName = field.name.endsWith(".Sacks")
+                    ? "Sacks"
+                    : field.name.endsWith(".Quantity")
+                        ? "Quantity"
+                        : "Warehouse";
+                field.name = `${container.dataset.prefix}[${index}].${propertyName}`;
+            });
+        });
+    }
+
+    function createDzakRowElement(prefix) {
+        const row = document.createElement("div");
+        row.className = "dzak-editor-row";
+        row.setAttribute("data-dzak-row", "true");
+        row.innerHTML = `
+            <div class="dzak-editor-row__field">
+                <label>@sacksText</label>
+                <input type="number" min="1" class="form-control" name="${prefix}[0].Sacks" />
+            </div>
+            <div class="dzak-editor-row__field">
+                <label>@sackQuantityText</label>
+                <input type="number" min="1" class="form-control" name="${prefix}[0].Quantity" />
+            </div>
+            <div class="dzak-editor-row__field">
+                <label>@warehouseText</label>
+                <select class="form-select" name="${prefix}[0].Warehouse">
+                    <option value="">--</option>
+                    <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                    <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                </select>
+            </div>
+            <div class="dzak-editor-row__actions">
+                <button type="button" class="btn btn-outline-danger btn-sm" data-remove-dzak-row aria-label="@removeRowText">×</button>
+            </div>`;
+        return row;
+    }
+
+    function canAppendDzakRow(container) {
+        const rows = Array.from(container.querySelectorAll("[data-dzak-row]"));
+        const lastRow = rows[rows.length - 1];
+        if (!lastRow) {
+            return true;
+        }
+
+        const firstEmptyInput = Array.from(lastRow.querySelectorAll("input"))
+            .find((input) => !input.value.trim());
+
+        if (firstEmptyInput) {
+            firstEmptyInput.focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    document.getElementById("createForm").addEventListener("submit", function () {
+        document.getElementById("loading-spinner-prodCreate").style.display = "flex";
         setTimeout(function () {
             document.getElementById("loading-spinner-prodCreate").style.display = "none";
         }, 3000);
     });
-
-    function syncPoMjeriWithPerM2() {
-        const poMjeriCheckbox = document.getElementById("PoMjeri");
-        const perM2Checkbox = document.getElementById("PerM2");
-
-        if (poMjeriCheckbox.checked) {
-            perM2Checkbox.checked = true;
-        }
-    }
 
     document.getElementById("PoMjeri").addEventListener("change", syncPoMjeriWithPerM2);
     document.getElementById("PerM2").addEventListener("change", function () {
         if (document.getElementById("PoMjeri").checked) {
             this.checked = true;
         }
+    });
+
+    document.getElementById("toggleCreateDzakEditor").addEventListener("click", function () {
+        const editor = document.getElementById("createDzakEditorWrap");
+        editor.style.display = editor.style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("addCreateDzakRow").addEventListener("click", function () {
+        const rowsContainer = document.getElementById("createDzakRows");
+        if (!canAppendDzakRow(rowsContainer)) {
+            return;
+        }
+
+        rowsContainer.appendChild(createDzakRowElement(rowsContainer.dataset.prefix));
+        renumberDzakRows(rowsContainer);
+    });
+
+    document.getElementById("createDzakRows").addEventListener("click", function (event) {
+        const removeButton = event.target.closest("[data-remove-dzak-row]");
+        if (!removeButton) {
+            return;
+        }
+
+        const rowsContainer = document.getElementById("createDzakRows");
+        const rows = rowsContainer.querySelectorAll("[data-dzak-row]");
+        if (rows.length <= 1) {
+            rows[0].querySelectorAll("input, select").forEach((field) => field.value = "");
+            return;
+        }
+
+        removeButton.closest("[data-dzak-row]")?.remove();
+        renumberDzakRows(rowsContainer);
     });
 
     syncPoMjeriWithPerM2();
@@ -141,33 +310,14 @@
         document.body.appendChild(downloadFrame);
     }
 </script>
-@* <script>
-    function toggleDimensions() {
-        const perM2Checkbox = document.getElementById("PerM2");
-        const lengthInput = document.getElementById("Length");
-        const widthInput = document.getElementById("Width");
 
-        const shouldEnable = perM2Checkbox.checked;
-
-        lengthInput.disabled = !shouldEnable;
-        widthInput.disabled = !shouldEnable;
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        // Set initial state
-        toggleDimensions();
-
-        // Add event listener
-        document.getElementById("PerM2").addEventListener("change", toggleDimensions);
-    });
-</script> *@
 <style>
-    label{
+    label {
         margin-bottom: 0.5rem;
         font-weight: 700;
     }
 
-    textarea{
+    textarea {
         border: 1.5px solid blueviolet !important;
     }
 
@@ -175,10 +325,41 @@
         border: 1.5px solid blueviolet !important;
     }
 
-        input[type="checkbox"] {
-            width: 2rem;
-            height: 2rem;
-            border: 5px !important solid blueviolet;
-            accent-color: #007bff; /* For modern browsers */
+    input[type="checkbox"] {
+        width: 2rem;
+        height: 2rem;
+        border: 5px solid blueviolet !important;
+        accent-color: #007bff;
+    }
+
+    .dzak-editor-card {
+        padding: 1rem;
+        border: 1px solid #d8ddf3;
+        border-radius: 0.85rem;
+        background: #f9fbff;
+    }
+
+    .dzak-editor-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 0.85rem;
+        align-items: end;
+        margin-bottom: 0.85rem;
+    }
+
+    .dzak-editor-row__actions {
+        display: flex;
+        align-items: end;
+        min-height: 42px;
+    }
+
+    @@media (max-width: 768px) {
+        .dzak-editor-row {
+            grid-template-columns: 1fr;
         }
+
+        .dzak-editor-row__actions {
+            justify-content: flex-end;
+        }
+    }
 </style>

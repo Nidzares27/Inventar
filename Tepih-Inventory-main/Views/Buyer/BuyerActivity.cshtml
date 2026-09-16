@@ -28,9 +28,9 @@
 </div>
 
 <div class="mt-4">
-    <strong>@Inventar.Resources.Resource.Debt: </strong><span id="">@Math.Round((decimal)@Model.TotalDebtUndisabled, 2)€ | </span>
-     <strong>@Inventar.Resources.Resource.PreviousDebt: </strong><span id="">@Math.Round((decimal)@Model.PastTotalDebt, 2)€ | </span>
-     <strong>@Inventar.Resources.Resource.TotalDebt: </strong><span id="totalDbt">@Math.Round(@Model.TotalDebt, 2)€</span>
+    <strong>@Inventar.Resources.Resource.Debt: </strong><span id="">@Inventar.Utils.DecimalPrecision.Format(Model.TotalDebtUndisabled)€ | </span>
+     <strong>@Inventar.Resources.Resource.PreviousDebt: </strong><span id="">@Inventar.Utils.DecimalPrecision.Format(Model.PastTotalDebt)€ | </span>
+     <strong>@Inventar.Resources.Resource.TotalDebt: </strong><span id="totalDbt">@Inventar.Utils.DecimalPrecision.Format(Model.TotalDebt)€</span>
 </div>
 
 <div>

@@ -1,5 +1,10 @@
 ﻿@using Inventar.ViewModels.Shared
 @model IEnumerable<SaleDetailsViewModel>
+@{
+    var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
+    var saleDateIso = ViewBag.SaleDateIso as string;
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+}
 
 <style>
     #DetailsTable thead tr.filters th {
@@ -12,25 +17,82 @@
     }
 
     .sales-details__totals {
-        margin-top: 10px;
-        margin-left: 5px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        min-width: 0;
+        margin: 0;
         font-weight: bold;
+    }
+
+    .sales-details__totals > span {
         white-space: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
+    }
+
+    .sales-details__summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        min-width: 0;
+        margin: 10px 0 0 5px;
+    }
+
+    .sales-details__summary .inventory-legend {
+        margin-left: auto;
+    }
+
+    .sales-details__heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .sales-details__heading h2 {
+        margin: 0;
+    }
+
+    .sales-details__warehouse-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem 1rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .sales-details__warehouse-filters .form-check {
+        margin: 0;
     }
 
     .sales-details__actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 1rem;
+        gap: 1.25rem 1.5rem;
+        margin-top: 1.25rem;
+    }
+
+    .sales-details__actions form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
     }
 
     .sales-details__actions form,
     .sales-details__actions a,
     .sales-details__actions button {
         margin-top: 0 !important;
+    }
+
+    .sale-row--dzak,
+    .sale-row--dzak > td {
+        background: #ecd7b3 !important;
     }
 
     @@media (max-width: 768px) {
@@ -45,6 +107,13 @@
 
         .sales-details__actions {
             flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .sales-details__actions form {
+            flex-direction: column;
+            gap: 1rem;
         }
 
         .sales-details__actions form,
@@ -52,13 +121,51 @@
         .sales-details__actions button {
             width: 100%;
         }
+
+        .sales-details__heading {
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .sales-details__warehouse-filters {
+            justify-content: flex-start;
+        }
+
+        .sales-details__summary {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .sales-details__summary .inventory-legend {
+            margin-left: 0;
+        }
     }
 </style>
 
-<h2>@Inventar.Resources.Resource.Sales: @ViewBag.CustomerFullName</h2>
-<div style="margin-bottom: 20px;">
-    <h4>@Inventar.Resources.Resource.SaleTime: @ViewBag.SaleTime</h4>
+<div class="sales-details__heading">
+    <h2>@Inventar.Resources.Resource.Sales: @ViewBag.CustomerFullName</h2>
+    <fieldset class="sales-details__warehouse-filters">
+        <legend class="visually-hidden">@warehouseText</legend>
+        <div class="form-check">
+            <input id="warehouseKasmirFilter" class="form-check-input" type="checkbox" checked />
+            <label class="form-check-label" for="warehouseKasmirFilter">@Inventar.Models.Tepih.KasmirWarehouseValue</label>
+        </div>
+        <div class="form-check">
+            <input id="warehouseNagradaFilter" class="form-check-input" type="checkbox" checked />
+            <label class="form-check-label" for="warehouseNagradaFilter">@Inventar.Models.Tepih.NagradaWarehouseValue</label>
+        </div>
+    </fieldset>
 </div>
+<div style="margin-bottom: 20px;">
+    <h4>@ViewBag.SaleTimeLabel: @ViewBag.SaleTime</h4>
+</div>
+@if (TempData["SaleAddedToExistingGroup"] is string saleAddedMessage)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @saleAddedMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 <div class="sales-mobile-zoom--wide">
 <table id="DetailsTable" class="table stripe tabela" style="font-weight:500">
     <thead>
@@ -96,7 +203,16 @@
     <tbody>
         @foreach (var item in Model)
         {
-            <tr class="dataRows @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty)">
+            var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                ? "kasmir"
+                : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+                    ? "nagrada"
+                    : "none";
+            <tr class="dataRows @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+                data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.Quantity : 0)"
+                data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.Quantity)"
+                data-po-mjeri="@item.PoMjeri.ToString().ToLowerInvariant()"
+                data-warehouse-filter-key="@warehouseFilterKey">
                 <td style="color:@(item.Disabled == true ? "gray" : "black")"></td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.ProductNumber</td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">
@@ -118,15 +234,29 @@
                 {
                     <td style="color:@(item.Disabled == true ? "gray" : "black")"></td>
                 }
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Math.Round((decimal)item.M2PerUnit, 2) : "")</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Math.Round((decimal)item.M2Total, 2) : "")</td>
+                <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2PerUnit ?? 0m) : "")</td>
+                <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.Quantity</td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.Rabat</td>
                 <td style="color:@(item.PerM2 ? "green" : "black")">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)€</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@Math.Round(item.PriceTotal, 2)€</td>
+                <td style="color:@(item.Disabled == true ? "gray" : "black")">@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal)€</td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">
-                    <a href="@Url.Action("Edit", "Sales", new {id=item.Id, returnUrl = ViewBag.ReturnUrl, returnFromDetails = ViewBag.ReturnFromDetails })">@Inventar.Resources.Resource.Edit</a>
-                    <a href="@Url.Action("Delete", "Sales", new {id=item.Id, returnUrl = ViewBag.ReturnUrl, returnFromDetails = ViewBag.ReturnFromDetails })">@Inventar.Resources.Resource.Delete</a>
+                    <a href="@Url.Action("Edit", "Sales", new
+                       {
+                           id = item.Id,
+                           returnUrl = ViewBag.ReturnUrl,
+                           returnFromDetails = ViewBag.ReturnFromDetails,
+                           groupByDay = isGroupedByDay,
+                           saleDate = isGroupedByDay ? saleDateIso : null
+                       })">@Inventar.Resources.Resource.Edit</a>
+                    <a href="@Url.Action("Delete", "Sales", new
+                       {
+                           id = item.Id,
+                           returnUrl = ViewBag.ReturnUrl,
+                           returnFromDetails = ViewBag.ReturnFromDetails,
+                           groupByDay = isGroupedByDay,
+                           saleDate = isGroupedByDay ? saleDateIso : null
+                       })">@Inventar.Resources.Resource.Delete</a>
                 </td>
             </tr>
         }
@@ -134,10 +264,20 @@
 </table>
 </div>
 
-<div class="sales-details__totals">
-    <strong>@Inventar.Resources.Resource.TotalQuantity: </strong><span id="totalQuantity"></span>   |
-    <strong>@Inventar.Resources.Resource.M2Total: </strong><span id="totalM2"></span>   |
-    <strong>@Inventar.Resources.Resource.TotalPrice: </strong><span id="totalPrice"></span>€
+<div class="sales-details__summary">
+    <div class="sales-details__totals">
+        <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): </strong><span id="totalQuantityPerM2"></span></span>
+        <span>|</span>
+        <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): </strong><span id="totalQuantityPerUnit"></span></span>
+        <span>|</span>
+        <span><strong>@Inventar.Resources.Resource.M2Total: </strong><span id="totalM2"></span></span>
+        <span>|</span>
+        <span><strong>@Inventar.Resources.Resource.TotalPrice: </strong><span id="totalPrice"></span>€</span>
+    </div>
+    <div class="inventory-legend" aria-label="Sale row colors legend">
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--dzak"></span>@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</span>
+        <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--temporary"></span>@Inventar.Resources.Resource.TemporaryProduct</span>
+    </div>
 </div>
 
 <div class="sales-details__actions">
@@ -166,19 +306,34 @@
             <input type="hidden" name="model[@i].Price" value="@Model.ElementAt(i).Price" />
             <input type="hidden" name="model[@i].Rabat" value="@Model.ElementAt(i).Rabat" /> //DODATO
             <input type="hidden" name="model[@i].PerM2" value="@Model.ElementAt(i).PerM2" />
+            <input type="hidden" name="model[@i].PoMjeri" value="@Model.ElementAt(i).PoMjeri" />
             <input type="hidden" name="model[@i].Seller" value="@Model.ElementAt(i).Seller" />
-            <input type="hidden" name="model[@i].PriceTotal" value="@Math.Round(Model.ElementAt(i).PriceTotal, 2)" />
+            <input type="hidden" name="model[@i].PriceTotal" value="@Inventar.Utils.DecimalPrecision.Round(Model.ElementAt(i).PriceTotal)" />
 
         }
 
         <button type="submit" class="btn btn-warning text-dark">
             @Inventar.Resources.Resource.Receipt
         </button>
+        <button type="submit"
+                class="btn btn-outline-success"
+                formaction="@Url.Action("FakturaExcel", "Pdf")"
+                formmethod="post">
+            @Inventar.Resources.Resource.ExcelReceipt
+        </button>
     </form>
 
     <button id="downloadDetailsExcel" type="button" class="btn btn-success">
-        @Inventar.Resources.Resource.Excel
+        @Inventar.Resources.Resource.DetailedExcel
     </button>
+
+    @if (!isGroupedByDay)
+    {
+        <a class="btn btn-info"
+           href="@Url.Action("AddSale", "Sales", new { customer = ViewBag.CustomerFullName, saleTime = ViewBag.SaleTimeIso, returnFromDetails = ViewBag.ReturnFromDetails })">
+            @(Inventar.Resources.Resource.ResourceManager.GetString("AddSale") ?? "Add Sale")
+        </a>
+    }
 
     <form asp-action="DeleteGroupedSale"
           asp-controller="Sales"
@@ -186,7 +341,9 @@
           onsubmit="return confirm('@Inventar.Resources.Resource.DeleteThis');">
         @Html.AntiForgeryToken()
         <input type="hidden" name="customer" value="@ViewBag.CustomerFullName" />
-        <input type="hidden" name="saleTime" value="@ViewBag.SaleTimeIso" />
+        <input type="hidden" name="saleTime" value="@(isGroupedByDay ? string.Empty : ViewBag.SaleTimeIso)" />
+        <input type="hidden" name="saleDate" value="@(isGroupedByDay ? saleDateIso : string.Empty)" />
+        <input type="hidden" name="groupByDay" value="@(isGroupedByDay ? "true" : "false")" />
         <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
         <button type="submit" class="btn btn-danger">
             @Inventar.Resources.Resource.DeleteSale
@@ -196,18 +353,9 @@
 
 
 <div>
-    @if (!Model.Any())
+    @if (!Model.Any() && string.IsNullOrWhiteSpace(ViewBag.ReturnFromDetails as string))
     {
-        string xx = ViewBag.ReturnFromDetails;
-        var zz = xx.Split('/').Last();
-        if (zz == "Sales")
-        {
-            <a asp-action="Index" asp-controller="Sales" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
-        }
-        else
-        {
-            <a asp-action="Index" asp-controller="Buyer" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
-        }
+        <a asp-action="Index" asp-controller="Sales" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
     }
     else
     {
@@ -220,10 +368,37 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
+            var warehouseKasmirFilter = document.getElementById('warehouseKasmirFilter');
+            var warehouseNagradaFilter = document.getElementById('warehouseNagradaFilter');
+
+            $.fn.dataTable.ext.search.push(function (settings, _data, dataIndex) {
+                if (settings.nTable.id !== 'DetailsTable') {
+                    return true;
+                }
+
+                var warehouseFilterKey = settings.aoData[dataIndex]?.nTr?.dataset.warehouseFilterKey || 'none';
+                var showKasmir = warehouseKasmirFilter.checked;
+                var showNagrada = warehouseNagradaFilter.checked;
+
+                if (showKasmir && showNagrada) {
+                    return true;
+                }
+
+                if (showKasmir) {
+                    return warehouseFilterKey === 'kasmir';
+                }
+
+                if (showNagrada) {
+                    return warehouseFilterKey === 'nagrada';
+                }
+
+                return warehouseFilterKey === 'none';
+            });
+
             var table = $('#DetailsTable').DataTable({
                 orderCellsTop: true,
                 fixedHeader: true,
-                order: [[1, "desc"]],
+                order: [[2, "asc"], [3, "asc"], [4, "asc"], [1, "asc"]],
             });
 
             $('#DetailsTable thead tr:eq(1) th').each(function (i) {
@@ -236,17 +411,23 @@
 
             function updateTotals() {
                 var data = table.rows({ search: 'applied' }).data();
-                var totalQuantity = 0;
+                var totalQuantityPerM2 = 0;
+                var totalQuantityPerUnit = 0;
                 var totalM2 = 0;
                 var totalPrice = 0;
 
-                for (var i = 0; i < data.length; i++) {
-                    totalQuantity += parseInt(data[i][8]) || 0;
-                    totalPrice += window.InventarNumber.parseUiNumber(data[i][11]);
-                    totalM2 += window.InventarNumber.parseUiNumber(data[i][7]);
-                }
+                table.rows({ search: 'applied' }).every(function () {
+                    var row = this.node();
+                    var rowData = this.data();
 
-                $('#totalQuantity').text(totalQuantity);
+                    totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
+                    totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
+                    totalPrice += window.InventarNumber.parseUiNumber(rowData[11]);
+                    totalM2 += window.InventarNumber.parseUiNumber(rowData[7]);
+                });
+
+                $('#totalQuantityPerM2').text(totalQuantityPerM2);
+                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
                 $('#totalPrice').text(totalPrice.toFixed(2));
                 $('#totalM2').text(totalM2.toFixed(2));
 
@@ -262,16 +443,41 @@
                 });
             });
 
+            $('#warehouseKasmirFilter, #warehouseNagradaFilter').on('change', function () {
+                table.draw();
+            });
+
             updateTotals();
             table.draw();
         });
     </script>
         
     <script>
+        const warehouseExportLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(warehouseText));
+        const kasmirWarehouseValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Models.Tepih.KasmirWarehouseValue));
+        const nagradaWarehouseValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Models.Tepih.NagradaWarehouseValue));
+
+        function getWarehouseExportSummary() {
+            var selectedWarehouses = [];
+
+            if (document.getElementById('warehouseKasmirFilter').checked) {
+                selectedWarehouses.push(kasmirWarehouseValue);
+            }
+
+            if (document.getElementById('warehouseNagradaFilter').checked) {
+                selectedWarehouses.push(nagradaWarehouseValue);
+            }
+
+            return warehouseExportLabel + ': ' + selectedWarehouses.join(' & ');
+        }
+
         function collectDetailsExportPayload() {
             var table = $('#DetailsTable').DataTable();
 
             var data = [];
+            var rowQuantityPerM2Values = [];
+            var rowQuantityPerUnitValues = [];
+            var rowPoMjeriValues = [];
 
             table.rows({ search: 'applied' }).every(function () {
                 var row = this.node();
@@ -280,6 +486,9 @@
                     rowData.push($(this).text().trim());
                 });
                 data.push(rowData);
+                rowQuantityPerM2Values.push(parseInt(row?.dataset.quantityPerM2Value || '0', 10) || 0);
+                rowQuantityPerUnitValues.push(parseInt(row?.dataset.quantityPerUnitValue || '0', 10) || 0);
+                rowPoMjeriValues.push(row?.dataset.poMjeri === 'true');
             });
 
             // Remove last column (actions)
@@ -294,13 +503,15 @@
             });
 
             // Totals from page
-            var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+            var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+            var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+            var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
             var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
             var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
 
             // Heading text from h2 and h4
             var h2Text = $('h2').text().trim();
-            var h4Text = $('h4').text().trim();
+            var h4Text = $('h4').text().trim() + ' | ' + getWarehouseExportSummary();
 
             // Column headers excluding last
             var headers = [];
@@ -315,8 +526,13 @@
                 Filters: filters,
                 ColumnHeaders: headers,
                 TotalQuantity: totalQuantity,
+                TotalQuantityPerM2: totalQuantityPerM2,
+                TotalQuantityPerUnit: totalQuantityPerUnit,
                 TotalM2: totalM2,
-                TotalPrice: totalPrice
+                TotalPrice: totalPrice,
+                RowQuantityPerM2Values: rowQuantityPerM2Values,
+                RowQuantityPerUnitValues: rowQuantityPerUnitValues,
+                RowPoMjeriValues: rowPoMjeriValues
             };
         }
 

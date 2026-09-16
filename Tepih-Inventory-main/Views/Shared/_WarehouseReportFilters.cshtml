@@ -1,0 +1,23 @@
+@{
+    var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+}
+
+<fieldset class="inventory-report-warehouse-filters" data-warehouse-report-filters>
+    <legend class="visually-hidden">@warehouseText</legend>
+    <label class="form-check">
+        <input class="form-check-input inventory-report-warehouse-filter"
+               type="checkbox"
+               data-warehouse="kasmir"
+               checked="@includeKasmir" />
+        <span class="form-check-label">@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+    </label>
+    <label class="form-check">
+        <input class="form-check-input inventory-report-warehouse-filter"
+               type="checkbox"
+               data-warehouse="nagrada"
+               checked="@includeNagrada" />
+        <span class="form-check-label">@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+    </label>
+</fieldset>

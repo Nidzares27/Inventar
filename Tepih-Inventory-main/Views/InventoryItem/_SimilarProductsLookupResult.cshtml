@@ -1,5 +1,8 @@
 @using System.Globalization
 @model Inventar.ViewModels.Inventory.SimilarProductsLookupResultViewModel
+@{
+    var useLargeRoleTableText = User.IsInRole("employee");
+}
 
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
 {
@@ -26,15 +29,15 @@ else if (Model.Summary != null)
         <span class="similar-products-summary__separator">|</span>
         <span class="similar-products-summary__value">@Model.Summary.Quantity</span>
         <span class="similar-products-summary__separator">|</span>
-        <span class="similar-products-summary__value">@(Model.Summary.M2Total.HasValue ? Model.Summary.M2Total.Value.ToString("0.##", CultureInfo.InvariantCulture) : "-")</span>
+        <span class="similar-products-summary__value">@(Model.Summary.M2Total.HasValue ? Model.Summary.M2Total.Value.ToString("0.00", CultureInfo.InvariantCulture) : "-")</span>
     </div>
 
     <div class="similar-products-mobile-zoom">
         <div class="table-responsive similar-products-table-wrap">
-            <table class="table table-bordered similar-products-table">
+            <table class="table table-bordered similar-products-table table--mobile-large-text @(useLargeRoleTableText ? "inventory-table--role-larger-text" : string.Empty)">
                 <thead>
                     <tr>
-                        <th class="similar-products-table__product-number-col">ProductNumber</th>
+                        <th class="similar-products-table__product-number-col">@Inventar.Resources.Resource.ProductNumber</th>
                         <th class="similar-products-table__price-col">@Inventar.Resources.Resource.Price</th>
                         <th class="similar-products-table__color-col">@Inventar.Resources.Resource.Color</th>
                         <th class="similar-products-table__size-col">@Inventar.Resources.Resource.Size</th>
@@ -46,7 +49,7 @@ else if (Model.Summary != null)
                     @foreach (var row in Model.Rows)
                     {
                         var rowM2Total = row.M2Total.HasValue
-                            ? row.M2Total.Value.ToString("0.##", CultureInfo.InvariantCulture)
+                            ? row.M2Total.Value.ToString("0.00", CultureInfo.InvariantCulture)
                             : "-";
 
                         <tr class="@(row.IsGroupStart ? "similar-products-table__row--group-start" : string.Empty)">
@@ -65,7 +68,7 @@ else if (Model.Summary != null)
                         <td colspan="4" class="similar-products-table__totals-label">@Inventar.Resources.Resource.Total</td>
                         <td class="similar-products-table__quantity-cell">@totalQuantity</td>
                         <td class="similar-products-table__m2total-cell">
-                            @(hasM2TotalValues ? totalM2Total.ToString("0.##", CultureInfo.InvariantCulture) : "-")
+                            @(hasM2TotalValues ? totalM2Total.ToString("0.00", CultureInfo.InvariantCulture) : "-")
                         </td>
                     </tr>
                 </tbody>

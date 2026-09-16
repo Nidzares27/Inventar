@@ -186,6 +186,9 @@
   <data name="ClearCart" xml:space="preserve">
     <value>Boş sepet</value>
   </data>
+  <data name="ConfirmClearCart" xml:space="preserve">
+    <value>Sepeti temizlemek istediginize emin misiniz?</value>
+  </data>
   <data name="ClearInputs" xml:space="preserve">
     <value>Girişleri temizle</value>
   </data>
@@ -278,6 +281,9 @@
   </data>
   <data name="DetailedPDF" xml:space="preserve">
     <value>Detaylı PDF</value>
+  </data>
+  <data name="DetailedExcel" xml:space="preserve">
+    <value>Detaylı Excel</value>
   </data>
   <data name="DeleteUser?" xml:space="preserve">
     <value>Bu hesabı silmek istediğinizden emin misiniz?</value>
@@ -500,6 +506,9 @@
   </data>
   <data name="Excel" xml:space="preserve">
     <value>Excel</value>
+  </data>
+  <data name="ExcelReceipt" xml:space="preserve">
+    <value>Excel Fişi</value>
   </data>
   <data name="Product" xml:space="preserve">
     <value>Ürün</value>
@@ -779,6 +788,18 @@
   </data>
   <data name="CreateNewTable" xml:space="preserve">
     <value>Yeni tablo oluştur</value>
+  </data>
+  <data name="NewTableWarehouseSelection" xml:space="preserve">
+    <value>Yeni tablo için depo seçimi</value>
+  </data>
+  <data name="ChooseNewTableWarehouses" xml:space="preserve">
+    <value>Sonuçları görmek istediğiniz depoları seçin.</value>
+  </data>
+  <data name="NewTableWarehouseSelectionWarning" xml:space="preserve">
+    <value>Bu seçimi değiştirmek için önce yeni tablonun tamamını silmelisiniz.</value>
+  </data>
+  <data name="ConfirmWarehouseSelection" xml:space="preserve">
+    <value>Seçimi onayla</value>
   </data>
   <data name="AddColorToNewTable" xml:space="preserve">
     <value>Yeni bir masaya renk katın</value>
@@ -1337,5 +1358,119 @@
   </data>
   <data name="ErrorExportingExcel" xml:space="preserve">
     <value>Excel dışa aktarılırken bir hata oluştu.</value>
+  </data>
+  <data name="DzakTab" xml:space="preserve">
+    <value>Cuvallar</value>
+  </data>
+  <data name="AddSacks" xml:space="preserve">
+    <value>Cuval ekle</value>
+  </data>
+  <data name="AddSale" xml:space="preserve">
+    <value>Satış Ekle</value>
+  </data>
+  <data name="ExistingSaleSessionRequired" xml:space="preserve">
+    <value>Mevcut satışa ekleme işlemine devam edilemiyor. Satış raporuna dönüp tekrar deneyin.</value>
+  </data>
+  <data name="ExistingSaleSessionChanged" xml:space="preserve">
+    <value>Mevcut satış verileri değişti. Satış raporuna dönüp tekrar deneyin.</value>
+  </data>
+  <data name="ExistingSaleUnavailable" xml:space="preserve">
+    <value>Mevcut satışa artık ürün eklenemez.</value>
+  </data>
+  <data name="ExistingSaleQuantityLocked" xml:space="preserve">
+    <value>Yeni satış eklenirken mevcut satışın miktarı değiştirilemez.</value>
+  </data>
+  <data name="SaleAddedToExistingGroup" xml:space="preserve">
+    <value>Satış, mevcut satış grubuna başarıyla eklendi.</value>
+  </data>
+  <data name="Sacks" xml:space="preserve">
+    <value>Cuval</value>
+  </data>
+  <data name="SackQuantity" xml:space="preserve">
+    <value>Cuval basina miktar</value>
+  </data>
+  <data name="AddAnotherRow" xml:space="preserve">
+    <value>Satir ekle</value>
+  </data>
+  <data name="RemoveRow" xml:space="preserve">
+    <value>Satiri kaldir</value>
+  </data>
+  <data name="SackRowRequiresValues" xml:space="preserve">
+    <value>Her cuval satirinda hem cuval sayisi hem de miktar olmalidir.</value>
+  </data>
+  <data name="SackRowPositiveValues" xml:space="preserve">
+    <value>Cuval degerleri sifirdan buyuk olmalidir.</value>
+  </data>
+  <data name="SacksNotSupportedForPerMeasureProducts" xml:space="preserve">
+    <value>Cuval ozelligi olcuye gore urunler icin su an desteklenmiyor.</value>
+  </data>
+  <data name="NoSacksAdded" xml:space="preserve">
+    <value>Hic cuval eklenmedi.</value>
+  </data>
+  <data name="SacksAddedMessage" xml:space="preserve">
+    <value>Eklenen cuval sayisi: {0}.</value>
+  </data>
+  <data name="NoSacksAvailableForProduct" xml:space="preserve">
+    <value>Bu urun icin uygun cuval yok.</value>
+  </data>
+  <data name="NoSacksSelected" xml:space="preserve">
+    <value>Hic cuval miktari secilmedi.</value>
+  </data>
+  <data name="SelectedSackWasNotFound" xml:space="preserve">
+    <value>Secilen cuvallardan biri bulunamadi.</value>
+  </data>
+  <data name="SackSelectionExceedsAvailableAmount" xml:space="preserve">
+    <value>Secilen cuval miktari mevcut miktari asiyor ({0}).</value>
+  </data>
+  <data name="ErrorPreparingSacks" xml:space="preserve">
+    <value>Cuval hazirlanirken bir hata olustu.</value>
+  </data>
+  <data name="ErrorAddingSackSale" xml:space="preserve">
+    <value>Cuval satisi eklenirken bir hata olustu.</value>
+  </data>
+  <data name="ApplySackSelection" xml:space="preserve">
+    <value>Secimi uygula</value>
+  </data>
+  <data name="FixedQuantityForSackSale" xml:space="preserve">
+    <value>Cuval satisi icin miktar sabittir.</value>
+  </data>
+  <data name="SackUpdatedMessage" xml:space="preserve">
+    <value>Cuval basariyla guncellendi.</value>
+  </data>
+  <data name="SackDeletedMessage" xml:space="preserve">
+    <value>Cuval basariyla silindi.</value>
+  </data>
+  <data name="EnterPositiveAmountToEmpty" xml:space="preserve">
+    <value>Lutfen sifirdan buyuk bir miktar girin.</value>
+  </data>
+  <data name="SackEmptiedMessage" xml:space="preserve">
+    <value>Secilen miktar urunun ana miktarina aktarildi.</value>
+  </data>
+  <data name="AmountToEmpty" xml:space="preserve">
+    <value>Bosaltilacak miktar</value>
+  </data>
+  <data name="EmptySack" xml:space="preserve">
+    <value>Bosalt</value>
+  </data>
+  <data name="ExistingProductUpdatedAndSacksAdded" xml:space="preserve">
+    <value>Mevcut urun guncellendi ve cuvallar basariyla eklendi.</value>
+  </data>
+  <data name="ProductCreatedAndSacksAdded" xml:space="preserve">
+    <value>Urun basariyla olusturuldu ve cuvallar eklendi.</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>Sekil</value>
+  </data>
+  <data name="Warehouse" xml:space="preserve">
+    <value>Depo</value>
+  </data>
+  <data name="InvalidWarehouse" xml:space="preserve">
+    <value>Depo Kaşmir veya Nagrada olmalıdır.</value>
+  </data>
+  <data name="Count" xml:space="preserve">
+    <value>Gorunme sayisi</value>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>Geçici</value>
   </data>
 </root>

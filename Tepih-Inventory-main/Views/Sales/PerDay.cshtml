@@ -23,7 +23,7 @@
 </div>
 
 <div id="pdfDownloadContainer" style="margin-top:1rem; display:none;">
-    <button id="downloadPerDayPDF" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
+    <button id="downloadPerDayPDF" type="button" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
 </div>
 
 <div id="loading-spinner" class="spinner-wrapper" style="display:none; text-align: center;">
@@ -38,7 +38,26 @@
     <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
 
     <script>
+        function downloadBlobAsFile(blob, fileName) {
+            var objectUrl = window.URL.createObjectURL(blob);
+            var link = document.createElement('a');
+            link.href = objectUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(objectUrl);
+        }
+
         function initializeDataTable() {
+            if (!$('#PerDayTable').length) {
+                return null;
+            }
+
+            if ($.fn.DataTable.isDataTable('#PerDayTable')) {
+                $('#PerDayTable').DataTable().destroy();
+            }
+
             var table = $('#PerDayTable').DataTable({
                 orderCellsTop: true,
                 fixedHeader: true,
@@ -62,13 +81,14 @@
             });
 
             table.draw();
-
+            return table;
         }
 
         function updateFooterTotals(table) {
             let totalSpent = 0;
             let totalM2 = 0;
-            let totalQuantity = 0;
+            let totalQuantityPerM2 = 0;
+            let totalQuantityPerUnit = 0;
 
             table.rows({ search: 'applied' }).every(function () {
                 const row = this.node();
@@ -76,25 +96,25 @@
                 // Get text content from the correct cells
                 const spentText = $('td:eq(2)', row).text().replace(/[^\d.-]/g, '');
                 const m2Text = $('td:eq(3)', row).text().replace(/[^\d.-]/g, '');
-                const quantityText = $('td:eq(4)', row).text();
-
                 const spent = window.InventarNumber.parseUiNumber(spentText);
                 const m2 = window.InventarNumber.parseUiNumber(m2Text);
-                const qty = parseInt(quantityText) || 0;
 
                 totalSpent += spent;
                 totalM2 += m2;
-                totalQuantity += qty;
+                totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
+                totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
             });
 
             $('#totalSpentDisplay').text(totalSpent.toFixed(2) + ' €');
             $('#totalM2Display').text(totalM2.toFixed(2) + ' m²');
-            $('#totalQuantityDisplay').text(totalQuantity);
+            $('#totalQuantityPerM2Display').text(totalQuantityPerM2);
+            $('#totalQuantityPerUnitDisplay').text(totalQuantityPerUnit);
 
         }
 
         $(document).ready(function () {
             initializeDataTable();
+            $('#pdfDownloadContainer').toggle($('#PerDayTable').length > 0);
 
             $('#filterForm').on('submit', function (e) {
                 e.preventDefault();
@@ -108,7 +128,7 @@
                     success: function (result) {
                         $('#resultsContainer').html(result);
                         initializeDataTable();
-                        $('#pdfDownloadContainer').show(); // Show button when data present
+                        $('#pdfDownloadContainer').toggle($('#resultsContainer').find('#PerDayTable').length > 0);
 
                         // Update the date text next to title:
                         var pickedDate = $('#datepicker').val();
@@ -133,73 +153,106 @@
     </script>
 
     <script>
-        $(document).ready(function () {
-            $('#downloadPerDayPDF').on('click', function () {
-                var table = $('#PerDayTable').DataTable();
+        $(document).on('click', '#downloadPerDayPDF', async function () {
+            if (!$('#PerDayTable').length || !$.fn.DataTable.isDataTable('#PerDayTable')) {
+                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("NoResultsFound") ?? "No results found.")');
+                return;
+            }
 
-                var data = [];
-
-                table.rows({ search: 'applied' }).every(function () {
-                    var row = this.node();
-                    var rowData = [];
-                    $(row).find('td').each(function () {
-                        rowData.push($(this).text().trim());
-                    });
-                    data.push(rowData);
+            var table = $('#PerDayTable').DataTable();
+            var visibleColumnIndexes = table
+                .columns()
+                .indexes()
+                .toArray()
+                .filter(function (columnIndex) {
+                    return table.column(columnIndex).visible();
                 });
 
-                // Get filter values
-                var filters = {};
-                $('#PerDayTable thead tr:eq(1) th').each(function (i) {
-                    var input = $(this).find('input');
-                    if (input.length > 0) {
-                        filters[i] = input.val();
-                    }
+            var data = [];
+            table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                var rowDataSource = this.data();
+                var rowData = [];
+
+                visibleColumnIndexes.forEach(function (columnIndex) {
+                    rowData.push($('<div>').html(rowDataSource[columnIndex] ?? '').text().trim());
                 });
 
-                // Get heading text
-                var heading1 = $('h2').text();
-                var heading2 = $('p').text();
+                data.push(rowData);
+            });
 
-                // Get column headers (excluding last one)
-                var columnHeaders = [];
-                $('#PerDayTable thead tr:eq(0) th').each(function (i, th) {
-                    if (i < $(this).closest('tr').children().length/*  - 1 */) { // exclude last column
-                        columnHeaders.push($(th).text().trim());
-                    }
-                });
+            if (data.length === 0) {
+                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("NoResultsFound") ?? "No results found.")');
+                return;
+            }
 
-                // Get totals from your DOM or compute here
-                var totalQuantity = parseInt($('#totalQuantityDisplay').text()) || 0;
-                var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2Display').text());
-                var totalPrice = window.InventarNumber.parseUiNumber($('#totalSpentDisplay').text());
+            var filters = {};
+            visibleColumnIndexes.forEach(function (columnIndex, pdfIndex) {
+                filters[pdfIndex] = table.column(columnIndex).search() || "";
+            });
 
-                // Send data to server
-                $.ajax({
-                    url: '@Url.Action("GeneratePerDayPDF", "Pdf")',
+            var heading1 = $('h2').first().text().trim();
+            var heading2 = $('#resultsContainer > p').first().text().trim();
+            var columnHeaders = visibleColumnIndexes.map(function (columnIndex) {
+                return $('<div>').html($(table.column(columnIndex).header()).text()).text().trim();
+            });
+            var rowQuantityPerM2Values = [];
+            var rowQuantityPerUnitValues = [];
+
+            table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                var rowNode = this.node();
+                rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
+            });
+
+            var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2Display').text(), 10) || 0;
+            var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnitDisplay').text(), 10) || 0;
+            var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
+            var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2Display').text());
+            var totalPrice = window.InventarNumber.parseUiNumber($('#totalSpentDisplay').text());
+
+            try {
+                const response = await fetch('@Url.Action("GeneratePerDayPDF", "Pdf")', {
                     method: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
                         heading1: heading1,
                         heading2: heading2,
                         data: data,
                         filters: filters,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
+                        totalQuantityPerM2: totalQuantityPerM2,
+                        totalQuantityPerUnit: totalQuantityPerUnit,
                         totalM2: totalM2,
-                        totalPrice: totalPrice
-                    }),
-                    xhrFields: {
-                        responseType: 'blob'
-                    },
-                    success: function (blob) {
-                        var link = document.createElement('a');
-                        link.href = window.URL.createObjectURL(blob);
-                        link.download = 'Po_danu.pdf';
-                        link.click();
-                    }
+                        totalPrice: totalPrice,
+                        rowQuantityPerM2Values: rowQuantityPerM2Values,
+                        rowQuantityPerUnitValues: rowQuantityPerUnitValues
+                    })
                 });
-            });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    alert(errorText || '@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.")');
+                    return;
+                }
+
+                var fileName = 'Po_danu.pdf';
+                var contentDisposition = response.headers.get('content-disposition');
+                if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
+                    var match = /filename\*?=(?:UTF-8'')?[\"']?([^;\"']+)[\"']?/i.exec(contentDisposition);
+                    if (match && match[1]) {
+                        fileName = decodeURIComponent(match[1]);
+                    }
+                }
+
+                const blob = await response.blob();
+                downloadBlobAsFile(blob, fileName);
+            } catch (error) {
+                console.error(error);
+                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.")');
+            }
         });
     </script>
     <style>

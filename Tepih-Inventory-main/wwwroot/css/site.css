@@ -111,6 +111,67 @@ body {
     background-color: #e4f7e7 !important;
 }
 
+/* Matches the enlarged inventory table used by the user role on the main inventory view. */
+table.inventory-table--role-large-text,
+table.inventory-table--role-large-text th,
+table.inventory-table--role-large-text td,
+table.inventory-table--role-large-text input,
+table.inventory-table--role-large-text select,
+table.inventory-table--role-large-text button {
+    font-size: xx-large;
+    font-weight: 500;
+}
+
+table.inventory-table--role-larger-text,
+table.inventory-table--role-larger-text th,
+table.inventory-table--role-larger-text td,
+table.inventory-table--role-larger-text input,
+table.inventory-table--role-larger-text select,
+table.inventory-table--role-larger-text button {
+    font-size: larger;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    table.inventory-table--role-larger-text-mobile,
+    table.inventory-table--role-larger-text-mobile th,
+    table.inventory-table--role-larger-text-mobile td,
+    table.inventory-table--role-larger-text-mobile input,
+    table.inventory-table--role-larger-text-mobile select,
+    table.inventory-table--role-larger-text-mobile button {
+        font-size: larger;
+        font-weight: 500;
+    }
+
+    table.inventory-table--role-large-text-mobile,
+    table.inventory-table--role-large-text-mobile th,
+    table.inventory-table--role-large-text-mobile td,
+    table.inventory-table--role-large-text-mobile input,
+    table.inventory-table--role-large-text-mobile select,
+    table.inventory-table--role-large-text-mobile button {
+        font-size: xx-large;
+        font-weight: 500;
+    }
+
+    table.table--mobile-xlarge-text,
+    table.table--mobile-xlarge-text th,
+    table.table--mobile-xlarge-text td,
+    table.table--mobile-xlarge-text input,
+    table.table--mobile-xlarge-text select,
+    table.table--mobile-xlarge-text button {
+        font-size: x-large;
+    }
+
+    table.table--mobile-large-text,
+    table.table--mobile-large-text th,
+    table.table--mobile-large-text td,
+    table.table--mobile-large-text input,
+    table.table--mobile-large-text select,
+    table.table--mobile-large-text button {
+        font-size: large;
+    }
+}
+
 .inventory-page-header {
     display: flex;
     align-items: center;
@@ -122,6 +183,53 @@ body {
 
 .inventory-page-header h2 {
     margin: 0;
+}
+
+.inventory-page-header__filters,
+.inventory-table__type-filters,
+.inventory-table__warehouse-filters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.inventory-page-header__filters {
+    margin-left: auto;
+}
+
+.inventory-table__warehouse-filters {
+    border: 2px outset;
+    margin: 0;
+    padding: 0.2rem;
+    background-color: whitesmoke;
+}
+
+.inventory-table__type-filters {
+    border: 2px outset;
+    padding: 0.5rem;
+    margin-right: 0.2rem;
+    background-color: whitesmoke;
+}
+
+.inventory-table__type-filter,
+.inventory-table__warehouse-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.inventory-table__type-filter input,
+.inventory-table__warehouse-filter input {
+    width: 1rem !important;
+    height: 1rem;
+    margin: 0;
+    flex: 0 0 auto;
 }
 
 table thead tr.filters th,
@@ -217,6 +325,22 @@ table thead tr.filters select,
 
 .inventory-legend__swatch--healthy {
     background-color: #e4f7e7;
+}
+
+.inventory-legend__swatch--dzak {
+    background-color: #ecd7b3;
+}
+
+.inventory-legend__swatch--temporary {
+    background-color: #fff4d6;
+}
+
+.sale-row--dzak > td {
+    background-color: #ecd7b3 !important;
+}
+
+.sale-row--direct > td {
+    background-color: #fff4d6 !important;
 }
 
 #StorefrontOrdersTable tbody tr.storefront-order-row--pending > td {
@@ -386,11 +510,34 @@ table thead tr.filters select,
 }
 
 .inventory-report-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
     margin-bottom: 0.75rem;
 }
 
 .inventory-report-card__title {
     margin: 0;
+}
+
+.inventory-report-warehouse-filters {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.inventory-report-warehouse-filters .form-check {
+    margin: 0;
+}
+
+.inventory-report-new-table-warehouse-filters {
+    justify-content: flex-start;
 }
 
 .inventory-report-table {
@@ -453,6 +600,11 @@ table thead tr.filters select,
 
 .inventory-report-row--grand-total td {
     background: #d7efc6 !important;
+    font-weight: 700;
+}
+
+.inventory-report-quantity--m2 {
+    color: #198754;
     font-weight: 700;
 }
 
@@ -539,6 +691,80 @@ table thead tr.filters select,
     background: lightblue !important;
 }
 
+.inventar-filter-combobox {
+    position: relative;
+    width: 100%;
+}
+
+.inventar-filter-combobox::after {
+    content: "\25BE";
+    position: absolute;
+    top: 50%;
+    right: 0.85rem;
+    transform: translateY(-50%);
+    color: #5c6c8a;
+    font-size: 0.8rem;
+    pointer-events: none;
+}
+
+.inventar-filter-combobox.is-open::after {
+    content: "\25B4";
+}
+
+.inventar-filter-combobox__input {
+    width: 100%;
+    padding-right: 2.1rem;
+}
+
+.inventar-filter-combobox__menu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    right: 0;
+    z-index: 1100;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 0.7rem;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+    overflow: hidden;
+}
+
+.inventar-filter-combobox__options {
+    max-height: 16rem;
+    overflow-y: auto;
+    padding: 0.2rem 0;
+}
+
+.inventar-filter-combobox__option {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 0.55rem 0.85rem;
+    color: #1f2a44;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.inventar-filter-combobox__option:hover,
+.inventar-filter-combobox__option:focus,
+.inventar-filter-combobox__option.is-active {
+    background: #edf5ff;
+    outline: 0;
+}
+
+.inventar-filter-combobox__option--clear {
+    color: #6b7280;
+    font-style: italic;
+}
+
+.inventar-filter-combobox__option--empty {
+    color: #8a94a8;
+    cursor: default;
+}
+
 @media (max-width: 768px) {
     .inventory-report-page {
         padding-left: 0.4rem;
@@ -557,11 +783,50 @@ table thead tr.filters select,
 
     .inventory-report-toolbar,
     .inventory-report-toolbar__search,
-    .inventory-report-filter-stack,
-    .inventory-report-filter-buttons,
     .inventory-report-actions {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .inventory-report-toolbar--new-table {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+
+    .inventory-report-toolbar--new-table .inventory-report-toolbar__search {
+        flex: 1 1 auto;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        min-width: 0;
+    }
+
+    .inventory-report-toolbar--new-table > .btn {
+        flex: 0 0 auto;
+        width: auto !important;
+    }
+
+    .inventory-report-toolbar--new-table .inventory-report-toolbar__search .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto !important;
+    }
+
+    .inventory-report-filter-stack,
+    .inventory-report-filter-buttons {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    .inventory-report-filter-stack {
+        width: 100%;
+    }
+
+    .inventory-report-filter-buttons .btn {
+        padding-right: 0.4rem;
+        padding-left: 0.4rem;
+        white-space: nowrap;
     }
 
     .inventory-report-filter-stack .form-control,

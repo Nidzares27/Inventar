@@ -19,6 +19,7 @@
     <section class="inventory-report-card">
         <div class="inventory-report-card__header">
             <h2 class="inventory-report-card__title">@Inventar.Resources.Resource.ReportByErrors</h2>
+            <partial name="_WarehouseReportFilters" />
         </div>
 
         @if (Model.Groups.Count == 0)
@@ -148,6 +149,7 @@
                 }
 
                 async function downloadReport(url, payload, fileName) {
+                    payload = { ...payload, ...(window.InventarWarehouseReportFilters?.getSelection() ?? {}) };
                     const response = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },

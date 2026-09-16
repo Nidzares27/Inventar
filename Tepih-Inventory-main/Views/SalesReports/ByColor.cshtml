@@ -1,10 +1,12 @@
 @using System.Globalization
 @using System.Text.Json
+@using Inventar.Utils
 @model Inventar.ViewModels.SalesReports.SalesColorReportPageViewModel
 @{
     ViewData["Title"] = "Izvjestaj po boji";
     var initialGrandTotalM2 = Model.Groups.Sum(group => group.TotalM2);
-    var initialGrandTotalQuantity = Model.Groups.Sum(group => group.TotalQuantity);
+    var initialGrandTotalQuantityPerM2 = Model.Groups.Sum(group => group.TotalQuantityPerM2);
+    var initialGrandTotalQuantityPerUnit = Model.Groups.Sum(group => group.TotalQuantityPerUnit);
     var activePeriodLabel = Model.StartDate.HasValue && Model.EndDate.HasValue
         ? $"{Model.StartDate.Value:dd-MM-yyyy} - {Model.EndDate.Value:dd-MM-yyyy}"
         : Model.StartDate.HasValue
@@ -12,6 +14,8 @@
             : Model.EndDate.HasValue
                 ? $"do {Model.EndDate.Value:dd-MM-yyyy}"
                 : "Sve vrijeme";
+    var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
 
     var groupsJson = JsonSerializer.Serialize(
         Model.Groups.Select(group => new
@@ -19,18 +23,24 @@
             color = group.Color,
             totalM2 = group.TotalM2,
             totalQuantity = group.TotalQuantity,
+            totalQuantityPerM2 = group.TotalQuantityPerM2,
+            totalQuantityPerUnit = group.TotalQuantityPerUnit,
             rowSpan = group.RowSpan,
             productGroups = group.ProductGroups.Select(productGroup => new
             {
                 productName = productGroup.ProductName,
                 totalM2 = productGroup.TotalM2,
                 totalQuantity = productGroup.TotalQuantity,
+                totalQuantityPerM2 = productGroup.TotalQuantityPerM2,
+                totalQuantityPerUnit = productGroup.TotalQuantityPerUnit,
                 rowSpan = productGroup.RowSpan,
                 sizeRows = productGroup.SizeRows.Select(sizeRow => new
                 {
                     sizeLabel = sizeRow.SizeLabel,
                     totalM2 = sizeRow.TotalM2,
-                    totalQuantity = sizeRow.TotalQuantity
+                    totalQuantity = sizeRow.TotalQuantity,
+                    totalQuantityPerM2 = sizeRow.TotalQuantityPerM2,
+                    totalQuantityPerUnit = sizeRow.TotalQuantityPerUnit
                 })
             })
         }));
@@ -87,10 +97,10 @@
 </style>
 
 <div class="inventory-report-page">
-    <div class="inventory-report-toolbar">
+    <div class="inventory-report-toolbar inventory-report-toolbar--new-table">
         <button type="button" id="toggleCustomTable" class="btn btn-primary">@Inventar.Resources.Resource.CreateNewTable</button>
 
-        <div class="inventory-report-toolbar__search">
+        <div class="inventory-report-toolbar__search" hidden>
             <input type="text"
                    id="customTableColor"
                    class="form-control"
@@ -102,11 +112,13 @@
                     <option value="@color"></option>
                 }
             </datalist>
-            <button type="button" id="addToCustomTable" class="btn btn-outline-primary" disabled>@Inventar.Resources.Resource.Add</button>
+            <span id="addToCustomTable" hidden aria-hidden="true"></span>
         </div>
     </div>
 
     <form method="get" class="inventory-report-date-filter" id="salesColorDateFilterForm">
+        <input type="hidden" name="includeKasmir" value="@includeKasmir.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="includeNagrada" value="@includeNagrada.ToString().ToLowerInvariant()" />
         <div class="inventory-report-date-filter__field">
             <label for="salesColorStartDate">@Inventar.Resources.Resource.StartDate</label>
             <input type="date"
@@ -129,7 +141,7 @@
         </div>
         @if (Model.StartDate.HasValue || Model.EndDate.HasValue)
         {
-            <a asp-action="ByColor" class="btn btn-outline-secondary inventory-report-date-filter__clear">
+            <a href="@Url.Action("ByColor", new { includeKasmir, includeNagrada })" class="btn btn-outline-secondary inventory-report-date-filter__clear">
                 @Inventar.Resources.Resource.ClearFilters
             </a>
         }
@@ -164,6 +176,7 @@
     <section class="inventory-report-card">
         <div class="inventory-report-card__header">
             <h2 class="inventory-report-card__title">@Inventar.Resources.Resource.ReportByColor</h2>
+            <partial name="_WarehouseReportFilters" />
         </div>
 
         <div class="table-responsive inventory-report-mobile-zoom">
@@ -177,7 +190,7 @@
                         <th>@Inventar.Resources.Resource.M2Total</th>
                     </tr>
                     <tr class="inventory-report-table__filters">
-                        <th>
+                        <th colspan="5">
                             <div class="inventory-report-filter-stack">
                                 <input type="text"
                                        id="colorFilter"
@@ -189,7 +202,6 @@
                                 </div>
                             </div>
                         </th>
-                        <th colspan="4"></th>
                     </tr>
                 </thead>
                 @foreach (var colorGroup in Model.Groups)
@@ -208,7 +220,9 @@
                                     {
                                         SizeLabel = "-",
                                         TotalM2 = productGroup.TotalM2,
-                                        TotalQuantity = productGroup.TotalQuantity
+                                        TotalQuantity = productGroup.TotalQuantity,
+                                        TotalQuantityPerM2 = productGroup.TotalQuantityPerM2,
+                                        TotalQuantityPerUnit = productGroup.TotalQuantityPerUnit
                                     }
                                 }
                                 : productGroup.SizeRows;
@@ -237,21 +251,21 @@
                                     }
 
                                     <td>@sizeRow.SizeLabel</td>
-                                    <td>@sizeRow.TotalQuantity</td>
+                                    <td>@Html.Raw(QuantitySplitHelper.FormatDisplayHtml(sizeRow.TotalQuantity, sizeRow.TotalQuantityPerM2, sizeRow.TotalQuantityPerUnit))</td>
                                     <td>@sizeRow.TotalM2.ToString("0.00", CultureInfo.InvariantCulture)</td>
                                 </tr>
                             }
 
                             <tr class="inventory-report-row inventory-report-row--subtotal">
                                 <td><strong>@Inventar.Resources.Resource.Total</strong></td>
-                                <td><strong>@productGroup.TotalQuantity</strong></td>
+                                <td><strong>@Html.Raw(QuantitySplitHelper.FormatDisplayHtml(productGroup.TotalQuantity, productGroup.TotalQuantityPerM2, productGroup.TotalQuantityPerUnit))</strong></td>
                                 <td><strong>@productGroup.TotalM2.ToString("0.00", CultureInfo.InvariantCulture)</strong></td>
                             </tr>
                         }
 
                         <tr class="inventory-report-row inventory-report-row--total">
                             <td colspan="2"><strong>@Inventar.Resources.Resource.OverallTotal</strong></td>
-                            <td><strong>@colorGroup.TotalQuantity</strong></td>
+                            <td><strong>@Html.Raw(QuantitySplitHelper.FormatDisplayHtml(colorGroup.TotalQuantity, colorGroup.TotalQuantityPerM2, colorGroup.TotalQuantityPerUnit))</strong></td>
                             <td><strong>@colorGroup.TotalM2.ToString("0.00", CultureInfo.InvariantCulture)</strong></td>
                         </tr>
                     </tbody>
@@ -259,7 +273,7 @@
                 <tbody>
                     <tr class="inventory-report-row inventory-report-row--grand-total">
                         <td colspan="3"><strong>@Inventar.Resources.Resource.OverallTotal</strong></td>
-                        <td id="mainGrandTotalQuantity"><strong>@initialGrandTotalQuantity</strong></td>
+                        <td id="mainGrandTotalQuantity"><strong>@Html.Raw(QuantitySplitHelper.FormatGrandTotalHtml(initialGrandTotalQuantityPerM2, initialGrandTotalQuantityPerUnit))</strong></td>
                         <td id="mainGrandTotalM2"><strong>@initialGrandTotalM2.ToString("0.00", CultureInfo.InvariantCulture)</strong></td>
                     </tr>
                 </tbody>
@@ -277,11 +291,17 @@
     </section>
 </div>
 
+<partial name="_NewTableWarehouseSelectionModal" />
+
 @section Scripts {
     <script>
         (function () {
             const reportGroups = @Html.Raw(groupsJson);
             const groupsByKey = Object.fromEntries(reportGroups.map(group => [group.color.toLowerCase(), group]));
+            const quantityLabels = {
+                perM2: '@Inventar.Resources.Resource.PerM2',
+                perUnit: '@Inventar.Resources.Resource.PerUnit'
+            };
 
             const toggleCustomTableButton = document.getElementById('toggleCustomTable');
             const addToCustomTableButton = document.getElementById('addToCustomTable');
@@ -360,14 +380,16 @@
 
                     totals.totalM2 += Number(group.totalM2 ?? 0);
                     totals.totalQuantity += Number(group.totalQuantity ?? 0);
+                    totals.totalQuantityPerM2 += Number(group.totalQuantityPerM2 ?? 0);
+                    totals.totalQuantityPerUnit += Number(group.totalQuantityPerUnit ?? 0);
                     return totals;
-                }, { totalM2: 0, totalQuantity: 0 });
+                }, { totalM2: 0, totalQuantity: 0, totalQuantityPerM2: 0, totalQuantityPerUnit: 0 });
             }
 
             function updateMainGrandTotals() {
                 const totals = calculateTotals(getSelectedMainKeys());
                 mainGrandTotalM2.innerHTML = `<strong>${formatNumber(totals.totalM2)}</strong>`;
-                mainGrandTotalQuantity.innerHTML = `<strong>${totals.totalQuantity}</strong>`;
+                mainGrandTotalQuantity.innerHTML = `<strong>${window.InventarQuantitySplit.formatGrandTotalHtml(totals.totalQuantityPerM2, totals.totalQuantityPerUnit, quantityLabels)}</strong>`;
             }
 
             function updateCustomTableButtons() {
@@ -391,6 +413,8 @@
 
                 let totalM2 = 0;
                 let totalQuantity = 0;
+                let totalQuantityPerM2 = 0;
+                let totalQuantityPerUnit = 0;
 
                 customTableBody.innerHTML = customColors.map(colorKey => {
                     const colorGroup = groupsByKey[colorKey.toLowerCase()];
@@ -400,6 +424,8 @@
 
                     totalM2 += Number(colorGroup.totalM2 ?? 0);
                     totalQuantity += Number(colorGroup.totalQuantity ?? 0);
+                    totalQuantityPerM2 += Number(colorGroup.totalQuantityPerM2 ?? 0);
+                    totalQuantityPerUnit += Number(colorGroup.totalQuantityPerUnit ?? 0);
 
                     const rowsHtml = colorGroup.productGroups.map((productGroup, productIndex) => {
                         const sizeRows = productGroup.sizeRows && productGroup.sizeRows.length > 0
@@ -422,14 +448,14 @@
                                     </td>` : ''}
                                 ${sizeIndex === 0 ? `<td rowspan="${productGroup.rowSpan}">${escapeHtml(productGroup.productName)}</td>` : ''}
                                 <td>${escapeHtml(sizeRow.sizeLabel)}</td>
-                                <td>${sizeRow.totalQuantity ?? 0}</td>
+                                <td>${window.InventarQuantitySplit.formatDisplayHtml(sizeRow.totalQuantity ?? 0, sizeRow.totalQuantityPerM2 ?? 0, sizeRow.totalQuantityPerUnit ?? 0)}</td>
                                 <td>${formatNumber(sizeRow.totalM2)}</td>
                             </tr>`).join('');
 
                         return sizeRowsHtml + `
                             <tr class="inventory-report-row--subtotal">
                                 <td><strong>@Inventar.Resources.Resource.Total</strong></td>
-                                <td><strong>${productGroup.totalQuantity ?? 0}</strong></td>
+                                <td><strong>${window.InventarQuantitySplit.formatDisplayHtml(productGroup.totalQuantity ?? 0, productGroup.totalQuantityPerM2 ?? 0, productGroup.totalQuantityPerUnit ?? 0)}</strong></td>
                                 <td><strong>${formatNumber(productGroup.totalM2)}</strong></td>
                             </tr>`;
                     }).join('');
@@ -437,13 +463,13 @@
                     return rowsHtml + `
                         <tr class="inventory-report-row--total">
                             <td colspan="2"><strong>@Inventar.Resources.Resource.Total</strong></td>
-                            <td><strong>${colorGroup.totalQuantity ?? 0}</strong></td>
+                            <td><strong>${window.InventarQuantitySplit.formatDisplayHtml(colorGroup.totalQuantity ?? 0, colorGroup.totalQuantityPerM2 ?? 0, colorGroup.totalQuantityPerUnit ?? 0)}</strong></td>
                             <td><strong>${formatNumber(colorGroup.totalM2)}</strong></td>
                         </tr>`;
                 }).join('') + `
                     <tr class="inventory-report-row--grand-total">
                         <td colspan="3"><strong>@Inventar.Resources.Resource.OverallTotal</strong></td>
-                        <td><strong>${totalQuantity}</strong></td>
+                        <td><strong>${window.InventarQuantitySplit.formatGrandTotalHtml(totalQuantityPerM2, totalQuantityPerUnit, quantityLabels)}</strong></td>
                         <td><strong>${formatNumber(totalM2)}</strong></td>
                     </tr>`;
 
@@ -504,6 +530,7 @@
             }
 
             async function downloadReport(url, payload, fileName) {
+                payload = { ...payload, ...(window.InventarWarehouseReportFilters?.getSelection() ?? {}) };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

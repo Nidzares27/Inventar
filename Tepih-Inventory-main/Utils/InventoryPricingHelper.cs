@@ -10,31 +10,35 @@ namespace Inventar.Utils
                 return 0m;
             }
 
+            // Exported spreadsheets receive this same two-decimal rate, so use it as
+            // the calculation input as well instead of retaining hidden precision.
+            var normalizedRate = DecimalPrecision.Round(rate);
+
             decimal baseAmount;
             if (poMjeri)
             {
-                baseAmount = rate * CalculatePoMjeriLengthFactor(length) * normalizedQuantity;
+                baseAmount = normalizedRate * CalculatePoMjeriLengthFactor(length) * normalizedQuantity;
             }
             else if (perM2)
             {
-                baseAmount = rate * (PoMjeriHelper.CalculateM2Total(true, width, length, normalizedQuantity) ?? 0m);
+                baseAmount = normalizedRate * (PoMjeriHelper.CalculateM2Total(true, width, length, normalizedQuantity) ?? 0m);
             }
             else
             {
-                baseAmount = rate * normalizedQuantity;
+                baseAmount = normalizedRate * normalizedQuantity;
             }
 
-            return Math.Round(baseAmount, 2);
+            return DecimalPrecision.Round(baseAmount);
         }
 
         public static decimal ApplyDiscount(decimal amount, int? rabat)
         {
             if (!rabat.HasValue || rabat.Value <= 0)
             {
-                return Math.Round(amount, 2);
+                return DecimalPrecision.Round(amount);
             }
 
-            return Math.Round(amount - ((decimal)rabat.Value / 100m * amount), 2);
+            return DecimalPrecision.Round(amount - ((decimal)rabat.Value / 100m * amount));
         }
 
         public static decimal CalculateDiscountedLineTotal(

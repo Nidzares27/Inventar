@@ -127,7 +127,9 @@
     <tbody>
         @foreach (var entry in Model.Entries)
         {
-            <tr>
+            <tr class="@(entry.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+                data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(entry.PerM2, entry.PoMjeri) ? entry.Quantity : 0)"
+                data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(entry.PerM2, entry.PoMjeri) ? 0 : entry.Quantity)">
                 <td></td>
                 <td>@entry.VrijemeProdaje.ToString("dd-MM-yyyy HH:mm")</td>
                 @if (Model.Labels.CustName == null)
@@ -143,12 +145,12 @@
                 <td>@entry.Quantity</td>
                 <td style="color:@(entry.PerM2 ? "green" : "black")">
                     @* @Math.Round((entry.PerM2 ? entry.Price * (decimal)entry.M2Total : entry.Price * entry.Quantity), 2)€ *@
-                        @Math.Round(
+                        @Inventar.Utils.DecimalPrecision.Format(
                             (entry.PerM2 ? entry.Rabat != null || entry.Rabat > 0 ? (entry.Price * (decimal)entry.M2Total) - (((decimal)entry.Rabat / 100) * (entry.Price * (decimal)entry.M2Total))
                             : entry.Price * (decimal)entry.M2Total
                             : entry.Rabat != null || entry.Rabat > 0 ? (entry.Price * entry.Quantity) - (((decimal)entry.Rabat / 100) * (entry.Price * entry.Quantity))
                             : entry.Price * entry.Quantity)
-                        , 2)€
+                        )€
                     </td>
             </tr>
         }
@@ -213,7 +215,8 @@
 
             function updateTotals() {
                 var table = $('#detailsGroupedTable').DataTable();
-                var totalQuantity = 0;
+                var totalQuantityPerM2 = 0;
+                var totalQuantityPerUnit = 0;
                 var totalPrice = 0;
                 var totalM2 = 0;
 
@@ -235,13 +238,18 @@
                     };
                 }
 
-                table.rows({ filter: 'applied' }).data().each(function (value, index) {
-                    totalQuantity += window.InventarNumber.parseUiNumber(value[indexes.quantity]);
+                table.rows({ filter: 'applied' }).every(function () {
+                    var row = this.node();
+                    var value = this.data();
+
+                    totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
+                    totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
                     totalPrice += window.InventarNumber.parseUiNumber(value[indexes.price]);
                     totalM2 += window.InventarNumber.parseUiNumber(value[indexes.m2]);
                 });
 
-                $('#totalQuantity').text(totalQuantity);
+                $('#totalQuantityPerM2').text(totalQuantityPerM2);
+                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
                 $('#totalPrice').text(totalPrice.toFixed(2));
                 $('#totalM2').text(totalM2.toFixed(2));
 
@@ -249,7 +257,8 @@
 
             $('#detailsGroupedTable').after(`
                                 <div class="sales-report-detail__totals">
-        @Inventar.Resources.Resource.TotalQuantity: <span id="totalQuantity">0</span>   |
+        @Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="totalQuantityPerM2">0</span>   |
+        @Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="totalQuantityPerUnit">0</span>   |
         @Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span>   |
         @Inventar.Resources.Resource.PriceTotal: <span id="totalPrice">0.00</span>€
                                 </div>
@@ -276,6 +285,8 @@
                 var table = $('#detailsGroupedTable').DataTable();
 
                 var data = [];
+                var rowQuantityPerM2Values = [];
+                var rowQuantityPerUnitValues = [];
 
                 table.rows({ search: 'applied' }).every(function () {
                     var row = this.node();
@@ -284,6 +295,8 @@
                         rowData.push($(this).text().trim());
                     });
                     data.push(rowData);
+                    rowQuantityPerM2Values.push(parseInt(row?.dataset.quantityPerM2Value || '0', 10) || 0);
+                    rowQuantityPerUnitValues.push(parseInt(row?.dataset.quantityPerUnitValue || '0', 10) || 0);
                 });
 
                 // Get filter values
@@ -318,7 +331,9 @@
                 });
 
                 // Get totals from your DOM or compute here
-                var totalQuantity = parseInt($('#totalQuantity').text()) || 0;
+                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
+                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
                 var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
                 var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
 
@@ -339,8 +354,12 @@
                         minDate: minDate,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
+                        totalQuantityPerM2: totalQuantityPerM2,
+                        totalQuantityPerUnit: totalQuantityPerUnit,
                         totalM2: totalM2,
                         totalPrice: totalPrice,
+                        rowQuantityPerM2Values: rowQuantityPerM2Values,
+                        rowQuantityPerUnitValues: rowQuantityPerUnitValues,
                         productNumber: productNumber,
                         name: name,
                         size: size,

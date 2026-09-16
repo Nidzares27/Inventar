@@ -33,6 +33,7 @@ namespace Inventar.Repository
         public async Task<IEnumerable<Tepih>> GetAllUndisabledAsync()
         {
             return await _context.Tepisi
+                .Include(i => i.Dzaks)
                 .Where(i => i.Disabled == false && !i.CreatedForDirectSale)
                 .ToListAsync();
         }

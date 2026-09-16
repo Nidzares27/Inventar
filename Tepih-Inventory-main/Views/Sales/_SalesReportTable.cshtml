@@ -41,7 +41,9 @@
                 {
                     var m2 = PoMjeriHelper.CalculateM2PerUnit(item.PerM2, item.Width, item.Length);
                     var m2Total = PoMjeriHelper.CalculateM2Total(item.PerM2, item.Width, item.Length, item.TotalQuantity);
-                    <tr>
+                    <tr class="@(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty)"
+                        data-quantity-per-m2-value="@item.TotalQuantityPerM2"
+                        data-quantity-per-unit-value="@item.TotalQuantityPerUnit">
                        <td></td>
                        <td>
                             @{
@@ -57,12 +59,16 @@
                                asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
                                target="_blank">
                                 @item.Name
+                                @if (item.IsDirectSaleProduct)
+                                {
+                                    <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
+                                }
                             </a>
                         </td>
                         <td>@item.ProductNumber</td>
                         <td>@(item.Size ?? "")</td>
-                        <td>@(m2?.ToString("0.##") ?? "")</td>
-                        <td>@(m2Total?.ToString("0.##") ?? "")</td>
+                        <td>@(m2?.ToString("0.00") ?? "")</td>
+                        <td>@(m2Total?.ToString("0.00") ?? "")</td>
                         <td>@item.TotalQuantity</td>
                         <td style="color:@(item.PerM2 ? "green" : "black")">@string.Format("{0:F2}", item.TotalPrice)€</td>
                     </tr>
@@ -107,7 +113,9 @@
                     var m2PerProduct = PoMjeriHelper.CalculateM2PerUnit(item.PerM2, item.Width, item.Length);
                     var m2Total = PoMjeriHelper.CalculateM2Total(item.PerM2, item.Width, item.Length, item.TotalQuantity);
 
-                    <tr>
+                    <tr class="@(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty)"
+                        data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.TotalQuantity : 0)"
+                        data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.TotalQuantity)">
                         <td>
                             <a asp-action="DetailsUngrouped"
                                asp-route-productId="@item.ProductId"
@@ -128,12 +136,18 @@
                             @item.ProductId
                         </td>
                         <td>@item.ProductNumber</td>
-                        <td>@item.Name</td>
+                        <td>
+                            @item.Name
+                            @if (item.IsDirectSaleProduct)
+                            {
+                                <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
+                            }
+                        </td>
                         <td>@item.Model</td>
                         <td>@item.Color</td>
                         <td>@(item.Size ?? "")</td>
-                        <td>@(m2PerProduct?.ToString("0.##") ?? "")</td>
-                        <td>@(m2Total?.ToString("0.##") ?? "")</td>
+                        <td>@(m2PerProduct?.ToString("0.00") ?? "")</td>
+                        <td>@(m2Total?.ToString("0.00") ?? "")</td>
                         <td>@item.TotalQuantity</td>
                         <td style="color:@(item.PerM2 ? "green" : "black")">@string.Format("{0:F2}", item.TotalPrice)€</td>
                     </tr>

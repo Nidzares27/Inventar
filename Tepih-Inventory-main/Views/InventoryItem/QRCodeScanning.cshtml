@@ -2,6 +2,11 @@
 @model IEnumerable<ScannedProductViewModel>
 @{
     ViewData["Title"] = Inventar.Resources.Resource.ScanQRCode;
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
+    var clearCartConfirmationText = resourceManager.GetString("ConfirmClearCart") ?? "Are you sure you want to clear the cart?";
+    var canSearchByProductNumber = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
 }
 <head>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -58,14 +63,42 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in Model)
+                    @foreach (var item in Model.OrderByDescending(product => product.ActivityOrder))
                     {
-                        <tr style="vertical-align:middle" data-line-id="@item.LineId" data-product-id="@item.Id">
+                        <tr style="vertical-align:middle"
+                            data-line-id="@item.LineId"
+                            data-product-id="@item.Id"
+                            class="@(item.IsDzakSale ? "product-row--dzak" : string.Empty)">
                             <td>
-                                @item.Name
+                                @if (item.HasDzakInventory && !item.ExistingSaleId.HasValue && !item.PoMjeri && !item.IsDirectSaleProduct)
+                                {
+                                    <button type="button"
+                                            class="scan-dzak-link"
+                                            data-dzak-product-id="@item.Id"
+                                            data-dzak-line-id="@item.LineId">
+                                        @item.Name
+                                    </button>
+                                }
+                                else
+                                {
+                                    @item.Name
+                                }
                                 @if (item.IsDirectSaleProduct)
                                 {
                                     <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
+                                }
+                                @if (item.IsDzakSale)
+                                {
+                                    <div class="small text-muted">@dzakText</div>
+                                    var warehouseAmounts = item.DzakAllocations
+                                        .Where(allocation => allocation.SelectedAmount > 0)
+                                        .GroupBy(allocation => string.IsNullOrWhiteSpace(allocation.Warehouse) ? "--" : allocation.Warehouse)
+                                        .Select(group => $"{group.Key}: {group.Sum(allocation => allocation.SelectedAmount)}")
+                                        .ToList();
+                                    if (warehouseAmounts.Count > 0)
+                                    {
+                                        <div class="small text-muted">@string.Join(" | ", warehouseAmounts)</div>
+                                    }
                                 }
                                 @if (item.PoMjeri && !string.IsNullOrWhiteSpace(item.UnID))
                                 {
@@ -101,19 +134,30 @@
                                 </td>
                             }
                             <td class="quantity-cell product-table__quantity-cell">
-                                @if (item.IsDirectSaleProduct)
+                                @if (item.IsDirectSaleProduct || item.IsDzakSale || item.ExistingSaleId.HasValue)
                                 {
                                     <div class="quantity-stepper quantity-stepper--locked">
                                         <span id="quantity-@item.LineId" class="quantity-stepper__value">@item.Quantity</span>
                                     </div>
-                                    <div class="small text-muted">@Inventar.Resources.Resource.FixedQuantity</div>
+                                    <div class="small text-muted">
+                                        @(item.IsDzakSale
+                                            ? (Inventar.Resources.Resource.ResourceManager.GetString("FixedQuantityForSackSale") ?? "Quantity for the sack sale is fixed.")
+                                            : Inventar.Resources.Resource.FixedQuantity)
+                                    </div>
                                 }
                                 else
                                 {
                                     <div class="quantity-stepper">
-                                        <button type="button" class="btn btn-primary btn-sm update-quantity quantity-stepper__button" data-line-id="@item.LineId" data-action="decrease" aria-label="@Inventar.Resources.Resource.DecreaseQuantity">-</button>
-                                        <span id="quantity-@item.LineId" class="quantity-stepper__value">@item.Quantity</span>
-                                        <button type="button" class="btn btn-primary btn-sm update-quantity quantity-stepper__button" data-line-id="@item.LineId" data-action="increase" aria-label="@Inventar.Resources.Resource.IncreaseQuantity">+</button>
+                                        <input id="quantity-@item.LineId"
+                                               type="number"
+                                               class="form-control form-control-sm quantity-stepper__input update-quantity-input"
+                                               data-line-id="@item.LineId"
+                                               data-last-quantity="@item.Quantity"
+                                               value="@item.Quantity"
+                                               min="1"
+                                               step="1"
+                                               max="@(item.PoMjeri && item.MaxAvailableQuantity > 0 ? item.MaxAvailableQuantity : null)"
+                                               aria-label="@Inventar.Resources.Resource.Quantity" />
                                     </div>
                                 }
                                 @if (item.PoMjeri && item.MaxAvailableQuantity > 0)
@@ -122,12 +166,15 @@
                                 }
                             </td>
                             <td class="product-table__actions-cell">
-                                <form asp-action="DeleteScannedProduct" method="post">
-                                    <input type="hidden" name="lineId" value="@item.LineId" />
-                                    <button type="submit" class="btn btn-danger product-table__delete-button" aria-label="@Inventar.Resources.Resource.DeleteProduct">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
+                                @if (!item.ExistingSaleId.HasValue)
+                                {
+                                    <form asp-action="DeleteScannedProduct" method="post">
+                                        <input type="hidden" name="lineId" value="@item.LineId" />
+                                        <button type="submit" class="btn btn-danger product-table__delete-button" aria-label="@Inventar.Resources.Resource.DeleteProduct">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                }
                             </td>
                         </tr>
                     }
@@ -150,13 +197,13 @@
     </div>
 
     <div class="scan-toolbar" id="scanToolbar">
-        <button id="openProductPickerModal" type="button" class="btn btn-primary manual-entry-button">
+        <button id="openProductPickerModal" type="button" class="btn btn-primary manual-entry-button scan-toolbar__button scan-toolbar__button--left">
             @Inventar.Resources.Resource.AddProduct
         </button>
-        <button id="openCreateProductModal" type="button" class="btn btn-success manual-entry-button">
+        <button id="clearSessionBtn" class="btn btn-sm btn-danger clear-session-button scan-toolbar__button scan-toolbar__button--center">@Inventar.Resources.Resource.ClearCart</button>
+        <button id="openCreateProductModal" type="button" class="btn btn-success manual-entry-button scan-toolbar__button scan-toolbar__button--right">
             @Inventar.Resources.Resource.CreateProduct
         </button>
-        <button id="clearSessionBtn" class="btn btn-sm btn-danger clear-session-button">@Inventar.Resources.Resource.ClearCart</button>
     </div>
 </div>
 <div id="productPickerModal" class="product-picker-modal" hidden>
@@ -168,7 +215,31 @@
         <div class="scan-search-layout scan-search-layout--modal">
             <div id="midDiv">
                 <form id="formByParameters" asp-action="AddProductByParameters" method="post">
-                    <div class="parameter-grid">
+                    <div class="parameter-grid @(canSearchByProductNumber ? "parameter-grid--admin" : string.Empty)">
+                        @if (canSearchByProductNumber)
+                        {
+                            <div>
+                                <input id="searchProductNumber" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.ProductNumber" />
+                            </div>
+
+                            <div>
+                                <input id="searchModel" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Model" />
+                            </div>
+
+                            <div class="parameter-grid__full-width">
+                                <input id="searchName" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Name" />
+                            </div>
+
+                            <div>
+                                <input id="searchColor" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Color" />
+                            </div>
+
+                            <div>
+                                <input id="searchSize" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Size" />
+                            </div>
+                        }
+                        else
+                        {
                         <div>
                             <input id="searchName" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Name" />
                         </div>
@@ -184,6 +255,7 @@
                         <div>
                             <input id="searchSize" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Size" />
                         </div>
+                        }
                     </div>
 
                     <div class="parameter-actions">
@@ -291,6 +363,24 @@
         </div>
     </div>
 </div>
+<div id="dzakModal" class="po-mjeri-modal" hidden>
+    <div class="po-mjeri-modal__backdrop"></div>
+    <div class="po-mjeri-modal__panel">
+        <button type="button" id="closeDzakModal" class="po-mjeri-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
+        <h5 id="dzakModalTitle">@dzakText</h5>
+        <input type="hidden" id="dzakProductId" />
+        <input type="hidden" id="dzakLineId" />
+        <div class="po-mjeri-modal__meta">
+            <div><strong>@Inventar.Resources.Resource.ProductNumber:</strong> <span id="dzakProductNumber"></span></div>
+            <div><strong>@Inventar.Resources.Resource.Quantity:</strong> <span id="dzakEffectiveQuantity"></span></div>
+        </div>
+        <div id="dzakModalRows" class="dzak-modal__rows"></div>
+        <div id="dzakValidation" class="text-danger small" style="min-height:1.25rem;"></div>
+        <div class="po-mjeri-modal__actions">
+            <button type="button" id="submitDzakSelection" class="btn btn-primary">@(Inventar.Resources.Resource.ResourceManager.GetString("ApplySackSelection") ?? "Apply selection")</button>
+        </div>
+    </div>
+</div>
 <script>
     const qrScanResources = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -315,9 +405,16 @@
         invalidLength = Inventar.Resources.Resource.InvalidLength,
         widthAndLengthRequiredForSelectedProductType = Inventar.Resources.Resource.WidthAndLengthRequiredForSelectedProductType,
         enterBothWidthAndLength = Inventar.Resources.Resource.EnterBothWidthAndLength,
+        noSacksAvailable = Inventar.Resources.Resource.ResourceManager.GetString("NoSacksAvailableForProduct") ?? "There are no available sacks for this product.",
+        noSacksSelected = Inventar.Resources.Resource.ResourceManager.GetString("NoSacksSelected") ?? "No sack quantities were selected.",
+        errorPreparingSacks = Inventar.Resources.Resource.ResourceManager.GetString("ErrorPreparingSacks") ?? "An error occurred while preparing sacks.",
+        errorAddingSackSale = Inventar.Resources.Resource.ResourceManager.GetString("ErrorAddingSackSale") ?? "An error occurred while adding the sack sale.",
+        applySackSelection = Inventar.Resources.Resource.ResourceManager.GetString("ApplySackSelection") ?? "Apply selection",
+        fixedQuantityForSackSale = Inventar.Resources.Resource.ResourceManager.GetString("FixedQuantityForSackSale") ?? "Quantity for the sack sale is fixed.",
         noProductsToExport = Inventar.Resources.Resource.ResourceManager.GetString("NoProductsToExport") ?? "No products to export.",
         errorExportingPdf = Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.",
-        errorExportingExcel = Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingExcel") ?? "An error occurred while exporting Excel."
+        errorExportingExcel = Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingExcel") ?? "An error occurred while exporting Excel.",
+        confirmClearCart = clearCartConfirmationText
     }));
 </script>
 @* <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
@@ -343,7 +440,8 @@
             }
         });
 
-        const rows = Array.from(table.querySelectorAll("tbody tr")).map((row) => {
+        const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
+        const rows = bodyRows.map((row) => {
             return visibleHeaderIndexes.map((columnIndex) => {
                 const cell = row.children[columnIndex];
                 if (!cell) {
@@ -351,6 +449,11 @@
                 }
 
                 if (cell.classList.contains("product-table__quantity-cell")) {
+                    const quantityInput = cell.querySelector(".quantity-stepper__input");
+                    if (quantityInput) {
+                        return quantityInput.value.trim();
+                    }
+
                     return cell.querySelector(".quantity-stepper__value")?.textContent.trim() ?? "";
                 }
 
@@ -361,6 +464,9 @@
                     .join(" / ");
             });
         });
+        const rowBackgroundColors = bodyRows.map((row) =>
+            row.classList.contains("product-row--dzak") ? "#ecd7b3" : null
+        );
 
         if (rows.length === 0 || columnHeaders.length === 0) {
             return null;
@@ -373,7 +479,8 @@
             heading: "@Inventar.Resources.Resource.ScanQRCode",
             fileNameBase: `QR Scan ${safeTimestamp}`,
             columnHeaders: columnHeaders,
-            rows: rows
+            rows: rows,
+            rowBackgroundColors: rowBackgroundColors
         };
     }
 
@@ -454,6 +561,7 @@
     let lastScan = "";
     let lastScanTime = 0;
     let currentPoMjeriSelection = null;
+    let currentDzakSelection = null;
     const productPickerModal = document.getElementById("productPickerModal");
     const createProductModal = document.getElementById("createProductModal");
 
@@ -518,6 +626,65 @@
         document.getElementById("poMjeriWidthDisplay").value = "";
         document.getElementById("poMjeriLength").value = "";
         document.getElementById("poMjeriMaxQty").textContent = "0";
+    }
+
+    function closeDzakModal() {
+        currentDzakSelection = null;
+        document.getElementById("dzakModal").hidden = true;
+        document.getElementById("dzakProductId").value = "";
+        document.getElementById("dzakLineId").value = "";
+        document.getElementById("dzakModalTitle").textContent = "@dzakText";
+        document.getElementById("dzakProductNumber").textContent = "";
+        document.getElementById("dzakEffectiveQuantity").textContent = "";
+        document.getElementById("dzakModalRows").innerHTML = "";
+        document.getElementById("dzakValidation").textContent = "";
+    }
+
+    function renderDzakRows(items) {
+        const rowsHost = document.getElementById("dzakModalRows");
+        rowsHost.innerHTML = "";
+
+        items.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "dzak-modal__row";
+            row.dataset.dzakId = item.dzakId;
+            row.innerHTML = `
+                <div class="dzak-modal__label">${item.sacks} x ${item.quantity}</div>
+                <div class="dzak-modal__warehouse">${item.warehouse || "--"}</div>
+                <input type="number" min="0" max="${item.totalAmount}" step="1" class="form-control dzak-modal__input" value="${item.selectedAmount ?? 0}" />
+            `;
+            rowsHost.appendChild(row);
+        });
+    }
+
+    function openDzakModal(selection) {
+        currentDzakSelection = selection;
+        document.getElementById("dzakProductId").value = selection.productId;
+        document.getElementById("dzakLineId").value = selection.lineId || "";
+        document.getElementById("dzakModalTitle").textContent = `${selection.name} / ${selection.model}`;
+        document.getElementById("dzakProductNumber").textContent = selection.productNumber || "";
+        document.getElementById("dzakEffectiveQuantity").textContent = selection.effectiveQuantity ?? "";
+        renderDzakRows(selection.items || []);
+        document.getElementById("dzakValidation").textContent = "";
+        document.getElementById("dzakModal").hidden = false;
+        document.querySelector("#dzakModalRows input")?.focus();
+    }
+
+    function loadDzakSelection(productId, lineId) {
+        fetch(`/InventoryItem/PrepareDzakSelection?id=${encodeURIComponent(productId)}&lineId=${encodeURIComponent(lineId || "")}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    openDzakModal(result);
+                    return;
+                }
+
+                alert(result.message || qrScanResources.noSacksAvailable);
+            })
+            .catch(error => {
+                console.error(error);
+                alert(qrScanResources.errorPreparingSacks);
+            });
     }
 
     function calculatePoMjeriConsumedLength(selection, customWidth, customLength) {
@@ -1342,24 +1509,56 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 <script>
     $(document).ready(function () {
-        $(".update-quantity").click(function () {
-            var lineId = $(this).data("line-id");
-            var action = $(this).data("action");
+        function submitQuantityUpdate($input) {
+            var lineId = $input.data("line-id");
+            var lastQuantity = Number($input.attr("data-last-quantity") || "1");
+            var requestedQuantity = Number($input.val());
+
+            if (!Number.isFinite(requestedQuantity) || requestedQuantity < 1) {
+                $input.val(lastQuantity);
+                alert(qrScanResources.invalidQuantity);
+                return;
+            }
+
+            if (requestedQuantity === lastQuantity) {
+                return;
+            }
 
             $.ajax({
                 url: "/InventoryItem/UpdateQuantity",
                 type: "POST",
-                data: { lineId: lineId, action: action },
+                data: { lineId: lineId, quantity: requestedQuantity },
                 success: function (newQuantity) {
-                    $("#quantity-" + lineId).text(newQuantity.qty);
+                    var resolvedQuantity = Number(newQuantity.qty) || lastQuantity;
+                    $input.val(resolvedQuantity);
+                    $input.attr("data-last-quantity", resolvedQuantity);
+
+                    if (newQuantity.maxQty) {
+                        $input.attr("max", newQuantity.maxQty);
+                    } else {
+                        $input.removeAttr("max");
+                    }
+
                     if (newQuantity.message) {
                         alert(newQuantity.message);
                     }
                 },
                 error: function () {
+                    $input.val(lastQuantity);
                     alert(qrScanResources.errorUpdatingQuantity);
                 }
             });
+        }
+
+        $(".update-quantity-input").on("change blur", function () {
+            submitQuantityUpdate($(this));
+        });
+
+        $(".update-quantity-input").on("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                submitQuantityUpdate($(this));
+            }
         });
     });
 </script>
@@ -1467,16 +1666,28 @@
 </script>
 <script>
     document.getElementById("clearSessionBtn").addEventListener("click", function () {
+        if (!confirm(qrScanResources.confirmClearCart)) {
+            return;
+        }
+
         fetch('/InventoryItem/ClearSession', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             }
         })
-            .then(response => {
-                if (response.ok) {
-                    location.reload();
+            .then(async response => {
+                if (!response.ok) {
+                    return;
                 }
+
+                const result = await response.json().catch(() => null);
+                if (result && result.redirectUrl) {
+                    window.location.href = result.redirectUrl;
+                    return;
+                }
+
+                location.reload();
             })
             .catch(error => {
                 console.error('Error:', error);
@@ -1491,6 +1702,7 @@
     function searchTepisi() {
 
         let filters = {
+            productNumber: $("#searchProductNumber").val() || "",
             name: $("#searchName").val(),
             model: $("#searchModel").val(),
             color: $("#searchColor").val(),
@@ -1498,7 +1710,8 @@
         };
 
         // If all fields empty → show "No results" and stop
-        if (!filters.name &&
+        if (!filters.productNumber &&
+            !filters.name &&
             !filters.model &&
             !filters.color &&
             !filters.size) {
@@ -1570,7 +1783,7 @@
     // ================================
     //  TRIGGER SEARCH ON INPUT
     // ================================
-    $("#searchName, #searchModel, #searchColor, #searchSize")
+    $("#searchProductNumber, #searchName, #searchModel, #searchColor, #searchSize")
         .on("input", function () {
             sessionStorage.setItem(this.id, this.value);  // save input
             searchTepisi();
@@ -1592,11 +1805,21 @@
             });
     });
 
+    $(document).on("click", ".scan-dzak-link", function () {
+        const productId = $(this).data("dzak-product-id");
+        const lineId = $(this).data("dzak-line-id");
+        loadDzakSelection(productId, lineId);
+    });
+
 
     // ================================
     //  RESTORE INPUT VALUES ON REFRESH
     // ================================
     const fields = [
+        @if (canSearchByProductNumber)
+        {
+            <text>"searchProductNumber",</text>
+        }
         "searchName",
         "searchModel",
         "searchColor",
@@ -1677,8 +1900,68 @@
             });
     });
 
+    $("#submitDzakSelection").on("click", function () {
+        if (!currentDzakSelection) {
+            return;
+        }
+
+        const items = Array.from(document.querySelectorAll("#dzakModalRows .dzak-modal__row"))
+            .map((row) => {
+                const input = row.querySelector("input");
+                const selectedAmount = Number(input?.value || "0");
+
+                return {
+                    dzakId: Number(row.dataset.dzakId),
+                    selectedAmount: Number.isFinite(selectedAmount) ? selectedAmount : 0
+                };
+            })
+            .filter((item) => item.selectedAmount > 0);
+
+        if (items.length === 0) {
+            document.getElementById("dzakValidation").textContent = qrScanResources.noSacksSelected;
+            return;
+        }
+
+        fetch("/InventoryItem/AddDzakScannedProduct", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                productId: Number(document.getElementById("dzakProductId").value),
+                lineId: document.getElementById("dzakLineId").value || null,
+                items: items
+            })
+        })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    closeDzakModal();
+                    playSuccessBeep();
+                    setTimeout(() => {
+                        window.location.href = "/InventoryItem/QRCodeScanning";
+                    }, 80);
+                    return;
+                }
+
+                document.getElementById("dzakValidation").textContent = result.message || qrScanResources.errorAddingSackSale;
+            })
+            .catch(error => {
+                console.error(error);
+                document.getElementById("dzakValidation").textContent = qrScanResources.errorAddingSackSale;
+            });
+    });
+
     $("#closePoMjeriModal, .po-mjeri-modal__backdrop").on("click", function () {
         closePoMjeriModal();
+    });
+
+    $("#closeDzakModal").on("click", function () {
+        closeDzakModal();
+    });
+
+    $("#dzakModal .po-mjeri-modal__backdrop").on("click", function () {
+        closeDzakModal();
     });
 
     $("#openProductPickerModal").on("click", function () {
@@ -1708,6 +1991,54 @@
         pointer-events: none;
         color: gray;
         text-decoration: none;
+    }
+
+    .scan-dzak-link {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        color: #8a5a00;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .scan-dzak-link:hover {
+        color: #694300;
+    }
+
+    .product-row--dzak,
+    .product-row--dzak > td {
+        background: #ecd7b3 !important;
+    }
+
+    .dzak-modal__rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .dzak-modal__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(120px, 160px);
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.7rem 0.85rem;
+        border: 1px solid #eadfcb;
+        border-radius: 0.7rem;
+        background: #fff8ed;
+    }
+
+    .dzak-modal__label {
+        font-weight: 700;
+        color: #6f4a0d;
+    }
+
+    .dzak-modal__warehouse {
+        font-size: 0.9rem;
+        font-weight: 600;
     }
 
     div.settings {
@@ -1839,5 +2170,11 @@
         margin-top: 0;
         padding-top: 0;
         border-top: 0;
+    }
+
+    @@media (max-width: 768px) {
+        .dzak-modal__row {
+            grid-template-columns: 1fr;
+        }
     }
 </style>

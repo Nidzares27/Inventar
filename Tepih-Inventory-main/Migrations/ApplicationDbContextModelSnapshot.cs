@@ -17,7 +17,7 @@ namespace Inventar.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -119,6 +119,40 @@ namespace Inventar.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Dugovanja");
+                });
+
+            modelBuilder.Entity("Inventar.Models.Dzak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SackCapacity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sacks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TepihId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Warehouse")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TepihId");
+
+                    b.ToTable("Dzaks", t =>
+                        {
+                            t.HasCheckConstraint("CK_Dzaks_Warehouse", "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')");
+                        });
                 });
 
             modelBuilder.Entity("Inventar.Models.InventoryReservation", b =>
@@ -293,6 +327,40 @@ namespace Inventar.Migrations
                     b.ToTable("Prodaje");
                 });
 
+            modelBuilder.Entity("Inventar.Models.ProdajaDzakAllocation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProdajaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SackCapacity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceDzakId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Warehouse")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProdajaId");
+
+                    b.ToTable("ProdajaDzakAllocations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProdajaDzakAllocations_Warehouse", "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')");
+                        });
+                });
+
             modelBuilder.Entity("Inventar.Models.ProductImage", b =>
                 {
                     b.Property<int>("Id")
@@ -442,6 +510,12 @@ namespace Inventar.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<string>("Shape")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("Pravougaoni");
+
                     b.Property<string>("ShortDescription")
                         .HasMaxLength(240)
                         .HasColumnType("nvarchar(240)");
@@ -453,6 +527,10 @@ namespace Inventar.Migrations
                     b.Property<string>("UnID")
                         .HasMaxLength(6)
                         .HasColumnType("nvarchar(6)");
+
+                    b.Property<string>("Warehouse")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int?>("Width")
                         .HasColumnType("int");
@@ -467,7 +545,10 @@ namespace Inventar.Migrations
                         .IsUnique()
                         .HasFilter("[UnID] IS NOT NULL");
 
-                    b.ToTable("Tepisi");
+                    b.ToTable("Tepisi", t =>
+                        {
+                            t.HasCheckConstraint("CK_Tepisi_Warehouse", "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')");
+                        });
                 });
 
             modelBuilder.Entity("Inventar.Models.WebOrder", b =>
@@ -854,6 +935,17 @@ namespace Inventar.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Inventar.Models.Dzak", b =>
+                {
+                    b.HasOne("Inventar.Models.Tepih", "Tepih")
+                        .WithMany("Dzaks")
+                        .HasForeignKey("TepihId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tepih");
+                });
+
             modelBuilder.Entity("Inventar.Models.InventoryReservation", b =>
                 {
                     b.HasOne("Inventar.Models.Tepih", "Tepih")
@@ -889,6 +981,17 @@ namespace Inventar.Migrations
                         .IsRequired();
 
                     b.Navigation("Tepih");
+                });
+
+            modelBuilder.Entity("Inventar.Models.ProdajaDzakAllocation", b =>
+                {
+                    b.HasOne("Inventar.Models.Prodaja", "Prodaja")
+                        .WithMany("DzakAllocations")
+                        .HasForeignKey("ProdajaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Prodaja");
                 });
 
             modelBuilder.Entity("Inventar.Models.ProductImage", b =>
@@ -983,8 +1086,15 @@ namespace Inventar.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Inventar.Models.Prodaja", b =>
+                {
+                    b.Navigation("DzakAllocations");
+                });
+
             modelBuilder.Entity("Inventar.Models.Tepih", b =>
                 {
+                    b.Navigation("Dzaks");
+
                     b.Navigation("InventoryReservations");
 
                     b.Navigation("Prodaje");

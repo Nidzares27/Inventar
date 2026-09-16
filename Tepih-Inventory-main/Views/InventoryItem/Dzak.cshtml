@@ -1,0 +1,166 @@
+@model Inventar.ViewModels.Inventory.DzakProductListViewModel
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
+    var isEmployee = User.IsInRole("employee");
+    var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
+}
+
+<div class="container-fluid">
+    <div class="inventory-page-header">
+        <h2>@dzakText</h2>
+    </div>
+
+    @if (Model.Products.Count == 0)
+    {
+        <div class="alert alert-info">@(resourceManager.GetString("NoSacksAdded") ?? "No sacks were added.")</div>
+    }
+    else
+    {
+        <style>
+            #DzakTable thead tr.filters th {
+                padding: 1px;
+            }
+
+            #DzakTable thead tr.filters input {
+                width: 100% !important;
+                box-sizing: border-box;
+            }
+
+            #DzakTable th,
+            #DzakTable td {
+                vertical-align: middle;
+            }
+
+            #DzakTable .dzak-table__size,
+            #DzakTable .dzak-table__quantity,
+            #DzakTable .dzak-table__actions {
+                white-space: nowrap;
+            }
+
+            #DzakTable .dzak-table__quantity {
+                min-width: 11rem;
+            }
+
+            #DzakTable .dzak-table__actions {
+                text-align: center;
+                width: 1%;
+            }
+
+            #DzakTable .dzak-table__actions .btn {
+                white-space: nowrap;
+            }
+
+            @@media (max-width: 768px) {
+                .inventory-mobile-zoom {
+                    zoom: 0.38;
+                }
+
+                .container-fluid {
+                    padding-right: 0;
+                    padding-left: 0;
+                }
+
+                #DzakTable .btn {
+                    padding: 0.18rem 0.45rem;
+                }
+
+                #DzakTable .dzak-table__actions .btn {
+                    font-size: xx-large;
+                }
+            }
+        </style>
+
+        <div class="inventory-mobile-zoom">
+            <div class="table-responsive">
+                <table id="DzakTable" class="table stripe tabela inventory-table @(isEmployee ? "inventory-table--role-large-text" : string.Empty) @(isAdminLike ? "inventory-table--role-large-text-mobile" : string.Empty)" style="font-weight:500">
+                    <thead>
+                        <tr>
+                            <th>@Inventar.Resources.Resource.ProductNumber</th>
+                            <th>@Inventar.Resources.Resource.Name</th>
+                            <th>@Inventar.Resources.Resource.Model</th>
+                            <th>@Inventar.Resources.Resource.Color</th>
+                            <th class="dzak-table__size">@Inventar.Resources.Resource.Size</th>
+                            <th class="dzak-table__quantity">@Inventar.Resources.Resource.Quantity</th>
+                            <th class="dzak-table__actions"></th>
+                        </tr>
+                        <tr class="filters">
+                            <th><input class="inventory-table__filter-input" data-column-index="0" placeholder="@Inventar.Resources.Resource.ProductNumber" /></th>
+                            <th><input class="inventory-table__filter-input" data-column-index="1" placeholder="@Inventar.Resources.Resource.Name" /></th>
+                            <th><input class="inventory-table__filter-input" data-column-index="2" placeholder="@Inventar.Resources.Resource.Model" /></th>
+                            <th><input class="inventory-table__filter-input" data-column-index="3" placeholder="@Inventar.Resources.Resource.Color" /></th>
+                            <th class="dzak-table__size"><input class="inventory-table__filter-input" data-column-index="4" placeholder="@Inventar.Resources.Resource.Size" /></th>
+                            <th class="dzak-table__quantity"><input class="inventory-table__filter-input" data-column-index="5" placeholder="@Inventar.Resources.Resource.Quantity" /></th>
+                            <th class="dzak-table__actions"><input disabled /></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Products)
+                        {
+                            <tr>
+                                <td>@item.ProductNumber</td>
+                                <td>@item.Name</td>
+                                <td>@item.Model</td>
+                                <td>@item.Color</td>
+                                <td class="dzak-table__size">@item.Size</td>
+                                <td class="dzak-table__quantity"><strong>@item.EffectiveQuantity</strong> = @item.BaseQuantity + (@item.DzakQuantity)</td>
+                                <td class="dzak-table__actions">
+                                    <a asp-action="DzakDetails" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">@Inventar.Resources.Resource.Details</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (Model.Products.Count > 0)
+    {
+        <script>
+            $(document).ready(function () {
+                var table = $('#DzakTable').DataTable({
+                    paging: true,
+                    pageLength: 25,
+                    order: [[0, "asc"]],
+                    orderCellsTop: true,
+                    fixedHeader: true,
+                    stateSave: true,
+                    stateDuration: -1
+                });
+
+                $(document)
+                    .off('keyup change.dzakFilters', '#DzakTable .inventory-table__filter-input')
+                    .on('keyup change.dzakFilters', '#DzakTable .inventory-table__filter-input', function () {
+                        var input = $(this);
+
+                        if (input.is(':disabled')) {
+                            return;
+                        }
+
+                        var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                        if (Number.isNaN(columnIndex)) {
+                            return;
+                        }
+
+                        $('#DzakTable .inventory-table__filter-input[data-column-index="' + columnIndex + '"]')
+                            .not(this)
+                            .val(input.val());
+
+                        if (table.column(columnIndex).visible()) {
+                            table.column(columnIndex).search(input.val()).draw();
+                        }
+                    });
+
+                $('#DzakTable thead tr:eq(1) th').each(function () {
+                    var input = $('input', this);
+                    if (input.length === 0 || input.is(':disabled')) {
+                        return;
+                    }
+                });
+            });
+        </script>
+    }
+}

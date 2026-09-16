@@ -186,6 +186,9 @@
   <data name="ClearCart" xml:space="preserve">
     <value>Isprazni korpu</value>
   </data>
+  <data name="ConfirmClearCart" xml:space="preserve">
+    <value>Da li ste sigurni da želite da očistite korpu?</value>
+  </data>
   <data name="ClearInputs" xml:space="preserve">
     <value>Izbriši unos</value>
   </data>
@@ -278,6 +281,9 @@
   </data>
   <data name="DetailedPDF" xml:space="preserve">
     <value>Detaljni PDF</value>
+  </data>
+  <data name="DetailedExcel" xml:space="preserve">
+    <value>Detaljni Excel</value>
   </data>
   <data name="DeleteUser?" xml:space="preserve">
     <value>Da li ste sigurni da želite da izbrišete ovaj nalog?</value>
@@ -500,6 +506,9 @@
   </data>
   <data name="Excel" xml:space="preserve">
     <value>Excel</value>
+  </data>
+  <data name="ExcelReceipt" xml:space="preserve">
+    <value>Excel faktura</value>
   </data>
   <data name="Product" xml:space="preserve">
     <value>Proizvod</value>
@@ -779,6 +788,18 @@
   </data>
   <data name="CreateNewTable" xml:space="preserve">
     <value>Napravi novu tabelu</value>
+  </data>
+  <data name="NewTableWarehouseSelection" xml:space="preserve">
+    <value>Odabir skladišta za novu tabelu</value>
+  </data>
+  <data name="ChooseNewTableWarehouses" xml:space="preserve">
+    <value>Izaberite skladišta iz kojih želite rezultate.</value>
+  </data>
+  <data name="NewTableWarehouseSelectionWarning" xml:space="preserve">
+    <value>Da biste promijenili ovaj izbor, prvo morate obrisati cijelu novu tabelu.</value>
+  </data>
+  <data name="ConfirmWarehouseSelection" xml:space="preserve">
+    <value>Potvrdi izbor</value>
   </data>
   <data name="AddColorToNewTable" xml:space="preserve">
     <value>Dodajte boju u novu tabelu</value>
@@ -1337,5 +1358,119 @@
   </data>
   <data name="ErrorExportingExcel" xml:space="preserve">
     <value>Došlo je do greške prilikom izvoza Excel fajla.</value>
+  </data>
+  <data name="DzakTab" xml:space="preserve">
+    <value>Dzak</value>
+  </data>
+  <data name="AddSacks" xml:space="preserve">
+    <value>Dodaj dzakove</value>
+  </data>
+  <data name="AddSale" xml:space="preserve">
+    <value>Dodaj prodaju</value>
+  </data>
+  <data name="ExistingSaleSessionRequired" xml:space="preserve">
+    <value>Nije moguće nastaviti dopunu postojeće prodaje. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  </data>
+  <data name="ExistingSaleSessionChanged" xml:space="preserve">
+    <value>Podaci postojeće prodaje su promijenjeni. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  </data>
+  <data name="ExistingSaleUnavailable" xml:space="preserve">
+    <value>Postojeća prodaja više nije dostupna za dopunu.</value>
+  </data>
+  <data name="ExistingSaleQuantityLocked" xml:space="preserve">
+    <value>Količina postojeće prodaje se ne mijenja prilikom dodavanja nove prodaje.</value>
+  </data>
+  <data name="SaleAddedToExistingGroup" xml:space="preserve">
+    <value>Prodaja je uspješno dodata postojećoj grupi prodaja.</value>
+  </data>
+  <data name="Sacks" xml:space="preserve">
+    <value>Dzakovi</value>
+  </data>
+  <data name="SackQuantity" xml:space="preserve">
+    <value>Kolicina po dzaku</value>
+  </data>
+  <data name="AddAnotherRow" xml:space="preserve">
+    <value>Dodaj red</value>
+  </data>
+  <data name="RemoveRow" xml:space="preserve">
+    <value>Ukloni red</value>
+  </data>
+  <data name="SackRowRequiresValues" xml:space="preserve">
+    <value>Svaki red za dzak mora imati i broj dzakova i kolicinu.</value>
+  </data>
+  <data name="SackRowPositiveValues" xml:space="preserve">
+    <value>Vrijednosti za dzak moraju biti vece od nule.</value>
+  </data>
+  <data name="SacksNotSupportedForPerMeasureProducts" xml:space="preserve">
+    <value>Dzakovi trenutno nijesu podrzani za po mjeri proizvode.</value>
+  </data>
+  <data name="NoSacksAdded" xml:space="preserve">
+    <value>Nijedan dzak nije dodat.</value>
+  </data>
+  <data name="SacksAddedMessage" xml:space="preserve">
+    <value>Dodato dzakova: {0}.</value>
+  </data>
+  <data name="NoSacksAvailableForProduct" xml:space="preserve">
+    <value>Nema dostupnih dzakova za ovaj proizvod.</value>
+  </data>
+  <data name="NoSacksSelected" xml:space="preserve">
+    <value>Nijedna kolicina iz dzakova nije odabrana.</value>
+  </data>
+  <data name="SelectedSackWasNotFound" xml:space="preserve">
+    <value>Jedan od odabranih dzakova nije pronadjen.</value>
+  </data>
+  <data name="SackSelectionExceedsAvailableAmount" xml:space="preserve">
+    <value>Odabrana kolicina iz dzaka prelazi dostupnu kolicinu ({0}).</value>
+  </data>
+  <data name="ErrorPreparingSacks" xml:space="preserve">
+    <value>Doslo je do greske prilikom pripreme dzakova.</value>
+  </data>
+  <data name="ErrorAddingSackSale" xml:space="preserve">
+    <value>Doslo je do greske prilikom dodavanja prodaje iz dzakova.</value>
+  </data>
+  <data name="ApplySackSelection" xml:space="preserve">
+    <value>Primijeni odabir</value>
+  </data>
+  <data name="FixedQuantityForSackSale" xml:space="preserve">
+    <value>Kolicina za prodaju iz dzakova je fiksna.</value>
+  </data>
+  <data name="SackUpdatedMessage" xml:space="preserve">
+    <value>Dzak je uspjesno izmijenjen.</value>
+  </data>
+  <data name="SackDeletedMessage" xml:space="preserve">
+    <value>Dzak je uspjesno obrisan.</value>
+  </data>
+  <data name="EnterPositiveAmountToEmpty" xml:space="preserve">
+    <value>Unesite kolicinu vecu od nule.</value>
+  </data>
+  <data name="SackEmptiedMessage" xml:space="preserve">
+    <value>Odabrana kolicina je prebacena u osnovnu kolicinu proizvoda.</value>
+  </data>
+  <data name="AmountToEmpty" xml:space="preserve">
+    <value>Kolicina za praznjenje</value>
+  </data>
+  <data name="EmptySack" xml:space="preserve">
+    <value>Isprazni</value>
+  </data>
+  <data name="ExistingProductUpdatedAndSacksAdded" xml:space="preserve">
+    <value>Postojeci proizvod je azuriran i dzakovi su uspjesno dodati.</value>
+  </data>
+  <data name="ProductCreatedAndSacksAdded" xml:space="preserve">
+    <value>Proizvod je uspjesno kreiran i dzakovi su dodati.</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>Oblik</value>
+  </data>
+  <data name="Warehouse" xml:space="preserve">
+    <value>Magacin</value>
+  </data>
+  <data name="InvalidWarehouse" xml:space="preserve">
+    <value>Magacin mora biti Kašmir ili Nagrada.</value>
+  </data>
+  <data name="Count" xml:space="preserve">
+    <value>Broj pojavljivanja</value>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>Privremeni</value>
   </data>
 </root>

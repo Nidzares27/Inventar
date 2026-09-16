@@ -36,5 +36,7 @@ namespace Inventar.Models
         [ForeignKey("TepihId")]
         [InverseProperty("Prodaje")]
         public virtual Tepih Tepih { get; set; } = null!;
+
+        public virtual ICollection<ProdajaDzakAllocation> DzakAllocations { get; set; } = new List<ProdajaDzakAllocation>();
     }
 }

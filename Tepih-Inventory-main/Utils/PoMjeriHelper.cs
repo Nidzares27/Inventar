@@ -103,14 +103,14 @@ namespace Inventar.Utils
                 return null;
             }
 
-            return Math.Round((decimal)width.Value * length.Value / 10000m, 2);
+            return DecimalPrecision.Round((decimal)width.Value * length.Value / 10000m);
         }
 
         public static decimal? CalculateM2Total(bool perM2, int? width, int? length, int quantity)
         {
             var perUnit = CalculateM2PerUnit(perM2, width, length);
             return perUnit.HasValue
-                ? Math.Round(perUnit.Value * quantity, 2)
+                ? DecimalPrecision.Round(perUnit.Value * quantity)
                 : null;
         }
 
@@ -134,9 +134,16 @@ namespace Inventar.Utils
             return CalculateM2PerUnit(product.PerM2, product.Width, GetInventoryDisplayLength(product, remainingLengths));
         }
 
-        public static decimal? CalculateInventoryDisplayM2Total(Tepih product, IReadOnlyDictionary<int, int>? remainingLengths = null)
+        public static decimal? CalculateInventoryDisplayM2Total(
+            Tepih product,
+            IReadOnlyDictionary<int, int>? remainingLengths = null,
+            int? quantityOverride = null)
         {
-            return CalculateM2Total(product.PerM2, product.Width, GetInventoryDisplayLength(product, remainingLengths), product.Quantity);
+            return CalculateM2Total(
+                product.PerM2,
+                product.Width,
+                GetInventoryDisplayLength(product, remainingLengths),
+                quantityOverride ?? product.Quantity);
         }
     }
 }

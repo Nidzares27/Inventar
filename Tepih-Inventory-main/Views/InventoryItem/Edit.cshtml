@@ -2,6 +2,15 @@
 @model EditTepihViewModel
 @{
     ViewData["Title"] = Inventar.Resources.Resource.Edit;
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var addSacksText = resourceManager.GetString("AddSacks") ?? "Add Sacks";
+    var sacksText = resourceManager.GetString("Sacks") ?? "Sacks";
+    var sackQuantityText = resourceManager.GetString("SackQuantity") ?? "Quantity per sack";
+    var addRowText = resourceManager.GetString("AddAnotherRow") ?? "Add row";
+    var removeRowText = resourceManager.GetString("RemoveRow") ?? "Remove row";
+    var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
+    var shapeText = resourceManager.GetString("Shape") ?? "Shape";
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
 <h1>@Inventar.Resources.Resource.EditProduct</h1>
@@ -58,13 +67,29 @@
         <input asp-for="UnID" class="form-control" readonly />
     </div>
 
-    <div class="col-sm-6">
+    <div class="col-lg-4 col-sm-6">
+        <label asp-for="Shape" class="control-label">@shapeText</label>
+        <input asp-for="Shape" class="form-control" />
+        <span asp-validation-for="Shape" class="text-danger"></span>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <label asp-for="Warehouse" class="control-label">@warehouseText</label>
+        <select asp-for="Warehouse" class="form-select">
+            <option value="">--</option>
+            <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+            <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+        </select>
+        <span asp-validation-for="Warehouse" class="text-danger"></span>
+    </div>
+
+    <div class="col-lg-2 col-sm-6">
         <label asp-for="DateTime" class="control-label">@Inventar.Resources.Resource.DateTime</label>
         <input asp-for="DateTime" class="form-control" readonly />
         <span asp-validation-for="DateTime" class="text-danger"></span>
     </div>
 
-    <div class="col-sm-6">
+    <div class="col-lg-3 col-sm-12">
         <label asp-for="QRCodeUrl" class="control-label">@Inventar.Resources.Resource.QRCodeUrlLabel</label>
         <input asp-for="QRCodeUrl" class="form-control" readonly />
     </div>
@@ -137,13 +162,95 @@
     </div>
 
     <div class="col-12">
-        <input type="submit" value="@Inventar.Resources.Resource.Edit" class="btn btn-primary" />
+        <div class="d-flex flex-wrap gap-2">
+            <input type="submit" value="@Inventar.Resources.Resource.Edit" class="btn btn-primary" />
+            <button type="button" id="toggleEditDzakEditor" class="btn btn-outline-secondary" disabled="@Model.PoMjeri">@addSacksText</button>
+        </div>
     </div>
 </form>
 
 @{
     var hasGalleryMedia = Model.ProductImages.Count > 0;
 }
+
+<div id="editDzakEditorWrap" class="card storefront-card mt-4" style="display:none;">
+    <div class="card-body">
+        <h4 class="mb-3">@addSacksText</h4>
+        @if (Model.Dzaks.Count == 0)
+        {
+            <div class="alert alert-light border">@(resourceManager.GetString("NoSacksAdded") ?? "No sacks were added.")</div>
+        }
+        else
+        {
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-striped table-bordered align-middle">
+                    <thead>
+                        <tr>
+                            <th>@dzakText</th>
+                            <th>@sacksText</th>
+                            <th>@sackQuantityText</th>
+                            <th>@warehouseText</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var quantityGroup in Model.Dzaks.GroupBy(item => item.Quantity).OrderByDescending(group => group.Key))
+                        {
+                            var warehouseGroups = quantityGroup
+                                .GroupBy(item => item.Warehouse ?? string.Empty)
+                                .OrderBy(group => group.Key)
+                                .ToList();
+
+                            for (var rowIndex = 0; rowIndex < warehouseGroups.Count; rowIndex++)
+                            {
+                                var warehouseGroup = warehouseGroups[rowIndex];
+                                <tr>
+                                    @if (rowIndex == 0)
+                                    {
+                                        <td rowspan="@warehouseGroups.Count"><strong>@quantityGroup.Sum(item => item.Sacks) x @quantityGroup.Key</strong></td>
+                                    }
+                                    <td>@warehouseGroup.Sum(item => item.Sacks)</td>
+                                    <td>@quantityGroup.Key</td>
+                                    <td>@(string.IsNullOrWhiteSpace(warehouseGroup.Key) ? "--" : warehouseGroup.Key)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <form asp-action="AddDzaks" method="post" id="editDzakForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div id="editDzakRows" class="dzak-editor-rows" data-prefix="dzakRows">
+                <div class="dzak-editor-row" data-dzak-row>
+                    <div class="dzak-editor-row__field">
+                        <label>@sacksText</label>
+                        <input type="number" min="1" class="form-control" name="dzakRows[0].Sacks" />
+                    </div>
+                    <div class="dzak-editor-row__field">
+                        <label>@sackQuantityText</label>
+                        <input type="number" min="1" class="form-control" name="dzakRows[0].Quantity" />
+                    </div>
+                    <div class="dzak-editor-row__field">
+                        <label>@warehouseText</label>
+                        <select class="form-select" name="dzakRows[0].Warehouse">
+                            <option value="">--</option>
+                            <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                            <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                        </select>
+                    </div>
+                    <div class="dzak-editor-row__actions">
+                        <button type="button" class="btn btn-outline-danger btn-sm" data-remove-dzak-row aria-label="@removeRowText">×</button>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button type="button" id="addEditDzakRow" class="btn btn-outline-primary btn-sm">+ @addRowText</button>
+                <button type="submit" class="btn btn-success btn-sm">@addSacksText</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <div class="card storefront-card mt-4">
     <div class="card-body">
@@ -471,6 +578,25 @@
         border-color: black;
     }
 
+    .dzak-editor-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .dzak-editor-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 0.85rem;
+        align-items: end;
+    }
+
+    .dzak-editor-row__actions {
+        display: flex;
+        align-items: end;
+        min-height: 42px;
+    }
+
     @@media (hover: none), (pointer: coarse) {
         .inventory-gallery-selector {
             opacity: 1;
@@ -492,6 +618,14 @@
         .inventory-gallery-sync-form .small {
             width: 100%;
             text-align: center;
+        }
+
+        .dzak-editor-row {
+            grid-template-columns: 1fr;
+        }
+
+        .dzak-editor-row__actions {
+            justify-content: flex-end;
         }
     }
 </style>
@@ -577,6 +711,116 @@
         });
 
         updateSelectedMediaState();
+
+        const toggleEditDzakEditorButton = document.getElementById('toggleEditDzakEditor');
+        const editDzakEditorWrap = document.getElementById('editDzakEditorWrap');
+        const editDzakRows = document.getElementById('editDzakRows');
+        const addEditDzakRowButton = document.getElementById('addEditDzakRow');
+
+        const renumberDzakRows = () => {
+            if (!editDzakRows) {
+                return;
+            }
+
+            const rows = Array.from(editDzakRows.querySelectorAll('[data-dzak-row]'));
+            rows.forEach((row, index) => {
+                row.querySelectorAll('input, select').forEach((field) => {
+                    const propertyName = field.name.endsWith('.Sacks')
+                        ? 'Sacks'
+                        : field.name.endsWith('.Quantity')
+                            ? 'Quantity'
+                            : 'Warehouse';
+                    field.name = `${editDzakRows.dataset.prefix}[${index}].${propertyName}`;
+                });
+            });
+        };
+
+        const createDzakRowElement = () => {
+            const row = document.createElement('div');
+            row.className = 'dzak-editor-row';
+            row.setAttribute('data-dzak-row', 'true');
+            row.innerHTML = `
+                <div class="dzak-editor-row__field">
+                    <label>@sacksText</label>
+                    <input type="number" min="1" class="form-control" name="dzakRows[0].Sacks" />
+                </div>
+                <div class="dzak-editor-row__field">
+                    <label>@sackQuantityText</label>
+                    <input type="number" min="1" class="form-control" name="dzakRows[0].Quantity" />
+                </div>
+                <div class="dzak-editor-row__field">
+                    <label>@warehouseText</label>
+                    <select class="form-select" name="dzakRows[0].Warehouse">
+                        <option value="">--</option>
+                        <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                        <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                    </select>
+                </div>
+                <div class="dzak-editor-row__actions">
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-remove-dzak-row aria-label="@removeRowText">×</button>
+                </div>`;
+            return row;
+        };
+
+        const canAppendDzakRow = (container) => {
+            const rows = Array.from(container?.querySelectorAll('[data-dzak-row]') ?? []);
+            const lastRow = rows.at(-1);
+            if (!lastRow) {
+                return true;
+            }
+
+            const firstEmptyInput = Array.from(lastRow.querySelectorAll('input'))
+                .find((input) => !input.value.trim());
+
+            if (firstEmptyInput) {
+                firstEmptyInput.focus();
+                return false;
+            }
+
+            return true;
+        };
+
+        toggleEditDzakEditorButton?.addEventListener('click', () => {
+            if (!editDzakEditorWrap) {
+                return;
+            }
+
+            editDzakEditorWrap.style.display = editDzakEditorWrap.style.display === 'none' ? 'block' : 'none';
+        });
+
+        addEditDzakRowButton?.addEventListener('click', () => {
+            if (!editDzakRows) {
+                return;
+            }
+
+            if (!canAppendDzakRow(editDzakRows)) {
+                return;
+            }
+
+            editDzakRows.appendChild(createDzakRowElement());
+            renumberDzakRows();
+        });
+
+        editDzakRows?.addEventListener('click', (event) => {
+            const removeButton = event.target instanceof Element
+                ? event.target.closest('[data-remove-dzak-row]')
+                : null;
+
+            if (!removeButton || !editDzakRows) {
+                return;
+            }
+
+            const rows = editDzakRows.querySelectorAll('[data-dzak-row]');
+            if (rows.length <= 1) {
+                rows[0].querySelectorAll('input, select').forEach((field) => {
+                    field.value = '';
+                });
+                return;
+            }
+
+            removeButton.closest('[data-dzak-row]')?.remove();
+            renumberDzakRows();
+        });
 
         const deleteModal = document.getElementById('inventoryGalleryDeleteModal');
         if (deleteModal) {

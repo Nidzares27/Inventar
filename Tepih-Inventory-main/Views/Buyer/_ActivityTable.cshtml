@@ -14,7 +14,7 @@
             <td></td>
             <td></td>
             <td>@Inventar.Resources.Resource.PreviousDebt</td>
-            <td>@Math.Round(Model.PastTotalDebt, 2)€ </td>
+            <td>@Inventar.Utils.DecimalPrecision.Format(Model.PastTotalDebt)€ </td>
             <td></td>
         </tr>
     </thead>
@@ -28,7 +28,7 @@
                     <td></td>
                     <td>@activity.ActivityTime.ToString("dd-MM-yyyy HH:mm")</td>
                     <td>@activity.Type</td>
-                    <td>@Math.Round(@activity.Amount, 2)€ </td>
+                    <td>@Inventar.Utils.DecimalPrecision.Format(activity.Amount)€ </td>
                     <td>@activity.Info</td>
                 </tr>
             }

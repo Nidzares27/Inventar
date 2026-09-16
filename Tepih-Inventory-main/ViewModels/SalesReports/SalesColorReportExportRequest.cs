@@ -7,5 +7,7 @@ namespace Inventar.ViewModels.SalesReports
         public bool UseCustomTable { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+        public bool IncludeKasmir { get; set; } = true;
+        public bool IncludeNagrada { get; set; } = true;
     }
 }

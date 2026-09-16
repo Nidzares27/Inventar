@@ -27,6 +27,28 @@
             padding-right: 0;
             padding-left: 0;
         }
+
+        #Nalozi th:nth-child(5),
+        #Nalozi td:nth-child(5) {
+            width: 30rem;
+            min-width: 30rem;
+            max-width: 30rem;
+        }
+
+        #Nalozi td:nth-child(5) form {
+            gap: 0.6rem;
+        }
+
+        #Nalozi #newPassword {
+            width: 16rem;
+            flex: 0 1 16rem;
+            margin-right: 0 !important;
+        }
+
+        #Nalozi #rstBtn {
+            width: 14rem;
+            flex: 0 0 14rem;
+        }
     }
 </style>
 
@@ -44,7 +66,7 @@
     @Inventar.Resources.Resource.PasswordRequirements
 </small>
 <div class="all-accounts-mobile-zoom">
-<table id="Nalozi" class="table stripe tabela" style="font-weight:500">
+<table id="Nalozi" class="table stripe tabela inventory-table--role-large-text-mobile" style="font-weight:500">
     <thead class="thead-dark">
         <tr>
             <th >@Inventar.Resources.Resource.FirstName</th>

@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using Inventar.Data;
+using Inventar.Models;
 using Inventar.Utils;
 using Inventar.ViewModels.SalesReports;
 using iText.IO.Font;
@@ -38,16 +39,24 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ByCode(DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> ByCode(
+            DateTime? startDate,
+            DateTime? endDate,
+            bool? includeKasmir,
+            bool? includeNagrada)
         {
-            var groups = await BuildCodeReportGroupsAsync(startDate: startDate, endDate: endDate);
+            var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+            SetWarehouseFilterViewData(warehouseFilter);
+            var groups = await BuildCodeReportGroupsAsync(
+                startDate: startDate,
+                endDate: endDate,
+                warehouseFilter: warehouseFilter);
 
             return View(new SalesPrimaryReportPageViewModel
             {
                 Groups = groups,
                 Options = groups
                     .Select(group => group.KeyLabel)
-                    .OrderBy(value => value)
                     .ToList(),
                 StartDate = startDate,
                 EndDate = endDate
@@ -55,16 +64,24 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> BySize(DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> BySize(
+            DateTime? startDate,
+            DateTime? endDate,
+            bool? includeKasmir,
+            bool? includeNagrada)
         {
-            var groups = await BuildSizeReportGroupsAsync(startDate: startDate, endDate: endDate);
+            var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+            SetWarehouseFilterViewData(warehouseFilter);
+            var groups = await BuildSizeReportGroupsAsync(
+                startDate: startDate,
+                endDate: endDate,
+                warehouseFilter: warehouseFilter);
 
             return View(new SalesPrimaryReportPageViewModel
             {
                 Groups = groups,
                 Options = groups
                     .Select(group => group.KeyLabel)
-                    .OrderBy(value => value)
                     .ToList(),
                 StartDate = startDate,
                 EndDate = endDate
@@ -72,16 +89,24 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ByColor(DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> ByColor(
+            DateTime? startDate,
+            DateTime? endDate,
+            bool? includeKasmir,
+            bool? includeNagrada)
         {
-            var groups = await BuildColorReportGroupsAsync(startDate: startDate, endDate: endDate);
+            var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+            SetWarehouseFilterViewData(warehouseFilter);
+            var groups = await BuildColorReportGroupsAsync(
+                startDate: startDate,
+                endDate: endDate,
+                warehouseFilter: warehouseFilter);
 
             return View(new SalesColorReportPageViewModel
             {
                 Groups = groups,
                 ColorOptions = groups
                     .Select(group => group.Color)
-                    .OrderBy(value => value)
                     .ToList(),
                 StartDate = startDate,
                 EndDate = endDate
@@ -98,16 +123,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildCodeReportGroupsAsync(request.Keys, request.StartDate, request.EndDate);
+                var groups = await BuildCodeReportGroupsAsync(
+                    request.Keys,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportByProductNumber,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportByProductNumber,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri.pdf"
                     : "Izvjestaj_po_sifri.pdf";
@@ -131,16 +162,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildCodeReportGroupsAsync(request.Keys, request.StartDate, request.EndDate);
+                var groups = await BuildCodeReportGroupsAsync(
+                    request.Keys,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportByProductNumber,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportByProductNumber,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri.xlsx"
                     : "Izvjestaj_po_sifri.xlsx";
@@ -167,16 +204,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildSizeReportGroupsAsync(request.Keys, request.StartDate, request.EndDate);
+                var groups = await BuildSizeReportGroupsAsync(
+                    request.Keys,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportBySize,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportBySize,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini_prodaje.pdf"
                     : "Izvjestaj_po_velicini_prodaje.pdf";
@@ -200,16 +243,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildSizeReportGroupsAsync(request.Keys, request.StartDate, request.EndDate);
+                var groups = await BuildSizeReportGroupsAsync(
+                    request.Keys,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportBySize,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportBySize,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini_prodaje.xlsx"
                     : "Izvjestaj_po_velicini_prodaje.xlsx";
@@ -236,16 +285,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildColorReportGroupsAsync(request.Colors, request.StartDate, request.EndDate);
+                var groups = await BuildColorReportGroupsAsync(
+                    request.Colors,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportByColor,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportByColor,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji_prodaje.pdf"
                     : "Izvjestaj_po_boji_prodaje.pdf";
@@ -269,16 +324,22 @@ namespace Inventar.Controllers
 
             try
             {
-                var groups = await BuildColorReportGroupsAsync(request.Colors, request.StartDate, request.EndDate);
+                var groups = await BuildColorReportGroupsAsync(
+                    request.Colors,
+                    request.StartDate,
+                    request.EndDate,
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithPeriod(
-                    @Inventar.Resources.Resource.ReportByColor,
-                    request.StartDate,
-                    request.EndDate);
+                var heading = BuildHeadingWithWarehouseFilter(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportByColor,
+                        request.StartDate,
+                        request.EndDate),
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji_prodaje.xlsx"
                     : "Izvjestaj_po_boji_prodaje.xlsx";
@@ -298,30 +359,35 @@ namespace Inventar.Controllers
         private async Task<List<SalesPrimaryReportGroupViewModel>> BuildCodeReportGroupsAsync(
             IReadOnlyCollection<string>? selectedProductNumbers = null,
             DateTime? startDate = null,
-            DateTime? endDate = null)
+            DateTime? endDate = null,
+            WarehouseReportFilter? warehouseFilter = null)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
             var selected = NormalizeSelection(selectedProductNumbers);
 
             return rows
                 .GroupBy(item => BuildProductNumberLabel(item.ProductNumber), StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected))
-                .OrderBy(group => group.Key)
+                .OrderBy(group => group.Key, ProductNumberNaturalComparer.Instance)
                 .Select(group => new SalesPrimaryReportGroupViewModel
                 {
                     KeyLabel = group.Key,
                     ProductRows = group
-                        .GroupBy(item => item.ProductName.Trim(), StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(nameGroup => nameGroup.Key)
+                        .GroupBy(item => BuildProductNameLabel(item.ProductName), StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new SalesProductSummaryViewModel
                         {
                             ProductName = nameGroup.Key,
                             TotalM2 = Math.Round(nameGroup.Sum(CalculateItemM2Total), 2),
-                            TotalQuantity = nameGroup.Sum(item => item.Quantity)
+                            TotalQuantity = nameGroup.Sum(item => item.Quantity),
+                            TotalQuantityPerM2 = nameGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                            TotalQuantityPerUnit = nameGroup.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                         })
                         .ToList(),
                     TotalM2 = Math.Round(group.Sum(CalculateItemM2Total), 2),
-                    TotalQuantity = group.Sum(item => item.Quantity)
+                    TotalQuantity = group.Sum(item => item.Quantity),
+                    TotalQuantityPerM2 = group.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                    TotalQuantityPerUnit = group.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                 })
                 .ToList();
         }
@@ -329,30 +395,45 @@ namespace Inventar.Controllers
         private async Task<List<SalesPrimaryReportGroupViewModel>> BuildSizeReportGroupsAsync(
             IReadOnlyCollection<string>? selectedSizes = null,
             DateTime? startDate = null,
-            DateTime? endDate = null)
+            DateTime? endDate = null,
+            WarehouseReportFilter? warehouseFilter = null)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
             var selected = NormalizeSelection(selectedSizes);
+            var productNumberCountsByName = BuildProductNumberCountsByName(rows);
 
             return rows
-                .GroupBy(item => BuildSizeLabel(item.Width, item.Length), StringComparer.OrdinalIgnoreCase)
-                .Where(group => IsSelected(group.Key, selected))
-                .OrderBy(group => group.Key)
+                .GroupBy(item => new
+                {
+                    Label = BuildSizeLabel(item.Width, item.Length),
+                    SortWidth = item.Width ?? int.MaxValue,
+                    SortLength = item.Length ?? int.MaxValue
+                })
+                .Where(group => IsSelected(group.Key.Label, selected))
+                .OrderBy(group => group.Key.SortWidth)
+                .ThenBy(group => group.Key.SortLength)
+                .ThenBy(group => group.Key.Label, StringComparer.CurrentCultureIgnoreCase)
                 .Select(group => new SalesPrimaryReportGroupViewModel
                 {
-                    KeyLabel = group.Key,
+                    KeyLabel = group.Key.Label,
                     ProductRows = group
-                        .GroupBy(item => item.ProductName.Trim(), StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(nameGroup => nameGroup.Key)
+                        .GroupBy(
+                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new SalesProductSummaryViewModel
                         {
                             ProductName = nameGroup.Key,
                             TotalM2 = Math.Round(nameGroup.Sum(CalculateItemM2Total), 2),
-                            TotalQuantity = nameGroup.Sum(item => item.Quantity)
+                            TotalQuantity = nameGroup.Sum(item => item.Quantity),
+                            TotalQuantityPerM2 = nameGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                            TotalQuantityPerUnit = nameGroup.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                         })
                         .ToList(),
                     TotalM2 = Math.Round(group.Sum(CalculateItemM2Total), 2),
-                    TotalQuantity = group.Sum(item => item.Quantity)
+                    TotalQuantity = group.Sum(item => item.Quantity),
+                    TotalQuantityPerM2 = group.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                    TotalQuantityPerUnit = group.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                 })
                 .ToList();
         }
@@ -360,21 +441,25 @@ namespace Inventar.Controllers
         private async Task<List<SalesColorReportGroupViewModel>> BuildColorReportGroupsAsync(
             IReadOnlyCollection<string>? selectedColors = null,
             DateTime? startDate = null,
-            DateTime? endDate = null)
+            DateTime? endDate = null,
+            WarehouseReportFilter? warehouseFilter = null)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
             var selected = NormalizeSelection(selectedColors);
+            var productNumberCountsByName = BuildProductNumberCountsByName(rows);
 
             return rows
                 .GroupBy(item => BuildColorLabel(item.Color), StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected))
-                .OrderBy(group => group.Key)
+                .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
                 .Select(group => new SalesColorReportGroupViewModel
                 {
                     Color = group.Key,
                     ProductGroups = group
-                        .GroupBy(item => item.ProductName.Trim(), StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(nameGroup => nameGroup.Key)
+                        .GroupBy(
+                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new SalesColorReportProductGroupViewModel
                         {
                             ProductName = nameGroup.Key,
@@ -386,41 +471,80 @@ namespace Inventar.Controllers
                                 {
                                     SizeLabel = BuildSizeLabel(sizeGroup.Key.Width, sizeGroup.Key.Length),
                                     TotalM2 = Math.Round(sizeGroup.Sum(CalculateItemM2Total), 2),
-                                    TotalQuantity = sizeGroup.Sum(item => item.Quantity)
+                                    TotalQuantity = sizeGroup.Sum(item => item.Quantity),
+                                    TotalQuantityPerM2 = sizeGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                                    TotalQuantityPerUnit = sizeGroup.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                                 })
                                 .ToList(),
                             TotalM2 = Math.Round(nameGroup.Sum(CalculateItemM2Total), 2),
-                            TotalQuantity = nameGroup.Sum(item => item.Quantity)
+                            TotalQuantity = nameGroup.Sum(item => item.Quantity),
+                            TotalQuantityPerM2 = nameGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                            TotalQuantityPerUnit = nameGroup.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                         })
                         .ToList(),
                     TotalM2 = Math.Round(group.Sum(CalculateItemM2Total), 2),
-                    TotalQuantity = group.Sum(item => item.Quantity)
+                    TotalQuantity = group.Sum(item => item.Quantity),
+                    TotalQuantityPerM2 = group.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
+                    TotalQuantityPerUnit = group.Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity)
                 })
                 .ToList();
         }
 
-        private async Task<List<SaleReportRow>> GetActiveSaleRowsAsync(DateTime? startDate = null, DateTime? endDate = null)
+        private void SetWarehouseFilterViewData(WarehouseReportFilter warehouseFilter)
+        {
+            ViewData["WarehouseReportIncludeKasmir"] = warehouseFilter.IncludeKasmir;
+            ViewData["WarehouseReportIncludeNagrada"] = warehouseFilter.IncludeNagrada;
+        }
+
+        private static string BuildHeadingWithWarehouseFilter(string heading, WarehouseReportFilter warehouseFilter)
+        {
+            var warehouseLabel = @Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+            return ReportExportHeading.Combine(heading, warehouseFilter.ToDisplayLabel(warehouseLabel));
+        }
+
+        private async Task<List<SaleReportRow>> GetActiveSaleRowsAsync(
+            DateTime? startDate = null,
+            DateTime? endDate = null,
+            WarehouseReportFilter? warehouseFilter = null)
         {
             var normalizedStartDate = startDate?.Date;
             var normalizedEndDateExclusive = endDate?.Date.AddDays(1);
+            var filter = warehouseFilter ?? WarehouseReportFilter.All;
 
-            return await (from sale in _context.Prodaje.AsNoTracking()
-                          join product in _context.Tepisi.AsNoTracking() on sale.TepihId equals product.Id
-                          where !sale.Disabled
-                                && !product.Disabled
-                                && !string.IsNullOrWhiteSpace(product.Name)
-                                && (!normalizedStartDate.HasValue || sale.VrijemeProdaje >= normalizedStartDate.Value)
-                                && (!normalizedEndDateExclusive.HasValue || sale.VrijemeProdaje < normalizedEndDateExclusive.Value)
-                          select new SaleReportRow
-                          {
-                              ProductNumber = product.ProductNumber,
-                              ProductName = product.Name,
-                              Width = sale.CustomWidth ?? product.Width,
-                              Length = sale.CustomLength ?? product.Length,
-                              Color = product.Color,
-                              Quantity = sale.Quantity,
-                              PerM2 = product.PerM2
-                          })
+            var salesQuery = from sale in _context.Prodaje.AsNoTracking()
+                             join product in _context.Tepisi.AsNoTracking() on sale.TepihId equals product.Id
+                             where !sale.Disabled
+                                   && !product.Disabled
+                                   && !string.IsNullOrWhiteSpace(product.Name)
+                                   && (!normalizedStartDate.HasValue || sale.VrijemeProdaje >= normalizedStartDate.Value)
+                                   && (!normalizedEndDateExclusive.HasValue || sale.VrijemeProdaje < normalizedEndDateExclusive.Value)
+                             select new { Sale = sale, Product = product };
+
+            if (filter.IncludeKasmir && !filter.IncludeNagrada)
+            {
+                salesQuery = salesQuery.Where(item => item.Product.Warehouse == Tepih.KasmirWarehouseValue);
+            }
+            else if (!filter.IncludeKasmir && filter.IncludeNagrada)
+            {
+                salesQuery = salesQuery.Where(item => item.Product.Warehouse == Tepih.NagradaWarehouseValue);
+            }
+            else if (!filter.IncludeKasmir && !filter.IncludeNagrada)
+            {
+                salesQuery = salesQuery.Where(item => item.Product.Warehouse == null || item.Product.Warehouse == string.Empty);
+            }
+
+            return await salesQuery
+                .Select(item => new SaleReportRow
+                {
+                    ProductNumber = item.Product.ProductNumber,
+                    ProductName = item.Product.Name,
+                    Width = item.Sale.CustomWidth ?? item.Product.Width,
+                    Length = item.Sale.CustomLength ?? item.Product.Length,
+                    Color = item.Product.Color,
+                    Quantity = item.Sale.Quantity,
+                    PerM2 = item.Product.PerM2,
+                    PoMjeri = item.Product.PoMjeri
+                })
                 .ToListAsync();
         }
 
@@ -514,9 +638,10 @@ namespace Inventar.Controllers
         {
             using var workbook = new XLWorkbook();
             var worksheet = workbook.Worksheets.Add(sheetName);
+            const int perM2HelperColumn = 5;
+            const int perUnitHelperColumn = 6;
 
-            worksheet.Range("A1:D1").Merge().Value = heading;
-            StyleSheetHeading(worksheet.Range("A1:D1"));
+            SetReportWorksheetHeading(worksheet, 4, heading);
 
             var headerRow = 3;
             SetSheetHeaders(worksheet, headerRow, firstColumnHeader, @Inventar.Resources.Resource.Name, @Inventar.Resources.Resource.Quantity, @Inventar.Resources.Resource.M2Total);
@@ -524,6 +649,7 @@ namespace Inventar.Controllers
             worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
 
             var currentRow = headerRow + 1;
+            var groupTotalRows = new List<int>();
 
             foreach (var group in groups)
             {
@@ -534,7 +660,9 @@ namespace Inventar.Controllers
                         {
                             ProductName = "-",
                             TotalM2 = group.TotalM2,
-                            TotalQuantity = group.TotalQuantity
+                            TotalQuantity = group.TotalQuantity,
+                            TotalQuantityPerM2 = group.TotalQuantityPerM2,
+                            TotalQuantityPerUnit = group.TotalQuantityPerUnit
                         }
                     }
                     : group.ProductRows;
@@ -544,31 +672,63 @@ namespace Inventar.Controllers
                 foreach (var productRow in dataRows)
                 {
                     worksheet.Cell(currentRow, 2).Value = productRow.ProductName;
-                    worksheet.Cell(currentRow, 3).Value = productRow.TotalQuantity;
+                    SetExcelQuantityDisplay(
+                        worksheet.Cell(currentRow, 3),
+                        productRow.TotalQuantity,
+                        productRow.TotalQuantityPerM2,
+                        productRow.TotalQuantityPerUnit);
                     worksheet.Cell(currentRow, 4).Value = productRow.TotalM2;
+                    worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0.00";
+                    SetExcelQuantityHelperValues(
+                        worksheet,
+                        currentRow,
+                        perM2HelperColumn,
+                        perUnitHelperColumn,
+                        productRow.TotalQuantityPerM2,
+                        productRow.TotalQuantityPerUnit);
                     currentRow++;
                 }
 
                 worksheet.Cell(currentRow, 2).Value = @Inventar.Resources.Resource.Total;
-                worksheet.Cell(currentRow, 3).Value = group.TotalQuantity;
-                worksheet.Cell(currentRow, 4).Value = group.TotalM2;
+                SetExcelQuantityDisplay(
+                    worksheet.Cell(currentRow, 3),
+                    group.TotalQuantity,
+                    group.TotalQuantityPerM2,
+                    group.TotalQuantityPerUnit);
+                worksheet.Cell(currentRow, 4).FormulaA1 = BuildRangeSumFormula(4, groupStartRow, currentRow - 1);
+                worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0.00";
+                SetExcelQuantityHelperFormulas(
+                    worksheet,
+                    currentRow,
+                    perM2HelperColumn,
+                    perUnitHelperColumn,
+                    BuildRangeSumFormula(perM2HelperColumn, groupStartRow, currentRow - 1),
+                    BuildRangeSumFormula(perUnitHelperColumn, groupStartRow, currentRow - 1));
                 StyleTotalRow(worksheet.Range(currentRow, 2, currentRow, 4));
+                groupTotalRows.Add(currentRow);
 
                 worksheet.Range(groupStartRow, 1, currentRow, 1).Merge().Value = group.KeyLabel;
                 StyleMergedLabelCell(worksheet.Range(groupStartRow, 1, currentRow, 1));
                 currentRow++;
             }
 
-            worksheet.Range(currentRow, 1, currentRow, 2).Merge().Value = @Inventar.Resources.Resource.OverallTotal;
-            worksheet.Cell(currentRow, 3).Value = groups.Sum(group => group.TotalQuantity);
-            worksheet.Cell(currentRow, 4).Value = groups.Sum(group => group.TotalM2);
-            StyleGrandTotalRow(worksheet.Range(currentRow, 1, currentRow, 4));
+            currentRow = AppendExcelSplitOverallRows(
+                worksheet,
+                currentRow,
+                2,
+                3,
+                4,
+                perM2HelperColumn,
+                perUnitHelperColumn,
+                groupTotalRows);
 
             FinalizeSimpleWorksheet(worksheet, Math.Max(currentRow, headerRow), 4);
             worksheet.Column(1).Width = 20;
             worksheet.Column(2).Width = 28;
             worksheet.Column(3).Width = 15;
             worksheet.Column(4).Width = 14;
+            worksheet.Column(perM2HelperColumn).Hide();
+            worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
@@ -581,9 +741,10 @@ namespace Inventar.Controllers
         {
             using var workbook = new XLWorkbook();
             var worksheet = workbook.Worksheets.Add(@Inventar.Resources.Resource.ReportByColor);
+            const int perM2HelperColumn = 6;
+            const int perUnitHelperColumn = 7;
 
-            worksheet.Range("A1:E1").Merge().Value = heading;
-            StyleSheetHeading(worksheet.Range("A1:E1"));
+            SetReportWorksheetHeading(worksheet, 5, heading);
 
             var headerRow = 3;
             SetSheetHeaders(worksheet, headerRow, @Inventar.Resources.Resource.Color, @Inventar.Resources.Resource.Name, @Inventar.Resources.Resource.Size, @Inventar.Resources.Resource.Quantity, @Inventar.Resources.Resource.M2Total);
@@ -591,10 +752,12 @@ namespace Inventar.Controllers
             worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
 
             var currentRow = headerRow + 1;
+            var colorTotalRows = new List<int>();
 
             foreach (var colorGroup in groups)
             {
                 var colorStartRow = currentRow;
+                var productTotalRows = new List<int>();
 
                 foreach (var productGroup in colorGroup.ProductGroups)
                 {
@@ -605,7 +768,9 @@ namespace Inventar.Controllers
                             {
                                 SizeLabel = "-",
                                 TotalM2 = productGroup.TotalM2,
-                                TotalQuantity = productGroup.TotalQuantity
+                                TotalQuantity = productGroup.TotalQuantity,
+                                TotalQuantityPerM2 = productGroup.TotalQuantityPerM2,
+                                TotalQuantityPerUnit = productGroup.TotalQuantityPerUnit
                             }
                         }
                         : productGroup.SizeRows;
@@ -615,35 +780,78 @@ namespace Inventar.Controllers
                     foreach (var sizeRow in sizeRows)
                     {
                         worksheet.Cell(currentRow, 3).Value = sizeRow.SizeLabel;
-                        worksheet.Cell(currentRow, 4).Value = sizeRow.TotalQuantity;
+                        SetExcelQuantityDisplay(
+                            worksheet.Cell(currentRow, 4),
+                            sizeRow.TotalQuantity,
+                            sizeRow.TotalQuantityPerM2,
+                            sizeRow.TotalQuantityPerUnit);
                         worksheet.Cell(currentRow, 5).Value = sizeRow.TotalM2;
+                        worksheet.Cell(currentRow, 5).Style.NumberFormat.Format = "0.00";
+                        SetExcelQuantityHelperValues(
+                            worksheet,
+                            currentRow,
+                            perM2HelperColumn,
+                            perUnitHelperColumn,
+                            sizeRow.TotalQuantityPerM2,
+                            sizeRow.TotalQuantityPerUnit);
                         currentRow++;
                     }
 
                     worksheet.Cell(currentRow, 3).Value = @Inventar.Resources.Resource.Total;
-                    worksheet.Cell(currentRow, 4).Value = productGroup.TotalQuantity;
-                    worksheet.Cell(currentRow, 5).Value = productGroup.TotalM2;
+                    SetExcelQuantityDisplay(
+                        worksheet.Cell(currentRow, 4),
+                        productGroup.TotalQuantity,
+                        productGroup.TotalQuantityPerM2,
+                        productGroup.TotalQuantityPerUnit);
+                    worksheet.Cell(currentRow, 5).FormulaA1 = BuildRangeSumFormula(5, productStartRow, currentRow - 1);
+                    worksheet.Cell(currentRow, 5).Style.NumberFormat.Format = "0.00";
+                    SetExcelQuantityHelperFormulas(
+                        worksheet,
+                        currentRow,
+                        perM2HelperColumn,
+                        perUnitHelperColumn,
+                        BuildRangeSumFormula(perM2HelperColumn, productStartRow, currentRow - 1),
+                        BuildRangeSumFormula(perUnitHelperColumn, productStartRow, currentRow - 1));
                     StyleSubtotalRow(worksheet.Range(currentRow, 3, currentRow, 5));
+                    productTotalRows.Add(currentRow);
 
                     worksheet.Range(productStartRow, 2, currentRow, 2).Merge().Value = productGroup.ProductName;
                     StyleMergedLabelCell(worksheet.Range(productStartRow, 2, currentRow, 2));
                     currentRow++;
                 }
 
-                worksheet.Cell(currentRow, 2).Value = @Inventar.Resources.Resource.OverallTotal;
-                worksheet.Cell(currentRow, 4).Value = colorGroup.TotalQuantity;
-                worksheet.Cell(currentRow, 5).Value = colorGroup.TotalM2;
+                worksheet.Cell(currentRow, 2).Value = @Inventar.Resources.Resource.Total;
+                SetExcelQuantityDisplay(
+                    worksheet.Cell(currentRow, 4),
+                    colorGroup.TotalQuantity,
+                    colorGroup.TotalQuantityPerM2,
+                    colorGroup.TotalQuantityPerUnit);
+                worksheet.Cell(currentRow, 5).FormulaA1 = BuildRowsSumFormula(5, productTotalRows);
+                worksheet.Cell(currentRow, 5).Style.NumberFormat.Format = "0.00";
+                SetExcelQuantityHelperFormulas(
+                    worksheet,
+                    currentRow,
+                    perM2HelperColumn,
+                    perUnitHelperColumn,
+                    BuildRowsSumFormula(perM2HelperColumn, productTotalRows),
+                    BuildRowsSumFormula(perUnitHelperColumn, productTotalRows));
                 StyleTotalRow(worksheet.Range(currentRow, 2, currentRow, 5));
+                colorTotalRows.Add(currentRow);
 
                 worksheet.Range(colorStartRow, 1, currentRow, 1).Merge().Value = colorGroup.Color;
                 StyleMergedLabelCell(worksheet.Range(colorStartRow, 1, currentRow, 1));
                 currentRow++;
             }
 
-            worksheet.Range(currentRow, 1, currentRow, 3).Merge().Value = @Inventar.Resources.Resource.OverallTotal;
-            worksheet.Cell(currentRow, 4).Value = groups.Sum(group => group.TotalQuantity);
-            worksheet.Cell(currentRow, 5).Value = groups.Sum(group => group.TotalM2);
-            StyleGrandTotalRow(worksheet.Range(currentRow, 1, currentRow, 5));
+            currentRow = AppendExcelSplitOverallRows(
+                worksheet,
+                currentRow,
+                3,
+                4,
+                5,
+                perM2HelperColumn,
+                perUnitHelperColumn,
+                colorTotalRows);
 
             FinalizeSimpleWorksheet(worksheet, Math.Max(currentRow, headerRow), 5);
             worksheet.Column(1).Width = 18;
@@ -651,6 +859,8 @@ namespace Inventar.Controllers
             worksheet.Column(3).Width = 18;
             worksheet.Column(4).Width = 15;
             worksheet.Column(5).Width = 14;
+            worksheet.Column(perM2HelperColumn).Hide();
+            worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
@@ -666,7 +876,9 @@ namespace Inventar.Controllers
                     {
                         ProductName = "-",
                         TotalM2 = group.TotalM2,
-                        TotalQuantity = group.TotalQuantity
+                        TotalQuantity = group.TotalQuantity,
+                        TotalQuantityPerM2 = group.TotalQuantityPerM2,
+                        TotalQuantityPerUnit = group.TotalQuantityPerUnit
                     }
                 }
                 : group.ProductRows;
@@ -675,13 +887,13 @@ namespace Inventar.Controllers
             {
                 table.AddCell(CreatePdfBodyCell(group.KeyLabel));
                 table.AddCell(CreatePdfBodyCell(productRow.ProductName));
-                table.AddCell(CreatePdfBodyCell(productRow.TotalQuantity.ToString()));
+                table.AddCell(CreatePdfBodyCell(QuantitySplitHelper.FormatDisplayText(productRow.TotalQuantity, productRow.TotalQuantityPerM2, productRow.TotalQuantityPerUnit)));
                 table.AddCell(CreatePdfBodyCell(productRow.TotalM2.ToString("0.00")));
             }
 
             table.AddCell(CreatePdfTotalCell(group.KeyLabel));
             table.AddCell(CreatePdfTotalCell(@Inventar.Resources.Resource.Total));
-            table.AddCell(CreatePdfTotalCell(group.TotalQuantity.ToString()));
+            table.AddCell(CreatePdfTotalCell(QuantitySplitHelper.FormatDisplayText(group.TotalQuantity, group.TotalQuantityPerM2, group.TotalQuantityPerUnit)));
             table.AddCell(CreatePdfTotalCell(group.TotalM2.ToString("0.00")));
         }
 
@@ -696,20 +908,20 @@ namespace Inventar.Controllers
                     table.AddCell(CreatePdfBodyCell(group.Color));
                     table.AddCell(CreatePdfBodyCell(productGroup.ProductName));
                     table.AddCell(CreatePdfBodyCell(sizeRow.SizeLabel));
-                    table.AddCell(CreatePdfBodyCell(sizeRow.TotalQuantity.ToString()));
+                    table.AddCell(CreatePdfBodyCell(QuantitySplitHelper.FormatDisplayText(sizeRow.TotalQuantity, sizeRow.TotalQuantityPerM2, sizeRow.TotalQuantityPerUnit)));
                     table.AddCell(CreatePdfBodyCell(sizeRow.TotalM2.ToString("0.00")));
                 }
 
                 table.AddCell(CreatePdfSubtotalCell(group.Color));
                 table.AddCell(CreatePdfSubtotalCell(productGroup.ProductName));
                 table.AddCell(CreatePdfSubtotalCell(@Inventar.Resources.Resource.Total));
-                table.AddCell(CreatePdfSubtotalCell(productGroup.TotalQuantity.ToString()));
+                table.AddCell(CreatePdfSubtotalCell(QuantitySplitHelper.FormatDisplayText(productGroup.TotalQuantity, productGroup.TotalQuantityPerM2, productGroup.TotalQuantityPerUnit)));
                 table.AddCell(CreatePdfSubtotalCell(productGroup.TotalM2.ToString("0.00")));
             }
 
             table.AddCell(CreatePdfTotalCell(group.Color));
             table.AddCell(CreatePdfTotalCell(@Inventar.Resources.Resource.Total, 2));
-            table.AddCell(CreatePdfTotalCell(group.TotalQuantity.ToString()));
+            table.AddCell(CreatePdfTotalCell(QuantitySplitHelper.FormatDisplayText(group.TotalQuantity, group.TotalQuantityPerM2, group.TotalQuantityPerUnit)));
             table.AddCell(CreatePdfTotalCell(group.TotalM2.ToString("0.00")));
         }
 
@@ -735,8 +947,10 @@ namespace Inventar.Controllers
                 {
                     GroupLabel = group.KeyLabel,
                     SecondColumnText = productRow.ProductName,
-                    QuantityText = productRow.TotalQuantity.ToString(),
+                    QuantityText = QuantitySplitHelper.FormatDisplayText(productRow.TotalQuantity, productRow.TotalQuantityPerM2, productRow.TotalQuantityPerUnit),
                     M2Text = productRow.TotalM2.ToString("0.00"),
+                    QuantityPerM2 = productRow.TotalQuantityPerM2,
+                    QuantityPerUnit = productRow.TotalQuantityPerUnit,
                     Kind = FourColumnPdfRowKind.Data
                 }));
 
@@ -744,16 +958,34 @@ namespace Inventar.Controllers
                 {
                     GroupLabel = group.KeyLabel,
                     SecondColumnText = @Inventar.Resources.Resource.Total,
-                    QuantityText = group.TotalQuantity.ToString(),
+                    QuantityText = QuantitySplitHelper.FormatDisplayText(group.TotalQuantity, group.TotalQuantityPerM2, group.TotalQuantityPerUnit),
                     M2Text = group.TotalM2.ToString("0.00"),
+                    QuantityPerM2 = group.TotalQuantityPerM2,
+                    QuantityPerUnit = group.TotalQuantityPerUnit,
                     Kind = FourColumnPdfRowKind.Total
                 });
             }
 
             rows.Add(new FourColumnPdfRow
             {
-                GroupLabel = @Inventar.Resources.Resource.OverallTotal,
-                QuantityText = groups.Sum(group => group.TotalQuantity).ToString(),
+                GroupLabel = $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerM2})",
+                QuantityText = groups.Sum(group => group.TotalQuantityPerM2).ToString(),
+                QuantityPerM2 = groups.Sum(group => group.TotalQuantityPerM2),
+                Kind = FourColumnPdfRowKind.GrandTotalPerM2
+            });
+
+            rows.Add(new FourColumnPdfRow
+            {
+                GroupLabel = $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerUnit})",
+                QuantityText = groups.Sum(group => group.TotalQuantityPerUnit).ToString(),
+                QuantityPerUnit = groups.Sum(group => group.TotalQuantityPerUnit),
+                Kind = FourColumnPdfRowKind.GrandTotalPerUnit
+            });
+
+            rows.Add(new FourColumnPdfRow
+            {
+                GroupLabel = $"{@Inventar.Resources.Resource.Total}:",
+                QuantityText = (groups.Sum(group => group.TotalQuantityPerM2) + groups.Sum(group => group.TotalQuantityPerUnit)).ToString(),
                 M2Text = groups.Sum(group => group.TotalM2).ToString("0.00"),
                 Kind = FourColumnPdfRowKind.GrandTotal
             });
@@ -776,8 +1008,10 @@ namespace Inventar.Controllers
                         FirstColumnText = colorGroup.Color,
                         SecondColumnText = productGroup.ProductName,
                         ThirdColumnText = sizeRow.SizeLabel,
-                        QuantityText = sizeRow.TotalQuantity.ToString(),
+                        QuantityText = QuantitySplitHelper.FormatDisplayText(sizeRow.TotalQuantity, sizeRow.TotalQuantityPerM2, sizeRow.TotalQuantityPerUnit),
                         M2Text = sizeRow.TotalM2.ToString("0.00"),
+                        QuantityPerM2 = sizeRow.TotalQuantityPerM2,
+                        QuantityPerUnit = sizeRow.TotalQuantityPerUnit,
                         Kind = FiveColumnPdfRowKind.Data
                     }));
 
@@ -786,8 +1020,10 @@ namespace Inventar.Controllers
                         FirstColumnText = colorGroup.Color,
                         SecondColumnText = productGroup.ProductName,
                         ThirdColumnText = @Inventar.Resources.Resource.Total,
-                        QuantityText = productGroup.TotalQuantity.ToString(),
+                        QuantityText = QuantitySplitHelper.FormatDisplayText(productGroup.TotalQuantity, productGroup.TotalQuantityPerM2, productGroup.TotalQuantityPerUnit),
                         M2Text = productGroup.TotalM2.ToString("0.00"),
+                        QuantityPerM2 = productGroup.TotalQuantityPerM2,
+                        QuantityPerUnit = productGroup.TotalQuantityPerUnit,
                         Kind = FiveColumnPdfRowKind.ProductSubtotal
                     });
                 }
@@ -796,16 +1032,34 @@ namespace Inventar.Controllers
                 {
                     FirstColumnText = colorGroup.Color,
                     ThirdColumnText = @Inventar.Resources.Resource.Total,
-                    QuantityText = colorGroup.TotalQuantity.ToString(),
+                    QuantityText = QuantitySplitHelper.FormatDisplayText(colorGroup.TotalQuantity, colorGroup.TotalQuantityPerM2, colorGroup.TotalQuantityPerUnit),
                     M2Text = colorGroup.TotalM2.ToString("0.00"),
+                    QuantityPerM2 = colorGroup.TotalQuantityPerM2,
+                    QuantityPerUnit = colorGroup.TotalQuantityPerUnit,
                     Kind = FiveColumnPdfRowKind.GroupTotal
                 });
             }
 
             rows.Add(new FiveColumnPdfRow
             {
-                ThirdColumnText = @Inventar.Resources.Resource.OverallTotal,
-                QuantityText = groups.Sum(group => group.TotalQuantity).ToString(),
+                ThirdColumnText = $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerM2})",
+                QuantityText = groups.Sum(group => group.TotalQuantityPerM2).ToString(),
+                QuantityPerM2 = groups.Sum(group => group.TotalQuantityPerM2),
+                Kind = FiveColumnPdfRowKind.GrandTotalPerM2
+            });
+
+            rows.Add(new FiveColumnPdfRow
+            {
+                ThirdColumnText = $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerUnit})",
+                QuantityText = groups.Sum(group => group.TotalQuantityPerUnit).ToString(),
+                QuantityPerUnit = groups.Sum(group => group.TotalQuantityPerUnit),
+                Kind = FiveColumnPdfRowKind.GrandTotalPerUnit
+            });
+
+            rows.Add(new FiveColumnPdfRow
+            {
+                ThirdColumnText = $"{@Inventar.Resources.Resource.Total}:",
+                QuantityText = (groups.Sum(group => group.TotalQuantityPerM2) + groups.Sum(group => group.TotalQuantityPerUnit)).ToString(),
                 M2Text = groups.Sum(group => group.TotalM2).ToString("0.00"),
                 Kind = FiveColumnPdfRowKind.GrandTotal
             });
@@ -982,18 +1236,25 @@ namespace Inventar.Controllers
             while (index < endIndex)
             {
                 var row = rows[index];
-                if (row.Kind == FourColumnPdfRowKind.GrandTotal)
+                if (IsFourColumnGrandSummaryRow(row.Kind))
                 {
-                    table.AddCell(CreatePdfGrandTotalCell(row.GroupLabel, 2));
-                    table.AddCell(CreatePdfGrandTotalCell(row.QuantityText));
-                    table.AddCell(CreatePdfGrandTotalCell(row.M2Text));
+                    var isOverallRow = row.Kind == FourColumnPdfRowKind.GrandTotal;
+                    table.AddCell(isOverallRow
+                        ? CreatePdfGrandTotalCell(row.GroupLabel, 2)
+                        : CreatePdfSplitSummaryCell(row.GroupLabel, 2));
+                    table.AddCell(isOverallRow
+                        ? CreatePdfQuantityGrandTotalCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit)
+                        : CreatePdfQuantitySplitSummaryCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
+                    table.AddCell(isOverallRow
+                        ? CreatePdfGrandTotalCell(row.M2Text)
+                        : CreatePdfSplitSummaryCell(row.M2Text));
                     index++;
                     continue;
                 }
 
                 var rowspan = 1;
                 while (index + rowspan < endIndex
-                    && rows[index + rowspan].Kind != FourColumnPdfRowKind.GrandTotal
+                    && !IsFourColumnGrandSummaryRow(rows[index + rowspan].Kind)
                     && string.Equals(rows[index + rowspan].GroupLabel, row.GroupLabel, StringComparison.OrdinalIgnoreCase))
                 {
                     rowspan++;
@@ -1017,13 +1278,13 @@ namespace Inventar.Controllers
             if (row.Kind == FourColumnPdfRowKind.Total)
             {
                 table.AddCell(CreatePdfTotalCell(row.SecondColumnText));
-                table.AddCell(CreatePdfTotalCell(row.QuantityText));
+                table.AddCell(CreatePdfQuantityTotalCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
                 table.AddCell(CreatePdfTotalCell(row.M2Text));
                 return;
             }
 
             table.AddCell(CreatePdfBodyCell(row.SecondColumnText));
-            table.AddCell(CreatePdfBodyCell(row.QuantityText));
+            table.AddCell(CreatePdfQuantityBodyCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
             table.AddCell(CreatePdfBodyCell(row.M2Text));
         }
 
@@ -1044,18 +1305,25 @@ namespace Inventar.Controllers
             while (index < endIndex)
             {
                 var row = rows[index];
-                if (row.Kind == FiveColumnPdfRowKind.GrandTotal)
+                if (IsFiveColumnGrandSummaryRow(row.Kind))
                 {
-                    table.AddCell(CreatePdfGrandTotalCell(row.ThirdColumnText, 3));
-                    table.AddCell(CreatePdfGrandTotalCell(row.QuantityText));
-                    table.AddCell(CreatePdfGrandTotalCell(row.M2Text));
+                    var isOverallRow = row.Kind == FiveColumnPdfRowKind.GrandTotal;
+                    table.AddCell(isOverallRow
+                        ? CreatePdfGrandTotalCell(row.ThirdColumnText, 3)
+                        : CreatePdfSplitSummaryCell(row.ThirdColumnText, 3));
+                    table.AddCell(isOverallRow
+                        ? CreatePdfQuantityGrandTotalCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit)
+                        : CreatePdfQuantitySplitSummaryCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
+                    table.AddCell(isOverallRow
+                        ? CreatePdfGrandTotalCell(row.M2Text)
+                        : CreatePdfSplitSummaryCell(row.M2Text));
                     index++;
                     continue;
                 }
 
                 var colorRowspan = 1;
                 while (index + colorRowspan < endIndex
-                    && rows[index + colorRowspan].Kind != FiveColumnPdfRowKind.GrandTotal
+                    && !IsFiveColumnGrandSummaryRow(rows[index + colorRowspan].Kind)
                     && string.Equals(rows[index + colorRowspan].FirstColumnText, row.FirstColumnText, StringComparison.OrdinalIgnoreCase))
                 {
                     colorRowspan++;
@@ -1071,7 +1339,7 @@ namespace Inventar.Controllers
                     if (innerRow.Kind == FiveColumnPdfRowKind.GroupTotal)
                     {
                         table.AddCell(CreatePdfTotalCell(innerRow.ThirdColumnText, 2));
-                        table.AddCell(CreatePdfTotalCell(innerRow.QuantityText));
+                        table.AddCell(CreatePdfQuantityTotalCell(innerRow.QuantityText, innerRow.QuantityPerM2, innerRow.QuantityPerUnit));
                         table.AddCell(CreatePdfTotalCell(innerRow.M2Text));
                         innerIndex++;
                         continue;
@@ -1106,13 +1374,13 @@ namespace Inventar.Controllers
             if (row.Kind == FiveColumnPdfRowKind.ProductSubtotal)
             {
                 table.AddCell(CreatePdfSubtotalCell(row.ThirdColumnText));
-                table.AddCell(CreatePdfSubtotalCell(row.QuantityText));
+                table.AddCell(CreatePdfQuantitySubtotalCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
                 table.AddCell(CreatePdfSubtotalCell(row.M2Text));
                 return;
             }
 
             table.AddCell(CreatePdfBodyCell(row.ThirdColumnText));
-            table.AddCell(CreatePdfBodyCell(row.QuantityText));
+            table.AddCell(CreatePdfQuantityBodyCell(row.QuantityText, row.QuantityPerM2, row.QuantityPerUnit));
             table.AddCell(CreatePdfBodyCell(row.M2Text));
         }
 
@@ -1129,14 +1397,25 @@ namespace Inventar.Controllers
 
         private float MeasureHeadingHeight(Document document, PdfFont font, string heading, float usableWidth, float availableHeight)
         {
-            var paragraph = new Paragraph(heading)
-                .SetFont(font)
-                .SetTextAlignment(TextAlignment.CENTER)
-                .SimulateBold()
-                .SetFontSize(13)
-                .SetMarginBottom(12);
+            var exportHeading = ReportExportHeading.Parse(heading);
+            IRenderer renderer;
 
-            var renderer = paragraph.CreateRendererSubTree();
+            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            {
+                renderer = new Paragraph(exportHeading.Title)
+                    .SetFont(font)
+                    .SetTextAlignment(TextAlignment.CENTER)
+                    .SimulateBold()
+                    .SetFontSize(13)
+                    .SetMarginBottom(12)
+                    .CreateRendererSubTree();
+            }
+            else
+            {
+                renderer = CreatePdfHeadingTable(exportHeading, font)
+                    .SetMarginBottom(12)
+                    .CreateRendererSubTree();
+            }
             renderer.SetParent(new DocumentRenderer(document));
 
             var layoutResult = renderer.Layout(new LayoutContext(
@@ -1151,6 +1430,8 @@ namespace Inventar.Controllers
             public string SecondColumnText { get; set; } = string.Empty;
             public string QuantityText { get; set; } = string.Empty;
             public string M2Text { get; set; } = string.Empty;
+            public int QuantityPerM2 { get; set; }
+            public int QuantityPerUnit { get; set; }
             public FourColumnPdfRowKind Kind { get; set; }
         }
 
@@ -1158,6 +1439,8 @@ namespace Inventar.Controllers
         {
             Data,
             Total,
+            GrandTotalPerM2,
+            GrandTotalPerUnit,
             GrandTotal
         }
 
@@ -1168,6 +1451,8 @@ namespace Inventar.Controllers
             public string ThirdColumnText { get; set; } = string.Empty;
             public string QuantityText { get; set; } = string.Empty;
             public string M2Text { get; set; } = string.Empty;
+            public int QuantityPerM2 { get; set; }
+            public int QuantityPerUnit { get; set; }
             public FiveColumnPdfRowKind Kind { get; set; }
         }
 
@@ -1176,6 +1461,8 @@ namespace Inventar.Controllers
             Data,
             ProductSubtotal,
             GroupTotal,
+            GrandTotalPerM2,
+            GrandTotalPerUnit,
             GrandTotal
         }
 
@@ -1184,6 +1471,20 @@ namespace Inventar.Controllers
             table.AddCell(CreatePdfGrandTotalCell(label, labelColSpan));
             table.AddCell(CreatePdfGrandTotalCell(primaryValue));
             table.AddCell(CreatePdfGrandTotalCell(secondaryValue));
+        }
+
+        private static bool IsFourColumnGrandSummaryRow(FourColumnPdfRowKind kind)
+        {
+            return kind is FourColumnPdfRowKind.GrandTotalPerM2
+                or FourColumnPdfRowKind.GrandTotalPerUnit
+                or FourColumnPdfRowKind.GrandTotal;
+        }
+
+        private static bool IsFiveColumnGrandSummaryRow(FiveColumnPdfRowKind kind)
+        {
+            return kind is FiveColumnPdfRowKind.GrandTotalPerM2
+                or FiveColumnPdfRowKind.GrandTotalPerUnit
+                or FiveColumnPdfRowKind.GrandTotal;
         }
 
         private static List<SalesColorReportSizeSummaryViewModel> GetSafeColorSizeRows(SalesColorReportProductGroupViewModel productGroup)
@@ -1195,7 +1496,9 @@ namespace Inventar.Controllers
                     {
                         SizeLabel = "-",
                         TotalM2 = productGroup.TotalM2,
-                        TotalQuantity = productGroup.TotalQuantity
+                        TotalQuantity = productGroup.TotalQuantity,
+                        TotalQuantityPerM2 = productGroup.TotalQuantityPerM2,
+                        TotalQuantityPerUnit = productGroup.TotalQuantityPerUnit
                     }
                 }
                 : productGroup.SizeRows;
@@ -1203,12 +1506,74 @@ namespace Inventar.Controllers
 
         private void AddPdfHeading(Document document, string heading)
         {
-            document.Add(new Paragraph(heading)
-                .SetTextAlignment(TextAlignment.CENTER)
-                .SimulateBold()
-                .SetFontSize(13)
+            var exportHeading = ReportExportHeading.Parse(heading);
+            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            {
+                document.Add(new Paragraph(exportHeading.Title)
+                    .SetTextAlignment(TextAlignment.CENTER)
+                    .SimulateBold()
+                    .SetFontSize(13)
+                    .SetMarginBottom(12));
+                return;
+            }
+
+            document.Add(CreatePdfHeadingTable(exportHeading)
                 .SetMarginBottom(12));
         }
+
+        private static Table CreatePdfHeadingTable(ReportExportHeading heading, PdfFont? font = null)
+        {
+            var title = new Paragraph(heading.Title)
+                .SimulateBold()
+                .SetFontSize(13)
+                .SetTextAlignment(TextAlignment.CENTER);
+            var filter = new Paragraph(heading.FilterSummary)
+                .SetFontSize(9)
+                .SetTextAlignment(TextAlignment.RIGHT);
+
+            if (font != null)
+            {
+                title.SetFont(font);
+                filter.SetFont(font);
+            }
+
+            var table = new Table(UnitValue.CreatePercentArray(new[] { 0.25f, 0.5f, 0.25f }))
+                .UseAllAvailableWidth();
+            table.AddCell(new Cell()
+                .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
+                .SetPadding(0));
+            table.AddCell(new Cell()
+                .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
+                .SetPadding(0)
+                .Add(title));
+            table.AddCell(new Cell()
+                .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
+                .SetPadding(0)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .Add(filter));
+            return table;
+        }
+
+        private static void SetReportWorksheetHeading(IXLWorksheet worksheet, int lastColumn, string heading)
+        {
+            var exportHeading = ReportExportHeading.Parse(heading);
+            var titleRange = worksheet.Range(1, 1, 1, lastColumn).Merge();
+            titleRange.Value = exportHeading.Title;
+            StyleSheetHeading(titleRange);
+
+            if (!string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            {
+                var filterRange = worksheet.Range(2, 1, 2, lastColumn).Merge();
+                filterRange.Value = exportHeading.FilterSummary;
+                filterRange.Style.Font.Italic = true;
+                filterRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                filterRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            }
+        }
+
+        private static readonly DeviceRgb PerM2QuantityPdfColor = new(0, 128, 0);
+        private static readonly DeviceRgb PdfSplitSummaryRowColor = new(242, 242, 242);
+        private static readonly XLColor PerM2QuantityExcelColor = XLColor.FromHtml("#008000");
 
         private Table CreatePdfTable(float[] widths, params string[] headers)
         {
@@ -1235,19 +1600,40 @@ namespace Inventar.Controllers
                 .SetPadding(5);
         }
 
-        private Cell CreatePdfBodyCell(string text, int rowSpan = 1, int colSpan = 1)
+        private Cell CreatePdfBodyCell(string text, int rowSpan = 1, int colSpan = 1, Color? fontColor = null)
         {
+            var paragraph = new Paragraph(text);
+            if (fontColor != null)
+            {
+                paragraph.SetFontColor(fontColor);
+            }
+
             return new Cell(rowSpan, colSpan)
-                .Add(new Paragraph(text))
+                .Add(paragraph)
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
                 .SetPadding(5);
         }
 
-        private Cell CreatePdfTotalCell(string text, int colSpan = 1)
+        private Cell CreatePdfBodyCell(Paragraph paragraph, int rowSpan = 1, int colSpan = 1)
         {
+            return new Cell(rowSpan, colSpan)
+                .Add(paragraph)
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfTotalCell(string text, int colSpan = 1, Color? fontColor = null)
+        {
+            var paragraph = new Paragraph(text);
+            if (fontColor != null)
+            {
+                paragraph.SetFontColor(fontColor);
+            }
+
             return new Cell(1, colSpan)
-                .Add(new Paragraph(text))
+                .Add(paragraph)
                 .SetBackgroundColor(new DeviceRgb(255, 243, 176))
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
@@ -1255,10 +1641,27 @@ namespace Inventar.Controllers
                 .SetPadding(5);
         }
 
-        private Cell CreatePdfSubtotalCell(string text, int colSpan = 1)
+        private Cell CreatePdfTotalCell(Paragraph paragraph, int colSpan = 1)
         {
             return new Cell(1, colSpan)
-                .Add(new Paragraph(text))
+                .Add(paragraph)
+                .SetBackgroundColor(new DeviceRgb(255, 243, 176))
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SimulateBold()
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfSubtotalCell(string text, int colSpan = 1, Color? fontColor = null)
+        {
+            var paragraph = new Paragraph(text);
+            if (fontColor != null)
+            {
+                paragraph.SetFontColor(fontColor);
+            }
+
+            return new Cell(1, colSpan)
+                .Add(paragraph)
                 .SetBackgroundColor(new DeviceRgb(216, 236, 255))
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
@@ -1266,11 +1669,67 @@ namespace Inventar.Controllers
                 .SetPadding(5);
         }
 
-        private Cell CreatePdfGrandTotalCell(string text, int colSpan = 1)
+        private Cell CreatePdfSubtotalCell(Paragraph paragraph, int colSpan = 1)
         {
             return new Cell(1, colSpan)
-                .Add(new Paragraph(text))
+                .Add(paragraph)
+                .SetBackgroundColor(new DeviceRgb(216, 236, 255))
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SimulateBold()
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfGrandTotalCell(string text, int colSpan = 1, Color? fontColor = null)
+        {
+            var paragraph = new Paragraph(text);
+            if (fontColor != null)
+            {
+                paragraph.SetFontColor(fontColor);
+            }
+
+            return new Cell(1, colSpan)
+                .Add(paragraph)
                 .SetBackgroundColor(new DeviceRgb(215, 239, 198))
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SimulateBold()
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfGrandTotalCell(Paragraph paragraph, int colSpan = 1)
+        {
+            return new Cell(1, colSpan)
+                .Add(paragraph)
+                .SetBackgroundColor(new DeviceRgb(215, 239, 198))
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SimulateBold()
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfSplitSummaryCell(string text, int colSpan = 1, Color? fontColor = null)
+        {
+            var paragraph = new Paragraph(text);
+            if (fontColor != null)
+            {
+                paragraph.SetFontColor(fontColor);
+            }
+
+            return new Cell(1, colSpan)
+                .Add(paragraph)
+                .SetBackgroundColor(PdfSplitSummaryRowColor)
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SimulateBold()
+                .SetPadding(5);
+        }
+
+        private Cell CreatePdfSplitSummaryCell(Paragraph paragraph, int colSpan = 1)
+        {
+            return new Cell(1, colSpan)
+                .Add(paragraph)
+                .SetBackgroundColor(PdfSplitSummaryRowColor)
                 .SetTextAlignment(TextAlignment.CENTER)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
                 .SimulateBold()
@@ -1341,6 +1800,163 @@ namespace Inventar.Controllers
             range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         }
 
+        private static Color? GetPdfQuantityFontColor(int quantityPerM2)
+        {
+            return quantityPerM2 > 0 ? PerM2QuantityPdfColor : null;
+        }
+
+        private static Paragraph CreatePdfQuantityParagraph(string text, int quantityPerM2, int quantityPerUnit, bool bold = false)
+        {
+            var paragraph = new Paragraph();
+            if (bold)
+            {
+                paragraph.SimulateBold();
+            }
+
+            if (quantityPerM2 > 0 && quantityPerUnit > 0)
+            {
+                paragraph.Add(new Text($"{quantityPerM2 + quantityPerUnit} ("));
+                paragraph.Add(new Text(quantityPerM2.ToString()).SetFontColor(PerM2QuantityPdfColor));
+                paragraph.Add(new Text($"+{quantityPerUnit})"));
+                return paragraph;
+            }
+
+            if (quantityPerM2 > 0)
+            {
+                paragraph.Add(new Text(text).SetFontColor(PerM2QuantityPdfColor));
+                return paragraph;
+            }
+
+            paragraph.Add(new Text(text));
+            return paragraph;
+        }
+
+        private Cell CreatePdfQuantityBodyCell(string text, int quantityPerM2, int quantityPerUnit)
+        {
+            return CreatePdfBodyCell(CreatePdfQuantityParagraph(text, quantityPerM2, quantityPerUnit));
+        }
+
+        private Cell CreatePdfQuantityTotalCell(string text, int quantityPerM2, int quantityPerUnit)
+        {
+            return CreatePdfTotalCell(CreatePdfQuantityParagraph(text, quantityPerM2, quantityPerUnit, bold: true));
+        }
+
+        private Cell CreatePdfQuantitySubtotalCell(string text, int quantityPerM2, int quantityPerUnit)
+        {
+            return CreatePdfSubtotalCell(CreatePdfQuantityParagraph(text, quantityPerM2, quantityPerUnit, bold: true));
+        }
+
+        private Cell CreatePdfQuantityGrandTotalCell(string text, int quantityPerM2, int quantityPerUnit)
+        {
+            return CreatePdfGrandTotalCell(CreatePdfQuantityParagraph(text, quantityPerM2, quantityPerUnit, bold: true));
+        }
+
+        private Cell CreatePdfQuantitySplitSummaryCell(string text, int quantityPerM2, int quantityPerUnit)
+        {
+            return CreatePdfSplitSummaryCell(CreatePdfQuantityParagraph(text, quantityPerM2, quantityPerUnit, bold: true));
+        }
+
+        private static void ApplyExcelQuantityColor(IXLCell cell, int quantityPerM2)
+        {
+            if (quantityPerM2 > 0)
+            {
+                cell.Style.Font.FontColor = PerM2QuantityExcelColor;
+            }
+            else
+            {
+                cell.Style.Font.FontColor = XLColor.Black;
+            }
+        }
+
+        private static void SetExcelQuantityDisplay(IXLCell cell, int totalQuantity, int totalQuantityPerM2, int totalQuantityPerUnit)
+        {
+            cell.Style.Font.FontColor = XLColor.Black;
+
+            if (totalQuantityPerM2 > 0 && totalQuantityPerUnit > 0)
+            {
+                cell.Value = string.Empty;
+                cell.Style.NumberFormat.Format = "@";
+                var richText = cell.GetRichText();
+                richText.ClearText();
+                richText.AddText($"{totalQuantity} (");
+                richText.AddText(totalQuantityPerM2.ToString()).SetFontColor(PerM2QuantityExcelColor);
+                richText.AddText($"+{totalQuantityPerUnit})");
+                return;
+            }
+
+            cell.Value = totalQuantity;
+            cell.Style.NumberFormat.Format = "0";
+            ApplyExcelQuantityColor(cell, totalQuantityPerM2);
+        }
+
+        private static void SetExcelQuantityHelperValues(
+            IXLWorksheet worksheet,
+            int row,
+            int perM2HelperColumn,
+            int perUnitHelperColumn,
+            int totalQuantityPerM2,
+            int totalQuantityPerUnit)
+        {
+            worksheet.Cell(row, perM2HelperColumn).Value = totalQuantityPerM2;
+            worksheet.Cell(row, perM2HelperColumn).Style.NumberFormat.Format = "0";
+            worksheet.Cell(row, perUnitHelperColumn).Value = totalQuantityPerUnit;
+            worksheet.Cell(row, perUnitHelperColumn).Style.NumberFormat.Format = "0";
+        }
+
+        private static void SetExcelQuantityHelperFormulas(
+            IXLWorksheet worksheet,
+            int row,
+            int perM2HelperColumn,
+            int perUnitHelperColumn,
+            string perM2Formula,
+            string perUnitFormula)
+        {
+            worksheet.Cell(row, perM2HelperColumn).FormulaA1 = perM2Formula;
+            worksheet.Cell(row, perM2HelperColumn).Style.NumberFormat.Format = "0";
+            worksheet.Cell(row, perUnitHelperColumn).FormulaA1 = perUnitFormula;
+            worksheet.Cell(row, perUnitHelperColumn).Style.NumberFormat.Format = "0";
+        }
+
+        private static int AppendExcelSplitOverallRows(
+            IXLWorksheet worksheet,
+            int startRow,
+            int mergedLabelEndColumn,
+            int quantityColumn,
+            int m2Column,
+            int perM2HelperColumn,
+            int perUnitHelperColumn,
+            IEnumerable<int> sourceRows)
+        {
+            var normalizedRows = sourceRows
+                .Distinct()
+                .OrderBy(row => row)
+                .ToList();
+
+            worksheet.Range(startRow, 1, startRow, mergedLabelEndColumn).Merge().Value =
+                $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerM2})";
+            worksheet.Cell(startRow, quantityColumn).FormulaA1 = BuildRowsSumFormula(perM2HelperColumn, normalizedRows);
+            worksheet.Cell(startRow, quantityColumn).Style.NumberFormat.Format = "0";
+            StyleSubtotalRow(worksheet.Range(startRow, 1, startRow, m2Column));
+            worksheet.Cell(startRow, quantityColumn).Style.Font.FontColor = PerM2QuantityExcelColor;
+
+            var secondRow = startRow + 1;
+            worksheet.Range(secondRow, 1, secondRow, mergedLabelEndColumn).Merge().Value =
+                $"{@Inventar.Resources.Resource.TotalQuantity} ({@Inventar.Resources.Resource.PerUnit})";
+            worksheet.Cell(secondRow, quantityColumn).FormulaA1 = BuildRowsSumFormula(perUnitHelperColumn, normalizedRows);
+            worksheet.Cell(secondRow, quantityColumn).Style.NumberFormat.Format = "0";
+            StyleSubtotalRow(worksheet.Range(secondRow, 1, secondRow, m2Column));
+
+            var finalRow = secondRow + 1;
+            worksheet.Range(finalRow, 1, finalRow, mergedLabelEndColumn).Merge().Value = $"{@Inventar.Resources.Resource.Total}:";
+            worksheet.Cell(finalRow, quantityColumn).FormulaA1 = BuildRangeSumFormula(quantityColumn, startRow, secondRow);
+            worksheet.Cell(finalRow, quantityColumn).Style.NumberFormat.Format = "0";
+            worksheet.Cell(finalRow, m2Column).FormulaA1 = BuildRowsSumFormula(m2Column, normalizedRows);
+            worksheet.Cell(finalRow, m2Column).Style.NumberFormat.Format = "0.00";
+            StyleGrandTotalRow(worksheet.Range(finalRow, 1, finalRow, m2Column));
+
+            return finalRow;
+        }
+
         private static void FinalizeSimpleWorksheet(IXLWorksheet worksheet, int lastRow, int columnCount)
         {
             var usedRange = worksheet.Range(1, 1, lastRow, columnCount);
@@ -1348,6 +1964,52 @@ namespace Inventar.Controllers
             usedRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
             usedRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             usedRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        }
+
+        private static string GetExcelColumnLetter(int columnNumber)
+        {
+            var dividend = columnNumber;
+            var columnName = string.Empty;
+
+            while (dividend > 0)
+            {
+                var modulo = (dividend - 1) % 26;
+                columnName = Convert.ToChar('A' + modulo) + columnName;
+                dividend = (dividend - modulo) / 26;
+            }
+
+            return columnName;
+        }
+
+        private static string BuildRangeSumFormula(int columnNumber, int startRow, int endRow)
+        {
+            if (endRow < startRow)
+            {
+                return "0";
+            }
+
+            var columnLetter = GetExcelColumnLetter(columnNumber);
+            return startRow == endRow
+                ? $"{columnLetter}{startRow}"
+                : $"SUM({columnLetter}{startRow}:{columnLetter}{endRow})";
+        }
+
+        private static string BuildRowsSumFormula(int columnNumber, IEnumerable<int> rows)
+        {
+            var normalizedRows = rows
+                .Distinct()
+                .OrderBy(row => row)
+                .ToList();
+
+            if (normalizedRows.Count == 0)
+            {
+                return "0";
+            }
+
+            var columnLetter = GetExcelColumnLetter(columnNumber);
+            return normalizedRows.Count == 1
+                ? $"{columnLetter}{normalizedRows[0]}"
+                : $"SUM({string.Join(",", normalizedRows.Select(row => $"{columnLetter}{row}"))})";
         }
 
         private static HashSet<string>? NormalizeSelection(IEnumerable<string>? selectedValues)
@@ -1388,9 +2050,39 @@ namespace Inventar.Controllers
             return string.IsNullOrWhiteSpace(color) ? "-" : color.Trim();
         }
 
+        private static string BuildProductNameLabel(string? productName)
+        {
+            return string.IsNullOrWhiteSpace(productName) ? "-" : productName.Trim();
+        }
+
         private static string BuildProductNumberLabel(string? productNumber)
         {
             return string.IsNullOrWhiteSpace(productNumber) ? "-" : productNumber.Trim();
+        }
+
+        private static IReadOnlyDictionary<string, int> BuildProductNumberCountsByName(
+            IEnumerable<SaleReportRow> rows)
+        {
+            return rows
+                .GroupBy(item => BuildProductNameLabel(item.ProductName), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .Select(item => BuildProductNumberLabel(item.ProductNumber))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Count(),
+                    StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static string BuildReportProductNameLabel(
+            SaleReportRow row,
+            IReadOnlyDictionary<string, int> productNumberCountsByName)
+        {
+            var productName = BuildProductNameLabel(row.ProductName);
+
+            return productNumberCountsByName.TryGetValue(productName, out var productNumberCount) && productNumberCount > 1
+                ? $"{productName} ({BuildProductNumberLabel(row.ProductNumber)})"
+                : productName;
         }
 
         private static string BuildHeadingWithPeriod(string heading, DateTime? startDate, DateTime? endDate)
@@ -1430,6 +2122,7 @@ namespace Inventar.Controllers
             public string? Color { get; set; }
             public int Quantity { get; set; }
             public bool PerM2 { get; set; }
+            public bool PoMjeri { get; set; }
         }
     }
 }

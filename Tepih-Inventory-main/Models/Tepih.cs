@@ -4,6 +4,10 @@ namespace Inventar.Models
 {
     public class Tepih
     {
+        public const string DefaultShapeValue = "Pravougaoni";
+        public const string KasmirWarehouseValue = "Kašmir";
+        public const string NagradaWarehouseValue = "Nagrada";
+
         public int Id { get; set; }
         [StringLength(50)]
         public string Name { get; set; }
@@ -19,6 +23,10 @@ namespace Inventar.Models
         [StringLength(100)]
         [Display(Name = "Narrower Category")]
         public string NarrowerCategory { get; set; } = string.Empty;
+        [StringLength(100)]
+        public string? Shape { get; set; } = DefaultShapeValue;
+        [StringLength(20)]
+        public string? Warehouse { get; set; }
         [DisplayFormat(DataFormatString = "{0:dd-MM-yyyy HH:mm:ss}", ApplyFormatInEditMode = true)]
         public string? DateTime { get; set; }
         [Range(0, int.MaxValue)]
@@ -64,7 +72,32 @@ namespace Inventar.Models
         public byte[]? RowVersion { get; set; }
         public virtual ICollection<Prodaja> Prodaje { get; set; }
         public virtual ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
+        public virtual ICollection<Dzak> Dzaks { get; set; } = new List<Dzak>();
         public virtual ICollection<WebOrderItem> WebOrderItems { get; set; } = new List<WebOrderItem>();
         public virtual ICollection<InventoryReservation> InventoryReservations { get; set; } = new List<InventoryReservation>();
+
+        public static bool TryNormalizeWarehouse(string? warehouse, out string? normalizedWarehouse)
+        {
+            normalizedWarehouse = null;
+            if (string.IsNullOrWhiteSpace(warehouse))
+            {
+                return true;
+            }
+
+            var normalizedValue = warehouse.Trim();
+            if (string.Equals(normalizedValue, KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase))
+            {
+                normalizedWarehouse = KasmirWarehouseValue;
+                return true;
+            }
+
+            if (string.Equals(normalizedValue, NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase))
+            {
+                normalizedWarehouse = NagradaWarehouseValue;
+                return true;
+            }
+
+            return false;
+        }
     }
 }

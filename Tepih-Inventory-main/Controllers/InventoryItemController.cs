@@ -46,6 +46,7 @@ namespace Inventar.Controllers
         private const string LastScanTimeSessionKey = "lastScanTime";
         private const string CreateFormStateTempDataKey = "CreateFormState";
         private const int DuplicateFastScanWindowMs = 800;
+        private const string DzakRowHighlightHex = "#ecd7b3";
 
         private readonly ITepihRepository _tepihRepository;
         private readonly ApplicationDbContext _context;
@@ -66,15 +67,470 @@ namespace Inventar.Controllers
             this._env = env;
         }
 
-        public async Task<IActionResult> Index()
+        private static List<DzakFormRowViewModel> NormalizeDzakRows(IEnumerable<DzakFormRowViewModel>? dzakRows)
+        {
+            return dzakRows?
+                .Where(row => row != null && (row.Sacks.HasValue || row.Quantity.HasValue))
+                .Select(row => new DzakFormRowViewModel
+                {
+                    Sacks = row.Sacks,
+                    Quantity = row.Quantity,
+                    Warehouse = NormalizeDzakWarehouse(row.Warehouse)
+                })
+                .ToList() ?? new List<DzakFormRowViewModel>();
+        }
+
+        private static string? NormalizeDzakWarehouse(string? warehouse)
+        {
+            return Tepih.TryNormalizeWarehouse(warehouse, out var normalizedWarehouse)
+                ? normalizedWarehouse
+                : warehouse?.Trim();
+        }
+
+        private static bool TryNormalizeDzakWarehouse(string? warehouse, out string? normalizedWarehouse)
+        {
+            return Tepih.TryNormalizeWarehouse(warehouse, out normalizedWarehouse);
+        }
+
+        private bool TryValidateDzakRows(
+            IEnumerable<DzakFormRowViewModel>? dzakRows,
+            out List<DzakFormRowViewModel> normalizedRows,
+            out string? errorMessage)
+        {
+            normalizedRows = NormalizeDzakRows(dzakRows);
+            errorMessage = null;
+
+            foreach (var row in normalizedRows)
+            {
+                if (!row.Sacks.HasValue || !row.Quantity.HasValue)
+                {
+                    errorMessage = GetLocalizedText("SackRowRequiresValues", "Each sack row must include both sacks and quantity.");
+                    return false;
+                }
+
+                if (row.Sacks.Value <= 0 || row.Quantity.Value <= 0)
+                {
+                    errorMessage = GetLocalizedText("SackRowPositiveValues", "Sack values must be greater than zero.");
+                    return false;
+                }
+
+                if (!TryNormalizeDzakWarehouse(row.Warehouse, out var normalizedWarehouse))
+                {
+                    errorMessage = GetLocalizedText("InvalidWarehouse", "Warehouse must be Kašmir or Nagrada.");
+                    return false;
+                }
+
+                row.Warehouse = normalizedWarehouse;
+            }
+
+            return true;
+        }
+
+        private static void SetCreateDzakRowsViewData(Controller controller, IEnumerable<DzakFormRowViewModel>? dzakRows)
+        {
+            controller.ViewBag.DzakRows = NormalizeDzakRows(dzakRows);
+        }
+
+        private static List<DzakFormRowViewModel> AggregateDzakRowsByQuantityAndWarehouse(IEnumerable<DzakFormRowViewModel> dzakRows)
+        {
+            return NormalizeDzakRows(dzakRows)
+                .Where(row => row.Sacks.HasValue && row.Quantity.HasValue)
+                .GroupBy(row => new { Quantity = row.Quantity!.Value, row.Warehouse })
+                .Select(group => new DzakFormRowViewModel
+                {
+                    Quantity = group.Key.Quantity,
+                    Sacks = group.Sum(row => row.Sacks!.Value),
+                    Warehouse = group.Key.Warehouse
+                })
+                .OrderByDescending(row => row.Quantity)
+                .ToList();
+        }
+
+        private void NormalizeTrackedDzaksForProduct(Tepih product)
+        {
+            var existingDzaks = product.Dzaks.ToList();
+
+            foreach (var invalidDzak in existingDzaks.Where(dzak => dzak.Sacks <= 0 || dzak.Quantity <= 0).ToList())
+            {
+                product.Dzaks.Remove(invalidDzak);
+                _context.Dzaks.Remove(invalidDzak);
+            }
+
+            var validDzaks = product.Dzaks
+                .Where(dzak => dzak.Sacks > 0 && dzak.Quantity > 0)
+                .ToList();
+
+            foreach (var dzak in validDzaks)
+            {
+                dzak.Warehouse = NormalizeDzakWarehouse(dzak.Warehouse);
+                dzak.SackCapacity = dzak.SackCapacity > 0
+                    ? dzak.SackCapacity
+                    : dzak.Quantity;
+            }
+
+            foreach (var quantityGroup in validDzaks.GroupBy(dzak => new { dzak.Quantity, dzak.SackCapacity, dzak.Warehouse }))
+            {
+                var primaryDzak = quantityGroup
+                    .OrderBy(dzak => dzak.Id)
+                    .First();
+
+                primaryDzak.Sacks = quantityGroup.Sum(dzak => dzak.Sacks);
+
+                foreach (var duplicateDzak in quantityGroup.Skip(1).ToList())
+                {
+                    product.Dzaks.Remove(duplicateDzak);
+                    _context.Dzaks.Remove(duplicateDzak);
+                }
+            }
+        }
+
+        private async Task AddDzaksAsync(int productId, IEnumerable<DzakFormRowViewModel> dzakRows)
+        {
+            var rows = AggregateDzakRowsByQuantityAndWarehouse(dzakRows);
+            if (rows.Count == 0)
+            {
+                return;
+            }
+
+            var product = await _context.Tepisi
+                .Include(item => item.Dzaks)
+                .FirstOrDefaultAsync(item => item.Id == productId && !item.Disabled);
+
+            if (product == null)
+            {
+                throw new InvalidOperationException($"Product {productId} was not found while adding sacks.");
+            }
+
+            foreach (var row in rows)
+            {
+                var existingDzak = product.Dzaks.FirstOrDefault(item =>
+                    item.Quantity == row.Quantity &&
+                    item.SackCapacity == row.Quantity &&
+                    item.Sacks > 0 &&
+                    item.Quantity > 0 &&
+                    string.Equals(item.Warehouse, row.Warehouse, StringComparison.Ordinal));
+
+                if (existingDzak != null)
+                {
+                    existingDzak.Sacks += row.Sacks!.Value;
+                    continue;
+                }
+
+                product.Dzaks.Add(new Dzak
+                {
+                    TepihId = productId,
+                    Sacks = row.Sacks!.Value,
+                    Quantity = row.Quantity!.Value,
+                    SackCapacity = row.Quantity.Value,
+                    Warehouse = row.Warehouse
+                });
+            }
+
+            NormalizeTrackedDzaksForProduct(product);
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task<Dictionary<int, List<Dzak>>> LoadDzaksByProductIdAsync(IEnumerable<int> productIds)
+        {
+            var ids = productIds.Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return new Dictionary<int, List<Dzak>>();
+            }
+
+            return await _context.Dzaks
+                .AsNoTracking()
+                .Where(dzak => ids.Contains(dzak.TepihId))
+                .GroupBy(dzak => dzak.TepihId)
+                .ToDictionaryAsync(group => group.Key, group => group.OrderByDescending(item => item.Quantity).ThenByDescending(item => item.Sacks).ToList());
+        }
+
+        private async Task<List<Dzak>> LoadProductDzaksAsync(int productId)
+        {
+            return await _context.Dzaks
+                .AsNoTracking()
+                .Where(dzak => dzak.TepihId == productId)
+                .OrderByDescending(dzak => dzak.Quantity)
+                .ThenByDescending(dzak => dzak.Sacks)
+                .ToListAsync();
+        }
+
+        private static List<DzakAllocationItemViewModel> NormalizeDzakAllocationSelections(IEnumerable<DzakAllocationItemViewModel>? items)
+        {
+            return items?
+                .Where(item => item != null && item.SelectedAmount > 0)
+                .GroupBy(item => item.DzakId)
+                .Select(group =>
+                {
+                    var firstItem = group.First();
+                    return new DzakAllocationItemViewModel
+                    {
+                        DzakId = group.Key,
+                        Sacks = firstItem.Sacks,
+                        Quantity = firstItem.Quantity,
+                        SackCapacity = firstItem.SackCapacity,
+                        Warehouse = firstItem.Warehouse,
+                        SelectedAmount = group.Sum(item => item.SelectedAmount)
+                    };
+                })
+                .ToList() ?? new List<DzakAllocationItemViewModel>();
+        }
+
+        private static int CalculateTotalSelectedDzakAmount(IEnumerable<DzakAllocationItemViewModel>? items)
+        {
+            return items?.Sum(item => Math.Max(item.SelectedAmount, 0)) ?? 0;
+        }
+
+        private static ScannedProductViewModel? FindDzakSaleLine(IEnumerable<ScannedProductViewModel> scannedProducts, int productId, string? preferredLineId = null)
+        {
+            if (!string.IsNullOrWhiteSpace(preferredLineId))
+            {
+                var preferredLine = scannedProducts.FirstOrDefault(product =>
+                    product.Id == productId &&
+                    product.IsDzakSale &&
+                    string.Equals(product.LineId, preferredLineId, StringComparison.OrdinalIgnoreCase));
+
+                if (preferredLine != null)
+                {
+                    return preferredLine;
+                }
+            }
+
+            return scannedProducts.FirstOrDefault(product => product.Id == productId && product.IsDzakSale);
+        }
+
+        private static ScannedProductViewModel? FindRegularScannedProductLine(IEnumerable<ScannedProductViewModel> scannedProducts, int productId, string? preferredLineId = null)
+        {
+            if (!string.IsNullOrWhiteSpace(preferredLineId))
+            {
+                var preferredLine = scannedProducts.FirstOrDefault(product =>
+                    product.Id == productId &&
+                    !product.ExistingSaleId.HasValue &&
+                    !product.IsDzakSale &&
+                    !product.PoMjeri &&
+                    string.Equals(product.LineId, preferredLineId, StringComparison.OrdinalIgnoreCase));
+
+                if (preferredLine != null)
+                {
+                    return preferredLine;
+                }
+            }
+
+            return scannedProducts.FirstOrDefault(product =>
+                product.Id == productId &&
+                !product.ExistingSaleId.HasValue &&
+                !product.IsDzakSale &&
+                !product.PoMjeri);
+        }
+
+        private ScannedProductViewModel BuildDzakSaleScannedProduct(
+            Tepih product,
+            IEnumerable<DzakAllocationItemViewModel> allocations,
+            string? existingLineId = null)
+        {
+            var normalizedAllocations = NormalizeDzakAllocationSelections(allocations);
+            var scannedProduct = BuildRegularScannedProduct(product);
+            scannedProduct.LineId = existingLineId ?? scannedProduct.LineId;
+            scannedProduct.IsDzakSale = true;
+            scannedProduct.HasDzakInventory = true;
+            scannedProduct.DzakAllocations = normalizedAllocations;
+            scannedProduct.Quantity = CalculateTotalSelectedDzakAmount(normalizedAllocations);
+            RecalculateScannedProductTotals(scannedProduct);
+            return scannedProduct;
+        }
+
+        private void ApplyDzakDepletion(Tepih product, IReadOnlyDictionary<int, int> selectedAmountsByDzakId)
+        {
+            foreach (var selectedAmountEntry in selectedAmountsByDzakId)
+            {
+                var dzak = product.Dzaks.First(item => item.Id == selectedAmountEntry.Key);
+                var sackCapacity = dzak.SackCapacity > 0
+                    ? dzak.SackCapacity
+                    : dzak.Quantity;
+                var remainingUnits = DzakHelper.CalculateUnits(dzak) - selectedAmountEntry.Value;
+
+                product.Dzaks.Remove(dzak);
+                _context.Dzaks.Remove(dzak);
+
+                foreach (var remainingPart in DzakHelper.BuildRemainingParts(sackCapacity, remainingUnits))
+                {
+                    product.Dzaks.Add(new Dzak
+                    {
+                        TepihId = product.Id,
+                        Sacks = remainingPart.Sacks,
+                        Quantity = remainingPart.Quantity,
+                        SackCapacity = sackCapacity,
+                        Warehouse = dzak.Warehouse
+                    });
+                }
+            }
+
+            NormalizeTrackedDzaksForProduct(product);
+        }
+
+        private static int CalculateAvailableQuantity(Tepih tepih, IEnumerable<Dzak>? dzaks)
+        {
+            return Math.Max(DzakHelper.CalculateEffectiveQuantity(tepih.Quantity, dzaks) - tepih.ReservedQuantity, 0);
+        }
+
+        private static string FormatInventorySize(Tepih product)
+        {
+            return product.Width.HasValue && product.Length.HasValue
+                ? $"{product.Width}X{product.Length}"
+                : string.Empty;
+        }
+
+        private static bool MatchesInventoryFilter(string? value, string? filter)
+        {
+            if (string.IsNullOrWhiteSpace(filter))
+            {
+                return true;
+            }
+
+            return !string.IsNullOrWhiteSpace(value) &&
+                   string.Equals(value.Trim(), filter.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        private static string NormalizeFilterOptionKey(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? string.Empty
+                : value.Trim().ToUpperInvariant();
+        }
+
+        private static List<InventoryFilterOptionRowViewModel> BuildInventoryFilterOptionRows(IEnumerable<Tepih> products)
+        {
+            return products
+                .Select(product => new InventoryFilterOptionRowViewModel
+                {
+                    Name = TextEncodingHelper.Decode(product.Name)?.Trim() ?? string.Empty,
+                    Model = TextEncodingHelper.Decode(product.Model)?.Trim() ?? string.Empty,
+                    Color = TextEncodingHelper.Decode(product.Color)?.Trim() ?? string.Empty,
+                    Size = FormatInventorySize(product).Trim()
+                })
+                .Where(row =>
+                    !string.IsNullOrWhiteSpace(row.Name) ||
+                    !string.IsNullOrWhiteSpace(row.Model) ||
+                    !string.IsNullOrWhiteSpace(row.Color) ||
+                    !string.IsNullOrWhiteSpace(row.Size))
+                .GroupBy(row => new
+                {
+                    Name = NormalizeFilterOptionKey(row.Name),
+                    Model = NormalizeFilterOptionKey(row.Model),
+                    Color = NormalizeFilterOptionKey(row.Color),
+                    Size = NormalizeFilterOptionKey(row.Size)
+                })
+                .Select(group => group.First())
+                .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Model, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Color, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Size, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+
+        private void SetUserInventoryOptionsViewData(IEnumerable<Tepih> products)
+        {
+            var optionRows = BuildInventoryFilterOptionRows(products);
+            ViewBag.UserInventoryOptionRows = optionRows;
+
+            ViewBag.UserInventoryNameOptions = optionRows
+                .Select(row => row.Name)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+                .Cast<string>()
+                .ToList();
+
+            ViewBag.UserInventoryModelOptions = optionRows
+                .Select(row => row.Model)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+                .Cast<string>()
+                .ToList();
+
+            ViewBag.UserInventoryColorOptions = optionRows
+                .Select(row => row.Color)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+                .Cast<string>()
+                .ToList();
+
+            ViewBag.UserInventorySizeOptions = optionRows
+                .Select(row => row.Size)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+                .Cast<string>()
+                .ToList();
+        }
+
+        private static void MoveScannedProductToFront(List<ScannedProductViewModel> scannedProducts, ScannedProductViewModel line)
+        {
+            line.ActivityOrder = NextScannedProductActivityOrder();
+            if (scannedProducts.Remove(line))
+            {
+                scannedProducts.Insert(0, line);
+            }
+        }
+
+        private static void InsertScannedProductAtFront(List<ScannedProductViewModel> scannedProducts, ScannedProductViewModel line)
+        {
+            line.ActivityOrder = NextScannedProductActivityOrder();
+            scannedProducts.Insert(0, line);
+        }
+
+        public async Task<IActionResult> Index(string? name, string? model, string? color, string? size, bool submitted = false)
         {
             try
             {
+                var isUser = User.IsInRole("user");
+                var trimmedName = name?.Trim() ?? string.Empty;
+                var trimmedModel = model?.Trim() ?? string.Empty;
+                var trimmedColor = color?.Trim() ?? string.Empty;
+                var trimmedSize = size?.Trim() ?? string.Empty;
+                var hasUserFilter = !string.IsNullOrWhiteSpace(trimmedName) ||
+                                    !string.IsNullOrWhiteSpace(trimmedModel) ||
+                                    !string.IsNullOrWhiteSpace(trimmedColor) ||
+                                    !string.IsNullOrWhiteSpace(trimmedSize);
+
+                ViewBag.UserInventoryName = trimmedName;
+                ViewBag.UserInventoryModel = trimmedModel;
+                ViewBag.UserInventoryColor = trimmedColor;
+                ViewBag.UserInventorySize = trimmedSize;
+                ViewBag.UserInventoryFilterSubmitted = submitted;
+                ViewBag.ShowUserInventoryTable = !isUser || (submitted && hasUserFilter);
+
                 var tepisi = (await _tepihRepository.GetAllUndisabledAsync())?.ToList() ?? new List<Tepih>();
                 TextEncodingHelper.DecodeProductsForDisplay(tepisi);
+                SetUserInventoryOptionsViewData(tepisi);
+
+                if (isUser && submitted && !hasUserFilter)
+                {
+                    ViewBag.UserInventoryValidationMessage = Inventar.Resources.Resource.AtLeastOneParam;
+                    return View(Enumerable.Empty<Tepih>());
+                }
+
+                if (isUser && !submitted)
+                {
+                    return View(Enumerable.Empty<Tepih>());
+                }
+
+                if (isUser)
+                {
+                    tepisi = tepisi
+                        .Where(product =>
+                            MatchesInventoryFilter(product.Name, trimmedName) &&
+                            MatchesInventoryFilter(product.Model, trimmedModel) &&
+                            MatchesInventoryFilter(product.Color, trimmedColor) &&
+                            MatchesInventoryFilter(FormatInventorySize(product), trimmedSize))
+                        .ToList();
+                }
 
                 ViewBag.RemainingLengths = await LoadRemainingPoMjeriLengthsAsync(
                     tepisi.Where(product => product.PoMjeri).Select(product => product.Id));
+                ViewBag.DzaksByProductId = await LoadDzaksByProductIdAsync(tepisi.Select(product => product.Id));
 
                 return View(tepisi);
             }
@@ -85,14 +541,30 @@ namespace Inventar.Controllers
             }
         }
 
-        public async Task<IActionResult> QRCodesGrouped()
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> QRCodesGrouped(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             try
             {
-                var tepisi = await _context.Tepisi
+                var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+                var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+                SetGroupedInventoryFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+
+                var productsQuery = _context.Tepisi
+                    .Include(product => product.Dzaks)
                     .AsNoTracking()
-                    .Where(product => !product.Disabled && !product.CreatedForDirectSale)
-                    .ToListAsync();
+                    .Where(product => !product.Disabled && !product.CreatedForDirectSale);
+                productsQuery = warehouseFilter.ApplyToProducts(productsQuery);
+                productsQuery = ApplyInventoryTypeFilter(productsQuery, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+
+                var tepisi = await productsQuery.ToListAsync();
+
+                var remainingLengths = await LoadRemainingPoMjeriLengthsAsync(
+                    tepisi.Where(product => product.PoMjeri).Select(product => product.Id));
 
                 var groupedRows = tepisi
                     .GroupBy(product => new
@@ -112,7 +584,18 @@ namespace Inventar.Controllers
                         Name = TextEncodingHelper.Decode(group.Key.Name) ?? string.Empty,
                         Model = TextEncodingHelper.Decode(group.Key.Model) ?? string.Empty,
                         Color = TextEncodingHelper.Decode(group.Key.Color) ?? string.Empty,
-                        TotalQuantity = group.Sum(item => item.Quantity),
+                        TotalQuantity = group.Sum(item => DzakHelper.CalculateEffectiveQuantity(item.Quantity, item.Dzaks)),
+                        TotalQuantityPerM2 = group
+                            .Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri))
+                            .Sum(item => DzakHelper.CalculateEffectiveQuantity(item.Quantity, item.Dzaks)),
+                        TotalQuantityPerUnit = group
+                            .Where(item => !QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri))
+                            .Sum(item => DzakHelper.CalculateEffectiveQuantity(item.Quantity, item.Dzaks)),
+                        TotalM2 = group.Sum(item =>
+                            PoMjeriHelper.CalculateInventoryDisplayM2Total(
+                                item,
+                                remainingLengths,
+                                DzakHelper.CalculateEffectiveQuantity(item.Quantity, item.Dzaks)) ?? 0m),
                         IsPoMjeriGroup = group.All(item => item.PoMjeri)
                     })
                     .OrderBy(group => group.ProductNumber)
@@ -170,32 +653,35 @@ namespace Inventar.Controllers
             try
             {
                 var query = _context.Tepisi
+                    .Include(product => product.Dzaks)
                     .AsNoTracking()
-                    .Where(product => !product.Disabled && !product.CreatedForDirectSale && product.Quantity >= 1);
+                    .Where(product => !product.Disabled && !product.CreatedForDirectSale);
 
                 if (!string.IsNullOrWhiteSpace(normalizedName))
                 {
-                    query = query.Where(product => (product.Name ?? string.Empty).StartsWith(normalizedName));
+                    query = query.Where(product => (product.Name ?? string.Empty).Trim() == normalizedName);
                 }
 
                 if (!string.IsNullOrWhiteSpace(normalizedModel))
                 {
-                    query = query.Where(product => (product.Model ?? string.Empty).StartsWith(normalizedModel));
+                    query = query.Where(product => (product.Model ?? string.Empty).Trim() == normalizedModel);
                 }
 
                 if (!string.IsNullOrWhiteSpace(normalizedColor))
                 {
-                    query = query.Where(product => (product.Color ?? string.Empty).StartsWith(normalizedColor));
+                    query = query.Where(product => (product.Color ?? string.Empty).Trim() == normalizedColor);
                 }
 
-                var products = await query
+                var products = (await query
                     .OrderBy(product => product.Name)
                     .ThenBy(product => product.Model)
                     .ThenBy(product => product.Color)
                     .ThenBy(product => product.Width)
                     .ThenBy(product => product.Length)
                     .ThenBy(product => product.Id)
-                    .ToListAsync();
+                    .ToListAsync())
+                    .Where(product => DzakHelper.CalculateEffectiveQuantity(product.Quantity, product.Dzaks) >= 1)
+                    .ToList();
 
                 TextEncodingHelper.DecodeProductsForDisplay(products);
 
@@ -219,7 +705,7 @@ namespace Inventar.Controllers
                             Model = string.IsNullOrWhiteSpace(product.Model) ? "-" : product.Model,
                             Color = string.IsNullOrWhiteSpace(product.Color) ? "-" : product.Color,
                             Size = string.IsNullOrWhiteSpace(displaySize) ? "-" : displaySize,
-                            Quantity = product.Quantity,
+                            Quantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, product.Dzaks),
                             SortWidth = product.Width ?? 0,
                             SortLength = product.PoMjeri ? remainingLength : product.Length ?? 0
                         };
@@ -274,27 +760,50 @@ namespace Inventar.Controllers
                 })
                 .ToListAsync();
 
-            viewModel.NameOptions = optionRows
-                .Select(row => TextEncodingHelper.Decode(row.Name)?.Trim())
+            viewModel.OptionRows = optionRows
+                .Select(row => new InventoryFilterOptionRowViewModel
+                {
+                    Name = TextEncodingHelper.Decode(row.Name)?.Trim() ?? string.Empty,
+                    Model = TextEncodingHelper.Decode(row.Model)?.Trim() ?? string.Empty,
+                    Color = TextEncodingHelper.Decode(row.Color)?.Trim() ?? string.Empty
+                })
+                .Where(row =>
+                    !string.IsNullOrWhiteSpace(row.Name) ||
+                    !string.IsNullOrWhiteSpace(row.Model) ||
+                    !string.IsNullOrWhiteSpace(row.Color))
+                .GroupBy(row => new
+                {
+                    Name = NormalizeFilterOptionKey(row.Name),
+                    Model = NormalizeFilterOptionKey(row.Model),
+                    Color = NormalizeFilterOptionKey(row.Color)
+                })
+                .Select(group => group.First())
+                .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Model, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.Color, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            viewModel.NameOptions = viewModel.OptionRows
+                .Select(row => row.Name)
                 .Where(value => !string.IsNullOrWhiteSpace(value))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(value => value)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
                 .Cast<string>()
                 .ToList();
 
-            viewModel.ModelOptions = optionRows
-                .Select(row => TextEncodingHelper.Decode(row.Model)?.Trim())
+            viewModel.ModelOptions = viewModel.OptionRows
+                .Select(row => row.Model)
                 .Where(value => !string.IsNullOrWhiteSpace(value))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(value => value)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
                 .Cast<string>()
                 .ToList();
 
-            viewModel.ColorOptions = optionRows
-                .Select(row => TextEncodingHelper.Decode(row.Color)?.Trim())
+            viewModel.ColorOptions = viewModel.OptionRows
+                .Select(row => row.Color)
                 .Where(value => !string.IsNullOrWhiteSpace(value))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(value => value)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
                 .Cast<string>()
                 .ToList();
         }
@@ -453,7 +962,16 @@ namespace Inventar.Controllers
             };
         }
 
-        public async Task<IActionResult> QRCodesGroupedDetails(string productNumber, string name, string model, string color)
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> QRCodesGroupedDetails(
+            string productNumber,
+            string name,
+            string model,
+            string color,
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             if (string.IsNullOrWhiteSpace(productNumber) ||
                 string.IsNullOrWhiteSpace(name) ||
@@ -463,7 +981,12 @@ namespace Inventar.Controllers
                 return BadRequest("Group parameters are required.");
             }
 
-            var products = await _context.Tepisi
+            var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetGroupedInventoryFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+
+            var productsQuery = _context.Tepisi
+                .Include(product => product.Dzaks)
                 .AsNoTracking()
                 .Where(product =>
                     !product.Disabled &&
@@ -471,7 +994,11 @@ namespace Inventar.Controllers
                     product.ProductNumber == productNumber &&
                     product.Name == name &&
                     product.Model == model &&
-                    product.Color == color)
+                    product.Color == color);
+            productsQuery = warehouseFilter.ApplyToProducts(productsQuery);
+            productsQuery = ApplyInventoryTypeFilter(productsQuery, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+
+            var products = await productsQuery
                 .OrderByDescending(product => product.Id)
                 .ToListAsync();
 
@@ -501,11 +1028,49 @@ namespace Inventar.Controllers
             });
         }
 
+        private static (bool IncludeUnit, bool IncludeM2) NormalizeInventoryTypeFilter(
+            bool? includeUnit,
+            bool? includeM2)
+        {
+            var showUnit = includeUnit ?? true;
+            var showM2 = includeM2 ?? true;
+
+            return !showUnit && !showM2
+                ? (true, true)
+                : (showUnit, showM2);
+        }
+
+        private static IQueryable<Tepih> ApplyInventoryTypeFilter(
+            IQueryable<Tepih> products,
+            bool includeUnit,
+            bool includeM2)
+        {
+            if (includeUnit && includeM2)
+            {
+                return products;
+            }
+
+            return includeM2
+                ? products.Where(product => product.PerM2 || product.PoMjeri)
+                : products.Where(product => !product.PerM2 && !product.PoMjeri);
+        }
+
+        private void SetGroupedInventoryFilterViewData(
+            WarehouseReportFilter warehouseFilter,
+            bool includeUnit,
+            bool includeM2)
+        {
+            ViewBag.GroupedIncludeKasmir = warehouseFilter.IncludeKasmir;
+            ViewBag.GroupedIncludeNagrada = warehouseFilter.IncludeNagrada;
+            ViewBag.GroupedIncludeUnit = includeUnit;
+            ViewBag.GroupedIncludeM2 = includeM2;
+        }
+
         [Authorize(Roles = "admin,superadmin,employee")]
         public async Task<IActionResult> Details(int id)
         {
             Tepih tepih = await _context.Tepisi
-                .Include(t => t.ProductImages)
+                .Include(t => t.Dzaks)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -516,8 +1081,33 @@ namespace Inventar.Controllers
             }
 
             TextEncodingHelper.DecodeProductForDisplay(tepih);
+            var dzaks = tepih.Dzaks
+                .OrderByDescending(dzak => dzak.Quantity)
+                .ThenByDescending(dzak => dzak.Sacks)
+                .ToList();
 
-            return View(tepih);
+            return View(new InventoryItemDetailsViewModel
+            {
+                Id = tepih.Id,
+                Name = tepih.Name,
+                ProductNumber = tepih.ProductNumber,
+                Model = tepih.Model,
+                BroaderCategory = tepih.BroaderCategory,
+                NarrowerCategory = tepih.NarrowerCategory,
+                Shape = tepih.Shape,
+                DateTime = tepih.DateTime,
+                QRCodeUrl = tepih.QRCodeUrl,
+                Quantity = DzakHelper.CalculateEffectiveQuantity(tepih.Quantity, dzaks),
+                QuantityLines = DzakHelper.BuildDetailsQuantityLines(tepih.Quantity, dzaks),
+                Length = tepih.Length,
+                Width = tepih.Width,
+                Color = tepih.Color,
+                Price = tepih.Price,
+                PerM2 = tepih.PerM2,
+                PoMjeri = tepih.PoMjeri,
+                UnID = tepih.UnID,
+                Description = tepih.Description
+            });
         }
 
         [HttpGet]
@@ -532,6 +1122,7 @@ namespace Inventar.Controllers
                     var draft = JsonConvert.DeserializeObject<CreateProductFormState>(serializedDraft);
                     if (draft != null)
                     {
+                        SetCreateDzakRowsViewData(this, draft.DzakRows);
                         return View(BuildCreateFormModel(draft));
                     }
                 }
@@ -541,20 +1132,42 @@ namespace Inventar.Controllers
                 }
             }
 
+            SetCreateDzakRowsViewData(this, null);
             return View(new Tepih
             {
                 IsPublished = false,
-                Price = 0m
+                Price = 0m,
+                Shape = Tepih.DefaultShapeValue
             });
         }
 
         [HttpPost]
         [Authorize(Roles = "admin,superadmin")]
-        public async Task<IActionResult> Create(Tepih tepih)
+        public async Task<IActionResult> Create(Tepih tepih, List<DzakFormRowViewModel>? dzakRows)
         {
+            if (!TryValidateDzakRows(dzakRows, out var normalizedDzakRows, out var dzakErrorMessage))
+            {
+                TempData["MissingLengthWidth"] = dzakErrorMessage;
+                SetCreateDzakRowsViewData(this, dzakRows);
+                return View(tepih);
+            }
+
+            SetCreateDzakRowsViewData(this, normalizedDzakRows);
+
+            NormalizeProductTextFields(tepih);
+            if (!Tepih.TryNormalizeWarehouse(tepih.Warehouse, out var normalizedWarehouse))
+            {
+                ModelState.AddModelError(
+                    nameof(Tepih.Warehouse),
+                    GetLocalizedText("InvalidWarehouse", "Warehouse must be Kašmir or Nagrada."));
+            }
+            else
+            {
+                tepih.Warehouse = normalizedWarehouse;
+            }
+
             if (ModelState.IsValid)
             {
-                NormalizeProductTextFields(tepih);
                 tepih.IsPublished = false;
                 tepih.BroaderCategory = ProductCategoryHelper.Normalize(tepih.BroaderCategory);
                 tepih.NarrowerCategory = ProductCategoryHelper.Normalize(tepih.NarrowerCategory);
@@ -578,6 +1191,13 @@ namespace Inventar.Controllers
                     TempData["MissingLengthWidth"] = "Po mjeri proizvod mora imati količinu najmanje 1.";
                     return View(tepih);
                 }
+                if (tepih.PoMjeri && normalizedDzakRows.Count > 0)
+                {
+                    TempData["MissingLengthWidth"] = GetLocalizedText(
+                        "SacksNotSupportedForPerMeasureProducts",
+                        "Sacks are currently not supported for per-measure products.");
+                    return View(tepih);
+                }
 
                 var time = DateTime.Now.ToString("dd-MMM-yyyy HH:mm:ss");
 
@@ -594,7 +1214,7 @@ namespace Inventar.Controllers
                         }
 
                         TempData["CreateSuccessMessage"] = $"Uspješno kreirano {createdProducts.Count} po mjeri proizvoda.";
-                        TempData[CreateFormStateTempDataKey] = JsonConvert.SerializeObject(CaptureCreateFormState(tepih));
+                        TempData[CreateFormStateTempDataKey] = JsonConvert.SerializeObject(CaptureCreateFormState(tepih, normalizedDzakRows));
                         TempData["CreateQrPdfUrl"] = Url.Action(
                             "GenerateCloudinaryImagePdfBatch",
                             "Pdf",
@@ -604,6 +1224,9 @@ namespace Inventar.Controllers
                     }
 
                     var qrCodeUrl = await GenerateQrCodeUrlAsync(BuildQrCodeData(tepih));
+                    var normalizedShape = string.IsNullOrWhiteSpace(tepih.Shape)
+                        ? Tepih.DefaultShapeValue
+                        : tepih.Shape;
 
                     var istiProizvod = await _context.Tepisi
                         .Where(c => c.Name == tepih.Name &&
@@ -612,6 +1235,8 @@ namespace Inventar.Controllers
                                     c.Length == tepih.Length &&
                                     c.Width == tepih.Width &&
                                     c.Color == tepih.Color &&
+                                    (c.Shape ?? Tepih.DefaultShapeValue) == normalizedShape &&
+                                    c.Warehouse == tepih.Warehouse &&
                                     c.PerM2 == tepih.PerM2 &&
                                     !c.PoMjeri &&
                                     c.Disabled == false)
@@ -630,6 +1255,10 @@ namespace Inventar.Controllers
                         {
                             istiProizvod[0].NarrowerCategory = tepih.NarrowerCategory;
                         }
+                        if (string.IsNullOrWhiteSpace(istiProizvod[0].Shape) && !string.IsNullOrWhiteSpace(tepih.Shape))
+                        {
+                            istiProizvod[0].Shape = tepih.Shape;
+                        }
                         istiProizvod[0].OnlinePrice ??= istiProizvod[0].Price;
                         if (string.IsNullOrWhiteSpace(istiProizvod[0].Slug))
                         {
@@ -640,7 +1269,16 @@ namespace Inventar.Controllers
                         }
                         _tepihRepository.Update(istiProizvod[0]);
                         tepih.Id = istiProizvod[0].Id;
-                        TempData["CreateSuccessMessage"] = "Postojeći proizvod je pronađen i uspješno ažuriran.";
+                        if (normalizedDzakRows.Count > 0)
+                        {
+                            await AddDzaksAsync(tepih.Id, normalizedDzakRows);
+                        }
+
+                        TempData["CreateSuccessMessage"] = normalizedDzakRows.Count > 0
+                            ? GetLocalizedText(
+                                "ExistingProductUpdatedAndSacksAdded",
+                                "Existing product was updated and sacks were added successfully.")
+                            : "Postojeći proizvod je pronađen i uspješno ažuriran.";
                     }
                     else
                     {
@@ -652,11 +1290,20 @@ namespace Inventar.Controllers
                             _context.Tepisi.AsQueryable(),
                             tepih);
                         _tepihRepository.Add(tepih);
-                        TempData["CreateSuccessMessage"] = "Proizvod je uspješno kreiran.";
+                        if (normalizedDzakRows.Count > 0)
+                        {
+                            await AddDzaksAsync(tepih.Id, normalizedDzakRows);
+                        }
+
+                        TempData["CreateSuccessMessage"] = normalizedDzakRows.Count > 0
+                            ? GetLocalizedText(
+                                "ProductCreatedAndSacksAdded",
+                                "Product was created successfully and sacks were added.")
+                            : "Proizvod je uspješno kreiran.";
                     }
 
                     await _context.SaveChangesAsync();
-                    TempData[CreateFormStateTempDataKey] = JsonConvert.SerializeObject(CaptureCreateFormState(tepih));
+                    TempData[CreateFormStateTempDataKey] = JsonConvert.SerializeObject(CaptureCreateFormState(tepih, normalizedDzakRows));
                     TempData["CreateQrPdfUrl"] = Url.Action("GenerateCloudinaryImagePdf", "Pdf", new { id = tepih.Id });
                     return RedirectToAction(nameof(Create));
                 }
@@ -771,7 +1418,7 @@ namespace Inventar.Controllers
             tepih.Color = (TextEncodingHelper.NormalizeInput(tepih.Color) ?? string.Empty).ToUpperInvariant();
         }
 
-        private static CreateProductFormState CaptureCreateFormState(Tepih tepih)
+        private static CreateProductFormState CaptureCreateFormState(Tepih tepih, IEnumerable<DzakFormRowViewModel>? dzakRows)
         {
             return new CreateProductFormState
             {
@@ -780,6 +1427,8 @@ namespace Inventar.Controllers
                 Model = tepih.Model,
                 BroaderCategory = tepih.BroaderCategory,
                 NarrowerCategory = tepih.NarrowerCategory,
+                Shape = tepih.Shape,
+                Warehouse = tepih.Warehouse,
                 Color = tepih.Color,
                 Length = tepih.Length,
                 Width = tepih.Width,
@@ -787,7 +1436,8 @@ namespace Inventar.Controllers
                 Price = tepih.Price,
                 Description = tepih.Description,
                 PerM2 = tepih.PerM2,
-                PoMjeri = tepih.PoMjeri
+                PoMjeri = tepih.PoMjeri,
+                DzakRows = NormalizeDzakRows(dzakRows)
             };
         }
 
@@ -800,6 +1450,8 @@ namespace Inventar.Controllers
                 Model = draft.Model ?? string.Empty,
                 BroaderCategory = draft.BroaderCategory ?? string.Empty,
                 NarrowerCategory = draft.NarrowerCategory ?? string.Empty,
+                Shape = draft.Shape ?? Tepih.DefaultShapeValue,
+                Warehouse = draft.Warehouse,
                 Color = draft.Color ?? string.Empty,
                 Length = draft.Length,
                 Width = draft.Width,
@@ -819,6 +1471,8 @@ namespace Inventar.Controllers
             public string? Model { get; set; }
             public string? BroaderCategory { get; set; }
             public string? NarrowerCategory { get; set; }
+            public string? Shape { get; set; }
+            public string? Warehouse { get; set; }
             public string? Color { get; set; }
             public int? Length { get; set; }
             public int? Width { get; set; }
@@ -827,6 +1481,7 @@ namespace Inventar.Controllers
             public string? Description { get; set; }
             public bool PerM2 { get; set; }
             public bool PoMjeri { get; set; }
+            public List<DzakFormRowViewModel> DzakRows { get; set; } = new();
         }
 
         private static string BuildQrCodeData(Tepih tepih)
@@ -898,6 +1553,8 @@ namespace Inventar.Controllers
                     Model = template.Model,
                     BroaderCategory = template.BroaderCategory,
                     NarrowerCategory = template.NarrowerCategory,
+                    Shape = template.Shape,
+                    Warehouse = template.Warehouse,
                     DateTime = createdAt,
                     Quantity = 1,
                     Length = template.Length,
@@ -964,8 +1621,7 @@ namespace Inventar.Controllers
         [Authorize(Roles = "admin,superadmin,employee")]
         public async Task<IActionResult> QRCodeScanning(int? id)
         {
-            List<ScannedProductViewModel> scannedProds = GetScannedProducts();
-            scannedProds.Reverse();
+            var scannedProds = GetScannedProducts();
             return View(scannedProds);
         }
 
@@ -1037,15 +1693,20 @@ namespace Inventar.Controllers
 
         private void AddOrIncrementRegularScannedProduct(List<ScannedProductViewModel> scannedProducts, Tepih item)
         {
-            var existingLine = scannedProducts.FirstOrDefault(product => !product.PoMjeri && product.Id == item.Id);
+            var existingLine = scannedProducts.FirstOrDefault(product =>
+                !product.ExistingSaleId.HasValue &&
+                !product.PoMjeri &&
+                !product.IsDzakSale &&
+                product.Id == item.Id);
             if (existingLine != null)
             {
                 existingLine.Quantity += 1;
                 RecalculateScannedProductTotals(existingLine);
+                MoveScannedProductToFront(scannedProducts, existingLine);
                 return;
             }
 
-            scannedProducts.Add(BuildRegularScannedProduct(item));
+            InsertScannedProductAtFront(scannedProducts, BuildRegularScannedProduct(item));
         }
 
         private async Task<SimilarProductsLookupResultViewModel> BuildSimilarProductsLookupResultAsync(string data)
@@ -1075,6 +1736,7 @@ namespace Inventar.Controllers
         private async Task<SimilarProductsLookupResultViewModel> BuildSimilarProductsLookupResultAsync(Tepih matchedProduct)
         {
             var relatedProducts = await _context.Tepisi
+                .Include(product => product.Dzaks)
                 .AsNoTracking()
                 .Where(product =>
                     !product.Disabled &&
@@ -1111,17 +1773,18 @@ namespace Inventar.Controllers
                         ? PoMjeriHelper.FormatRemainingSize(product.Width, displayLength ?? 0)
                         : PoMjeriHelper.FormatSize(product.Width, product.Length);
                     var m2 = CalculateInventoryDisplayM2(product.Width, displayLength);
+                    var effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, product.Dzaks);
 
                     return new
                     {
                         ProductNumber = string.IsNullOrWhiteSpace(product.ProductNumber) ? "-" : product.ProductNumber,
-                        Price = Math.Round(product.Price, 2, MidpointRounding.AwayFromZero),
+                        Price = DecimalPrecision.Round(product.Price),
                         Color = string.IsNullOrWhiteSpace(product.Color) ? "-" : product.Color,
                         Size = string.IsNullOrWhiteSpace(size) ? "-" : size,
                         M2 = m2,
-                        Quantity = product.Quantity,
+                        Quantity = effectiveQuantity,
                         M2Total = m2.HasValue
-                            ? Math.Round(m2.Value * product.Quantity, 2, MidpointRounding.AwayFromZero)
+                            ? DecimalPrecision.Round(m2.Value * effectiveQuantity)
                             : (decimal?)null,
                         SortWidth = product.Width ?? 0,
                         SortLength = displayLength ?? 0
@@ -1163,6 +1826,7 @@ namespace Inventar.Controllers
                 ? PoMjeriHelper.FormatRemainingSize(selectedProduct.Width, selectedDisplayLength ?? 0)
                 : PoMjeriHelper.FormatSize(selectedProduct.Width, selectedProduct.Length);
             var selectedM2 = CalculateInventoryDisplayM2(selectedProduct.Width, selectedDisplayLength);
+            var selectedEffectiveQuantity = DzakHelper.CalculateEffectiveQuantity(selectedProduct.Quantity, selectedProduct.Dzaks);
 
             return new SimilarProductsLookupResultViewModel
             {
@@ -1170,14 +1834,14 @@ namespace Inventar.Controllers
                 {
                     ProductNumber = string.IsNullOrWhiteSpace(selectedProduct.ProductNumber) ? "-" : selectedProduct.ProductNumber,
                     ProductName = string.IsNullOrWhiteSpace(selectedProduct.Name) ? "-" : selectedProduct.Name,
-                    Price = Math.Round(selectedProduct.Price, 2, MidpointRounding.AwayFromZero),
+                    Price = DecimalPrecision.Round(selectedProduct.Price),
                     Model = string.IsNullOrWhiteSpace(selectedProduct.Model) ? "-" : selectedProduct.Model,
                     Color = string.IsNullOrWhiteSpace(selectedProduct.Color) ? "-" : selectedProduct.Color,
                     Size = string.IsNullOrWhiteSpace(selectedSize) ? "-" : selectedSize,
                     M2 = selectedM2,
-                    Quantity = selectedProduct.Quantity,
+                    Quantity = selectedEffectiveQuantity,
                     M2Total = selectedM2.HasValue
-                        ? Math.Round(selectedM2.Value * selectedProduct.Quantity, 2, MidpointRounding.AwayFromZero)
+                        ? DecimalPrecision.Round(selectedM2.Value * selectedEffectiveQuantity)
                         : null
                 },
                 Rows = rows
@@ -1222,9 +1886,13 @@ namespace Inventar.Controllers
 
         private async Task<Tepih?> FindProductByQrDataAsync(string[] extractData)
         {
+            var products = _context.Tepisi
+                .Include(product => product.Dzaks)
+                .Where(product => product.Disabled != true && !product.CreatedForDirectSale);
+
             if (extractData.Length == 8)
             {
-                return await _context.Tepisi.FirstOrDefaultAsync(product =>
+                return await products.FirstOrDefaultAsync(product =>
                     product.Name == extractData[0].Trim() &&
                     product.Model == extractData[1].Trim() &&
                     product.ProductNumber == extractData[2].Trim() &&
@@ -1232,57 +1900,47 @@ namespace Inventar.Controllers
                     product.Length.ToString() == extractData[4].Trim() &&
                     product.Color == extractData[5].Trim() &&
                     product.PerM2.ToString() == extractData[6].Trim() &&
-                    product.UnID == extractData[7].Trim() &&
-                    product.Disabled != true &&
-                    !product.CreatedForDirectSale);
+                    product.UnID == extractData[7].Trim());
             }
 
             if (extractData.Length == 7)
             {
                 if (string.IsNullOrEmpty(extractData[3]) && string.IsNullOrEmpty(extractData[4]))
                 {
-                    return await _context.Tepisi.FirstOrDefaultAsync(product =>
+                    return await products.FirstOrDefaultAsync(product =>
                         product.Name == extractData[0].Trim() &&
                         product.Model == extractData[1].Trim() &&
                         product.ProductNumber == extractData[2].Trim() &&
                         product.Color == extractData[5].Trim() &&
-                        product.PerM2.ToString() == extractData[6].Trim() &&
-                        product.Disabled != true &&
-                        !product.CreatedForDirectSale);
+                        product.PerM2.ToString() == extractData[6].Trim());
                 }
 
-                return await _context.Tepisi.FirstOrDefaultAsync(product =>
+                return await products.FirstOrDefaultAsync(product =>
                     product.Name == extractData[0].Trim() &&
                     product.Model == extractData[1].Trim() &&
                     product.ProductNumber == extractData[2].Trim() &&
                     product.Width.ToString() == extractData[3].Trim() &&
                     product.Length.ToString() == extractData[4].Trim() &&
                     product.Color == extractData[5].Trim() &&
-                    product.PerM2.ToString() == extractData[6].Trim() &&
-                    product.Disabled != true &&
-                    !product.CreatedForDirectSale);
+                    product.PerM2.ToString() == extractData[6].Trim());
             }
 
             if (extractData.Length == 5)
             {
                 if (string.IsNullOrEmpty(extractData[2]) && string.IsNullOrEmpty(extractData[3]))
                 {
-                    return await _context.Tepisi.FirstOrDefaultAsync(product =>
+                    return await products.FirstOrDefaultAsync(product =>
                         product.Name == extractData[0].Trim() &&
                         product.Model == extractData[1].Trim() &&
-                        product.Color == extractData[4].Trim() &&
-                        product.Disabled != true &&
-                        !product.CreatedForDirectSale);
+                        product.Color == extractData[4].Trim());
                 }
 
-                return await _context.Tepisi.FirstOrDefaultAsync(product =>
+                return await products.FirstOrDefaultAsync(product =>
                     product.Name == extractData[0].Trim() &&
                     product.Model == extractData[1].Trim() &&
                     product.Width.ToString() == extractData[2].Trim() &&
                     product.Length.ToString() == extractData[3].Trim() &&
-                    product.Color == extractData[4].Trim() &&
-                    product.Disabled != true &&
-                    !product.CreatedForDirectSale);
+                    product.Color == extractData[4].Trim());
             }
 
             return null;
@@ -1385,7 +2043,9 @@ namespace Inventar.Controllers
         {
             try
             {
-                var item = await _context.Tepisi.FirstOrDefaultAsync(product => product.Id == id && !product.Disabled && !product.CreatedForDirectSale);
+                var item = await _context.Tepisi
+                    .Include(product => product.Dzaks)
+                    .FirstOrDefaultAsync(product => product.Id == id && !product.Disabled && !product.CreatedForDirectSale);
                 if (item == null)
                 {
                     return Json(new { success = false, message = Inventar.Resources.Resource.ProductNotFound });
@@ -1406,6 +2066,186 @@ namespace Inventar.Controllers
             {
                 _logger.LogError(ex, "PrepareProductSelection failed for product {ProductId}.", id);
                 return StatusCode(500, Inventar.Resources.Resource.ErrorPreparingProduct);
+            }
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> PrepareDzakSelection(int id, string? lineId = null)
+        {
+            try
+            {
+                var product = await _context.Tepisi
+                    .Include(item => item.Dzaks)
+                    .FirstOrDefaultAsync(item => item.Id == id && !item.Disabled && !item.CreatedForDirectSale);
+
+                if (product == null)
+                {
+                    return Json(new { success = false, message = Inventar.Resources.Resource.ProductNotFound });
+                }
+
+                if (product.PoMjeri)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = GetLocalizedText("SacksNotSupportedForPerMeasureProducts", "Sacks are currently not supported for per-measure products.")
+                    });
+                }
+
+                var dzaks = product.Dzaks
+                    .Where(item => item.Sacks > 0 && item.Quantity > 0)
+                    .OrderByDescending(item => item.Quantity)
+                    .ThenByDescending(item => item.Sacks)
+                    .ToList();
+
+                if (dzaks.Count == 0)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = GetLocalizedText("NoSacksAvailableForProduct", "There are no available sacks for this product.")
+                    });
+                }
+
+                var existingDzakLine = FindDzakSaleLine(GetScannedProducts(), id, lineId);
+                var selectedAmountsByDzakId = existingDzakLine?.DzakAllocations?
+                    .GroupBy(item => item.DzakId)
+                    .ToDictionary(group => group.Key, group => group.Sum(item => item.SelectedAmount))
+                    ?? new Dictionary<int, int>();
+
+                return Json(new
+                {
+                    success = true,
+                    productId = product.Id,
+                    lineId = existingDzakLine?.LineId,
+                    name = product.Name,
+                    productNumber = product.ProductNumber,
+                    model = product.Model,
+                    baseQuantity = product.Quantity,
+                    effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, dzaks),
+                    items = dzaks.Select(item => new
+                    {
+                        dzakId = item.Id,
+                        sacks = item.Sacks,
+                        quantity = item.Quantity,
+                        sackCapacity = item.SackCapacity > 0 ? item.SackCapacity : item.Quantity,
+                        warehouse = item.Warehouse,
+                        totalAmount = item.Sacks * item.Quantity,
+                        selectedAmount = selectedAmountsByDzakId.TryGetValue(item.Id, out var selectedAmount) ? selectedAmount : 0
+                    })
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PrepareDzakSelection failed for product {ProductId}.", id);
+                return StatusCode(500, GetLocalizedText("ErrorPreparingSacks", "An error occurred while preparing sacks."));
+            }
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> AddDzakScannedProduct([FromBody] DzakAllocationRequestViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return Json(new { success = false, message = GetLocalizedText("InvalidProductData", "Invalid product data.") });
+            }
+
+            try
+            {
+                var product = await _context.Tepisi
+                    .Include(item => item.Dzaks)
+                    .FirstOrDefaultAsync(item => item.Id == model.ProductId && !item.Disabled && !item.CreatedForDirectSale);
+
+                if (product == null)
+                {
+                    return Json(new { success = false, message = Inventar.Resources.Resource.ProductNotFound });
+                }
+
+                if (product.PoMjeri)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = GetLocalizedText("SacksNotSupportedForPerMeasureProducts", "Sacks are currently not supported for per-measure products.")
+                    });
+                }
+
+                var normalizedSelections = NormalizeDzakAllocationSelections(model.Items);
+                if (normalizedSelections.Count == 0)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = GetLocalizedText("NoSacksSelected", "No sack quantities were selected.")
+                    });
+                }
+
+                var dzaksById = product.Dzaks
+                    .Where(item => item.Sacks > 0 && item.Quantity > 0)
+                    .ToDictionary(item => item.Id);
+
+                foreach (var selection in normalizedSelections)
+                {
+                    if (!dzaksById.TryGetValue(selection.DzakId, out var dzak))
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = GetLocalizedText("SelectedSackWasNotFound", "One of the selected sacks was not found.")
+                        });
+                    }
+
+                    var maxAmount = DzakHelper.CalculateUnits(dzak);
+                    if (selection.SelectedAmount > maxAmount)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = string.Format(
+                                CultureInfo.CurrentCulture,
+                                GetLocalizedText("SackSelectionExceedsAvailableAmount", "Selected sack amount exceeds the available amount ({0})."),
+                                maxAmount)
+                        });
+                    }
+
+                    selection.Sacks = dzak.Sacks;
+                    selection.Quantity = dzak.Quantity;
+                    selection.SackCapacity = dzak.SackCapacity > 0 ? dzak.SackCapacity : dzak.Quantity;
+                    selection.Warehouse = dzak.Warehouse;
+                }
+
+                var scannedProducts = GetScannedProducts();
+                var existingDzakLine = FindDzakSaleLine(scannedProducts, product.Id, model.LineId);
+                var sourceRegularLine = FindRegularScannedProductLine(scannedProducts, product.Id, model.LineId);
+
+                if (existingDzakLine == null)
+                {
+                    InsertScannedProductAtFront(scannedProducts, BuildDzakSaleScannedProduct(product, normalizedSelections));
+                }
+                else
+                {
+                    existingDzakLine.DzakAllocations = normalizedSelections;
+                    existingDzakLine.IsDzakSale = true;
+                    existingDzakLine.HasDzakInventory = true;
+                    existingDzakLine.Quantity = CalculateTotalSelectedDzakAmount(normalizedSelections);
+                    RecalculateScannedProductTotals(existingDzakLine);
+                    MoveScannedProductToFront(scannedProducts, existingDzakLine);
+                }
+
+                if (sourceRegularLine != null)
+                {
+                    scannedProducts.Remove(sourceRegularLine);
+                }
+
+                HttpContext.Session.SetString("scannedProducts", JsonConvert.SerializeObject(scannedProducts));
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddDzakScannedProduct failed for product {ProductId}.", model.ProductId);
+                return StatusCode(500, GetLocalizedText("ErrorAddingSackSale", "An error occurred while adding the sack sale."));
             }
         }
 
@@ -1454,6 +2294,7 @@ namespace Inventar.Controllers
                     Color = "DEF",
                     BroaderCategory = "DEF",
                     NarrowerCategory = "DEF",
+                    Shape = Tepih.DefaultShapeValue,
                     Quantity = model.Quantity,
                     Price = Math.Round(model.Price, 4, MidpointRounding.AwayFromZero),
                     ReservedQuantity = 0,
@@ -1479,7 +2320,7 @@ namespace Inventar.Controllers
                 await _context.SaveChangesAsync();
 
                 var scannedProducts = GetScannedProducts();
-                scannedProducts.Add(BuildDirectSaleScannedProduct(product, model.Quantity));
+                InsertScannedProductAtFront(scannedProducts, BuildDirectSaleScannedProduct(product, model.Quantity));
                 HttpContext.Session.SetString("scannedProducts", JsonConvert.SerializeObject(scannedProducts));
 
                 return Json(new { success = true });
@@ -1554,10 +2395,11 @@ namespace Inventar.Controllers
                     matchingLine.RemainingLength = scannedProduct.RemainingLength;
                     matchingLine.MaxAvailableQuantity = maxAvailableQuantity;
                     RecalculateScannedProductTotals(matchingLine);
+                    MoveScannedProductToFront(scannedProducts, matchingLine);
                 }
                 else
                 {
-                    scannedProducts.Add(scannedProduct);
+                    InsertScannedProductAtFront(scannedProducts, scannedProduct);
                 }
 
                 HttpContext.Session.SetString("scannedProducts", JsonConvert.SerializeObject(scannedProducts));
@@ -1690,6 +2532,7 @@ namespace Inventar.Controllers
         {
             Tepih tepih = await _context.Tepisi
                 .Include(t => t.ProductImages)
+                .Include(t => t.Dzaks)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t => t.Id == id);
             if (tepih == null)
@@ -1706,6 +2549,8 @@ namespace Inventar.Controllers
                 Model = tepih.Model,
                 BroaderCategory = tepih.BroaderCategory,
                 NarrowerCategory = tepih.NarrowerCategory,
+                Shape = tepih.Shape,
+                Warehouse = tepih.Warehouse,
                 DateTime = tepih.DateTime,
                 Quantity = tepih.Quantity,
                 QRCodeUrl = tepih.QRCodeUrl,
@@ -1725,8 +2570,20 @@ namespace Inventar.Controllers
                 Slug = tepih.Slug,
                 IsPublished = tepih.IsPublished,
                 ReservedQuantity = tepih.ReservedQuantity,
-                AvailableQuantity = CalculateAvailableQuantity(tepih),
+                AvailableQuantity = CalculateAvailableQuantity(tepih, tepih.Dzaks),
                 ProductImages = MapProductImages(tepih.ProductImages),
+                Dzaks = tepih.Dzaks
+                    .Where(item => item.Sacks > 0 && item.Quantity > 0)
+                    .OrderByDescending(item => item.Quantity)
+                    .ThenByDescending(item => item.Sacks)
+                    .Select(item => new DzakInstanceListItemViewModel
+                    {
+                        Id = item.Id,
+                        Sacks = item.Sacks,
+                        Quantity = item.Quantity,
+                        Warehouse = item.Warehouse
+                    })
+                    .ToList(),
                 Disabled = tepih.Disabled
             };
 
@@ -1738,6 +2595,17 @@ namespace Inventar.Controllers
         public async Task<IActionResult> Edit(int id, EditTepihViewModel tepihVM)
         {
             NormalizeProductTextFields(tepihVM);
+            if (!Tepih.TryNormalizeWarehouse(tepihVM.Warehouse, out var normalizedWarehouse))
+            {
+                ModelState.AddModelError(
+                    nameof(EditTepihViewModel.Warehouse),
+                    GetLocalizedText("InvalidWarehouse", "Warehouse must be Kašmir or Nagrada."));
+            }
+            else
+            {
+                tepihVM.Warehouse = normalizedWarehouse;
+            }
+
             if (!ModelState.IsValid)
             {
                 ModelState.AddModelError("", "Editovanje tepiha nije uspjelo");
@@ -1761,6 +2629,8 @@ namespace Inventar.Controllers
                 Model = tepihVM.Model,
                 BroaderCategory = ProductCategoryHelper.Normalize(tepihVM.BroaderCategory),
                 NarrowerCategory = ProductCategoryHelper.Normalize(tepihVM.NarrowerCategory),
+                Shape = tepihVM.Shape,
+                Warehouse = tepihVM.Warehouse,
                 DateTime = tepihVM.DateTime,
                 Quantity = tepihVM.Quantity,
                 QRCodeUrl = tepihVM.QRCodeUrl,
@@ -2276,7 +3146,7 @@ namespace Inventar.Controllers
 
         private static int CalculateAvailableQuantity(Tepih tepih)
         {
-            return Math.Max(tepih.Quantity - tepih.ReservedQuantity, 0);
+            return Math.Max(DzakHelper.CalculateEffectiveQuantity(tepih.Quantity, tepih.Dzaks) - tepih.ReservedQuantity, 0);
         }
 
         private async Task<int> GetRemainingPoMjeriLengthAsync(Tepih product)
@@ -2348,7 +3218,7 @@ namespace Inventar.Controllers
         private static void RecalculateScannedProductTotals(ScannedProductViewModel item)
         {
             item.M2Total = item.M2PerUnit.HasValue
-                ? Math.Round(item.M2PerUnit.Value * item.Quantity, 2)
+                ? DecimalPrecision.Round(item.M2PerUnit.Value * item.Quantity)
                 : null;
 
             item.PriceTotal = InventoryPricingHelper.CalculateLineTotal(
@@ -2441,6 +3311,7 @@ namespace Inventar.Controllers
                 Price = item.Price,
                 PerM2 = item.PerM2,
                 PoMjeri = item.PoMjeri,
+                HasDzakInventory = item.Dzaks?.Any() == true,
                 UnID = item.UnID
             };
 
@@ -2772,7 +3643,13 @@ namespace Inventar.Controllers
             public string MediaType { get; init; } = "image";
         }
 
+        private static long _scannedProductActivitySeed = DateTime.UtcNow.Ticks;
         private const string ScannedProductsSessionKey = "scannedProducts";
+
+        private static long NextScannedProductActivityOrder()
+        {
+            return System.Threading.Interlocked.Increment(ref _scannedProductActivitySeed);
+        }
 
         public List<ScannedProductViewModel> GetScannedProducts()
         {
@@ -2785,19 +3662,61 @@ namespace Inventar.Controllers
             {
                 var items = JsonConvert.DeserializeObject<List<ScannedProductViewModel>>(serialized)
                     ?? new List<ScannedProductViewModel>();
+                var sessionNeedsRefresh = false;
+                var fallbackActivityOrder = NextScannedProductActivityOrder();
 
-                foreach (var item in items)
+                for (var index = 0; index < items.Count; index++)
                 {
+                    var item = items[index];
+
                     item.LineId ??= Guid.NewGuid().ToString("N");
                     item.OriginalWidth ??= item.Width;
                     item.OriginalLength ??= item.Length;
+                    item.DzakAllocations ??= new List<DzakAllocationItemViewModel>();
+                    if (item.ActivityOrder <= 0)
+                    {
+                        item.ActivityOrder = fallbackActivityOrder - index;
+                        sessionNeedsRefresh = true;
+                    }
+
                     if (item.PoMjeri)
                     {
                         item.MaxAvailableQuantity = Math.Max(item.MaxAvailableQuantity, item.Quantity);
                     }
                 }
 
-                return items;
+                var productIds = items
+                    .Where(item => item.Id > 0)
+                    .Select(item => item.Id)
+                    .Distinct()
+                    .ToList();
+
+                if (productIds.Count > 0)
+                {
+                    var dzakProductIds = _context.Dzaks
+                        .AsNoTracking()
+                        .Where(dzak => productIds.Contains(dzak.TepihId))
+                        .Select(dzak => dzak.TepihId)
+                        .Distinct()
+                        .ToHashSet();
+
+                    foreach (var item in items)
+                    {
+                        item.HasDzakInventory = item.IsDzakSale ||
+                            (!item.ExistingSaleId.HasValue && dzakProductIds.Contains(item.Id));
+                    }
+                }
+
+                var orderedItems = items
+                    .OrderByDescending(item => item.ActivityOrder)
+                    .ToList();
+
+                if (sessionNeedsRefresh)
+                {
+                    HttpContext.Session.SetString(ScannedProductsSessionKey, JsonConvert.SerializeObject(orderedItems));
+                }
+
+                return orderedItems;
             }
             catch (System.Text.Json.JsonException ex) // provjeriti da li je odgovarajuci prefix
             {
@@ -2847,6 +3766,51 @@ namespace Inventar.Controllers
                    request.ColumnHeaders.Count > 0 &&
                    request.Rows != null &&
                    request.Rows.Count > 0;
+        }
+
+        private static bool IsExcelHeader(string? actualHeader, string expectedHeader)
+        {
+            return string.Equals(actualHeader?.Trim(), expectedHeader.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        private static decimal? TryParseExcelDecimal(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            var cleaned = new string(value
+                .Where(character => char.IsDigit(character) || character is '.' or ',' or '-')
+                .ToArray());
+
+            if (string.IsNullOrWhiteSpace(cleaned))
+            {
+                return null;
+            }
+
+            if (decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedInvariant))
+            {
+                return parsedInvariant;
+            }
+
+            if (decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.CurrentCulture, out var parsedCurrentCulture))
+            {
+                return parsedCurrentCulture;
+            }
+
+            return null;
+        }
+
+        private static int? TryParseExcelInteger(string? value)
+        {
+            var parsedDecimal = TryParseExcelDecimal(value);
+            if (!parsedDecimal.HasValue)
+            {
+                return null;
+            }
+
+            return Convert.ToInt32(Math.Round(parsedDecimal.Value, MidpointRounding.AwayFromZero));
         }
 
         private string GetLocalizedText(string key, string fallback)
@@ -2903,8 +3867,15 @@ namespace Inventar.Controllers
         [Authorize(Roles = "admin,superadmin,employee")]
         public IActionResult ScannedProductsToBePurchased()
         {
-            var scannedProductsOverview = new ScannedProductsOverviewViewModel();
+            var saleEditContext = SaleEditSession.Get(HttpContext.Session);
+            var scannedProductsOverview = new ScannedProductsOverviewViewModel
+            {
+                FullName = saleEditContext?.CustomerFullName ?? string.Empty,
+                PlannedPaymentType = saleEditContext?.PlannedPaymentType,
+                PurchaseTime = saleEditContext?.SaleTime ?? DateTime.Now
+            };
             scannedProductsOverview.Products = GetScannedProducts();
+            ViewBag.IsAddingToExistingSale = saleEditContext != null;
 
             if (TempData["SuccessMessage"] != null)
                 ViewBag.SuccessMessage = TempData["SuccessMessage"].ToString();
@@ -2920,7 +3891,8 @@ namespace Inventar.Controllers
         {
             try
             {
-                var purchaseTime = DateTime.Now;
+                var saleEditContext = SaleEditSession.Get(HttpContext.Session);
+                var purchaseTime = saleEditContext?.SaleTime ?? DateTime.Now;
                 spovm.PurchaseTime = DateTime.ParseExact(purchaseTime.ToString("HH:mm:ss dd/MM/yyyy"), "HH:mm:ss dd/MM/yyyy", null);
                 spovm.Products = GetScannedProducts();
                 if (spovm.Products == null || !spovm.Products.Any())
@@ -2929,19 +3901,20 @@ namespace Inventar.Controllers
                     return RedirectToAction(nameof(ScannedProductsToBePurchased));
                 }
 
-                if (string.IsNullOrWhiteSpace(spovm.FullName))
+                if (string.IsNullOrWhiteSpace(saleEditContext?.CustomerFullName) && string.IsNullOrWhiteSpace(spovm.FullName))
                 {
                     TempData["ErrorMessage"] = "Ime kupca je obavezno.";
                     return RedirectToAction(nameof(ScannedProductsToBePurchased));
                 }
 
-                if (spovm.Products.Any(product => product.Quantity <= 0))
+                if (spovm.Products.Any(product => !product.ExistingSaleId.HasValue && product.Quantity <= 0))
                 {
                     TempData["ErrorMessage"] = "Količina svakog proizvoda mora biti veća od nule.";
                     return RedirectToAction(nameof(ScannedProductsToBePurchased));
                 }
 
                 if (spovm.Products.Any(product =>
+                    !product.ExistingSaleId.HasValue &&
                     product.PoMjeri &&
                     (!product.Width.HasValue ||
                      !product.Length.HasValue ||
@@ -2953,28 +3926,87 @@ namespace Inventar.Controllers
                 }
 
                 var sellerName = BuildSellerName();
-                var customerFullName = TruncateValue(spovm.FullName.ToUpper().Trim(), 50);
+                var customerFullName = saleEditContext?.CustomerFullName ?? TruncateValue(spovm.FullName.ToUpper().Trim(), 50);
                 var plannedPaymentType = TruncateValue(
-                    string.IsNullOrWhiteSpace(spovm.PlannedPaymentType) ? "OSTALO" : spovm.PlannedPaymentType.Trim(),
+                    saleEditContext?.PlannedPaymentType ??
+                    (string.IsNullOrWhiteSpace(spovm.PlannedPaymentType) ? "OSTALO" : spovm.PlannedPaymentType.Trim()),
                     20);
 
+                var existingSaleLines = spovm.Products
+                    .Where(product => product.ExistingSaleId.HasValue)
+                    .ToList();
+                var existingSaleIds = existingSaleLines
+                    .Select(product => product.ExistingSaleId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (saleEditContext == null && existingSaleIds.Count > 0)
+                {
+                    TempData["ErrorMessage"] = GetLocalizedText(
+                        "ExistingSaleSessionRequired",
+                        "Unable to continue adding to the existing sale. Return to the sales report and try again.");
+                    return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                }
+
+                if (saleEditContext != null &&
+                    (existingSaleIds.Count != existingSaleLines.Count ||
+                     !existingSaleIds.OrderBy(id => id).SequenceEqual(saleEditContext.ExistingSaleIds.OrderBy(id => id))))
+                {
+                    TempData["ErrorMessage"] = GetLocalizedText(
+                        "ExistingSaleSessionChanged",
+                        "The existing sale data changed. Return to the sales report and try again.");
+                    return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                }
+
+                var existingSalesById = existingSaleIds.Count == 0
+                    ? new Dictionary<int, Prodaja>()
+                    : await _context.Prodaje
+                        .Where(sale => existingSaleIds.Contains(sale.Id))
+                        .ToDictionaryAsync(sale => sale.Id);
+
+                if (saleEditContext != null &&
+                    (existingSalesById.Count != existingSaleIds.Count ||
+                     existingSalesById.Values.Any(sale =>
+                         sale.Disabled ||
+                         sale.CustomerFullName != saleEditContext.CustomerFullName ||
+                         sale.VrijemeProdaje != saleEditContext.SaleTime)))
+                {
+                    TempData["ErrorMessage"] = GetLocalizedText(
+                        "ExistingSaleUnavailable",
+                        "The existing sale is no longer available for adding products.");
+                    return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                }
+
                 var requestedQuantities = spovm.Products
-                    .Where(product => !product.PoMjeri)
+                    .Where(product => !product.ExistingSaleId.HasValue && !product.PoMjeri && !product.IsDzakSale)
                     .GroupBy(product => product.Id)
                     .ToDictionary(group => group.Key, group => group.Sum(product => product.Quantity));
 
+                var dzakRequests = spovm.Products
+                    .Where(product => !product.ExistingSaleId.HasValue && product.IsDzakSale)
+                    .GroupBy(product => product.Id)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group
+                            .SelectMany(product => product.DzakAllocations ?? new List<DzakAllocationItemViewModel>())
+                            .Where(item => item.SelectedAmount > 0)
+                            .GroupBy(item => item.DzakId)
+                            .ToDictionary(itemGroup => itemGroup.Key, itemGroup => itemGroup.Sum(item => item.SelectedAmount)));
+
                 var poMjeriRequests = spovm.Products
-                    .Where(product => product.PoMjeri)
+                    .Where(product => !product.ExistingSaleId.HasValue && product.PoMjeri)
                     .GroupBy(product => product.Id)
                     .ToDictionary(
                         group => group.Key,
                         group => group.Sum(product => (product.ConsumedLengthPerUnit ?? 0) * product.Quantity));
 
                 var productIds = requestedQuantities.Keys
+                    .Union(dzakRequests.Keys)
                     .Union(poMjeriRequests.Keys)
                     .Distinct()
                     .ToList();
                 var productsById = await _context.Tepisi
+                    .Include(product => product.Dzaks)
                     .Where(product => productIds.Contains(product.Id))
                     .ToDictionaryAsync(product => product.Id);
 
@@ -3011,9 +4043,51 @@ namespace Inventar.Controllers
                     }
                 }
 
+                foreach (var dzakRequest in dzakRequests)
+                {
+                    if (!productsById.TryGetValue(dzakRequest.Key, out var product) || product.Disabled)
+                    {
+                        TempData["ErrorMessage"] = $"Proizvod sa ID {dzakRequest.Key} nije pronađen.";
+                        return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                    }
+
+                    foreach (var allocation in dzakRequest.Value)
+                    {
+                        var dzak = product.Dzaks.FirstOrDefault(item => item.Id == allocation.Key);
+                        if (dzak == null)
+                        {
+                            TempData["ErrorMessage"] = GetLocalizedText("SelectedSackWasNotFound", "One of the selected sacks was not found.");
+                            return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                        }
+
+                        var availableUnits = DzakHelper.CalculateUnits(dzak);
+                        if (allocation.Value > availableUnits)
+                        {
+                            TempData["ErrorMessage"] = string.Format(
+                                CultureInfo.CurrentCulture,
+                                GetLocalizedText("SackSelectionExceedsAvailableAmount", "Selected sack amount exceeds the available amount ({0})."),
+                                availableUnits);
+                            return RedirectToAction(nameof(ScannedProductsToBePurchased));
+                        }
+                    }
+                }
+
                 foreach (var scannedProduct in spovm.Products)
                 {
-                    _context.Prodaje.Add(new Prodaja
+                    if (scannedProduct.ExistingSaleId.HasValue)
+                    {
+                        var existingSale = existingSalesById[scannedProduct.ExistingSaleId.Value];
+                        existingSale.Price = scannedProduct.Price;
+                        existingSale.Rabat = scannedProduct.Rabat;
+                        if (scannedProduct.IsDirectSaleProduct)
+                        {
+                            existingSale.DirectSaleOriginalTotal = scannedProduct.DirectSaleOriginalTotal;
+                        }
+
+                        continue;
+                    }
+
+                    var sale = new Prodaja
                     {
                         TepihId = scannedProduct.Id,
                         Quantity = scannedProduct.Quantity,
@@ -3028,12 +4102,46 @@ namespace Inventar.Controllers
                         PlannedPaymentType = plannedPaymentType,
                         Prodavac = TruncateValue(sellerName, 50),
                         Disabled = false
-                    });
+                    };
+
+                    if (scannedProduct.IsDzakSale)
+                    {
+                        var product = productsById[scannedProduct.Id];
+                        var selectedAllocations = NormalizeDzakAllocationSelections(scannedProduct.DzakAllocations);
+
+                        sale.Quantity = 0;
+                        foreach (var allocation in selectedAllocations)
+                        {
+                            var sourceDzak = product.Dzaks.First(item => item.Id == allocation.DzakId);
+                            var amount = allocation.SelectedAmount;
+
+                            sale.DzakAllocations.Add(new ProdajaDzakAllocation
+                            {
+                                SourceDzakId = sourceDzak.Id,
+                                Amount = amount,
+                                SackCapacity = sourceDzak.SackCapacity > 0 ? sourceDzak.SackCapacity : sourceDzak.Quantity,
+                                Warehouse = sourceDzak.Warehouse
+                            });
+                            sale.Quantity += amount;
+                        }
+
+                        if (sale.Quantity == 0)
+                        {
+                            throw new InvalidOperationException("A sack sale must include at least one selected sack amount.");
+                        }
+                    }
+
+                    _context.Prodaje.Add(sale);
                 }
 
                 foreach (var requestedProduct in requestedQuantities)
                 {
                     productsById[requestedProduct.Key].Quantity -= requestedProduct.Value;
+                }
+
+                foreach (var dzakRequest in dzakRequests)
+                {
+                    ApplyDzakDepletion(productsById[dzakRequest.Key], dzakRequest.Value);
                 }
 
                 var customerExists = await _context.Kupci
@@ -3051,6 +4159,7 @@ namespace Inventar.Controllers
                 await _context.SaveChangesAsync();
 
                 _sessionService.ClearScannedProducts(HttpContext.Session);
+                SaleEditSession.Clear(HttpContext.Session);
 
                 if (spovm.PrintPDF)
                 {
@@ -3069,6 +4178,14 @@ namespace Inventar.Controllers
                 }
 
                 TempData["SuccessMessage"] = "Uspješna prodaja";
+                if (!string.IsNullOrWhiteSpace(saleEditContext?.ReturnToDetailsUrl))
+                {
+                    TempData["SaleAddedToExistingGroup"] = GetLocalizedText(
+                        "SaleAddedToExistingGroup",
+                        "The sale was added to the existing sales group successfully.");
+                    return Redirect(saleEditContext.ReturnToDetailsUrl);
+                }
+
                 return RedirectToAction(nameof(ScannedProductsToBePurchased));
             }
             catch (DbUpdateConcurrencyException ex)
@@ -3082,6 +4199,239 @@ namespace Inventar.Controllers
                 _logger.LogError(ex, "Unexpected error during purchase process.");
                 return StatusCode(500, "Dogodila se greška prilikom obrade kupovine.");
             }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "admin,superadmin")]
+        public async Task<IActionResult> AddDzaks(int id, List<DzakFormRowViewModel>? dzakRows)
+        {
+            if (!TryValidateDzakRows(dzakRows, out var normalizedRows, out var errorMessage))
+            {
+                TempData["InventoryGalleryErrorMessage"] = errorMessage;
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            if (normalizedRows.Count == 0)
+            {
+                TempData["InventoryGalleryErrorMessage"] = GetLocalizedText("NoSacksAdded", "No sacks were added.");
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            var product = await _context.Tepisi
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == id && !item.Disabled);
+
+            if (product == null)
+            {
+                return NotFound("Product not found.");
+            }
+
+            if (product.PoMjeri)
+            {
+                TempData["InventoryGalleryErrorMessage"] = GetLocalizedText("SacksNotSupportedForPerMeasureProducts", "Sacks are currently not supported for per-measure products.");
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            await AddDzaksAsync(id, normalizedRows);
+            TempData["InventoryGallerySuccessMessage"] = string.Format(
+                CultureInfo.CurrentCulture,
+                GetLocalizedText("SacksAddedMessage", "Added sacks: {0}."),
+                normalizedRows.Count);
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> Dzak()
+        {
+            var products = await _context.Tepisi
+                .Include(product => product.Dzaks)
+                .AsNoTracking()
+                .Where(product => !product.Disabled && product.Dzaks.Any(dzak => dzak.Sacks > 0 && dzak.Quantity > 0))
+                .OrderBy(product => product.Name)
+                .ThenBy(product => product.Model)
+                .ThenBy(product => product.Color)
+                .ToListAsync();
+
+            TextEncodingHelper.DecodeProductsForDisplay(products);
+
+            var model = new DzakProductListViewModel
+            {
+                Products = products
+                    .Select(product =>
+                    {
+                        var dzaks = product.Dzaks
+                            .Where(item => item.Sacks > 0 && item.Quantity > 0)
+                            .ToList();
+
+                        return new DzakProductListItemViewModel
+                        {
+                            ProductId = product.Id,
+                            ProductNumber = product.ProductNumber ?? string.Empty,
+                            Name = product.Name ?? string.Empty,
+                            Model = product.Model ?? string.Empty,
+                            Color = product.Color ?? string.Empty,
+                            Size = PoMjeriHelper.FormatSize(product.Width, product.Length),
+                            BaseQuantity = product.Quantity,
+                            DzakQuantity = DzakHelper.CalculateUnits(dzaks),
+                            EffectiveQuantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, dzaks),
+                            TotalSacks = DzakHelper.CalculateTotalSacks(dzaks)
+                        };
+                    })
+                    .ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin,superadmin,employee")]
+        public async Task<IActionResult> DzakDetails(int id)
+        {
+            var product = await _context.Tepisi
+                .Include(item => item.Dzaks)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == id && !item.Disabled);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            TextEncodingHelper.DecodeProductForDisplay(product);
+
+            var dzaks = product.Dzaks
+                .Where(item => item.Sacks > 0 && item.Quantity > 0)
+                .OrderByDescending(item => item.Quantity)
+                .ThenByDescending(item => item.Sacks)
+                .ToList();
+
+            var model = new DzakProductDetailsViewModel
+            {
+                ProductId = product.Id,
+                ProductNumber = product.ProductNumber ?? string.Empty,
+                Name = product.Name ?? string.Empty,
+                Model = product.Model ?? string.Empty,
+                Color = product.Color ?? string.Empty,
+                BaseQuantity = product.Quantity,
+                DzakQuantity = DzakHelper.CalculateUnits(dzaks),
+                EffectiveQuantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, dzaks),
+                Items = dzaks.Select(item => new DzakInstanceListItemViewModel
+                {
+                    Id = item.Id,
+                    Sacks = item.Sacks,
+                    Quantity = item.Quantity,
+                    Warehouse = item.Warehouse
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "admin,superadmin")]
+        public async Task<IActionResult> UpdateDzak(int id, int dzakId, int sacks, int quantity, string? warehouse)
+        {
+            if (sacks <= 0 || quantity <= 0)
+            {
+                TempData["InventoryGalleryErrorMessage"] = GetLocalizedText("SackRowPositiveValues", "Sack values must be greater than zero.");
+                return RedirectToAction(nameof(DzakDetails), new { id });
+            }
+
+            if (!TryNormalizeDzakWarehouse(warehouse, out var normalizedWarehouse))
+            {
+                TempData["InventoryGalleryErrorMessage"] = GetLocalizedText("InvalidWarehouse", "Warehouse must be Kašmir or Nagrada.");
+                return RedirectToAction(nameof(DzakDetails), new { id });
+            }
+
+            var product = await _context.Tepisi
+                .Include(item => item.Dzaks)
+                .FirstOrDefaultAsync(item => item.Id == id && !item.Disabled);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            var dzak = product.Dzaks.FirstOrDefault(item => item.Id == dzakId);
+            if (dzak == null)
+            {
+                return NotFound();
+            }
+
+            dzak.Sacks = sacks;
+            dzak.Quantity = quantity;
+            dzak.SackCapacity = quantity;
+            dzak.Warehouse = normalizedWarehouse;
+            NormalizeTrackedDzaksForProduct(product);
+            await _context.SaveChangesAsync();
+
+            TempData["InventoryGallerySuccessMessage"] = GetLocalizedText("SackUpdatedMessage", "Sack was updated successfully.");
+            return RedirectToAction(nameof(DzakDetails), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "admin,superadmin")]
+        public async Task<IActionResult> DeleteDzak(int id, int dzakId)
+        {
+            var dzak = await _context.Dzaks.FirstOrDefaultAsync(item => item.Id == dzakId && item.TepihId == id);
+            if (dzak == null)
+            {
+                return NotFound();
+            }
+
+            _context.Dzaks.Remove(dzak);
+            await _context.SaveChangesAsync();
+
+            TempData["InventoryGallerySuccessMessage"] = GetLocalizedText("SackDeletedMessage", "Sack was deleted successfully.");
+            return RedirectToAction(nameof(DzakDetails), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "admin,superadmin")]
+        public async Task<IActionResult> EmptyDzak(int id, int dzakId, int amountToEmpty)
+        {
+            if (amountToEmpty <= 0)
+            {
+                TempData["InventoryGalleryErrorMessage"] = GetLocalizedText("EnterPositiveAmountToEmpty", "Enter an amount greater than zero.");
+                return RedirectToAction(nameof(DzakDetails), new { id });
+            }
+
+            var product = await _context.Tepisi
+                .Include(item => item.Dzaks)
+                .FirstOrDefaultAsync(item => item.Id == id && !item.Disabled);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            var dzak = product.Dzaks.FirstOrDefault(item => item.Id == dzakId);
+            if (dzak == null)
+            {
+                return NotFound();
+            }
+
+            var totalAmount = DzakHelper.CalculateUnits(dzak);
+            if (amountToEmpty > totalAmount)
+            {
+                TempData["InventoryGalleryErrorMessage"] = string.Format(
+                    CultureInfo.CurrentCulture,
+                    GetLocalizedText("SackSelectionExceedsAvailableAmount", "Selected sack amount exceeds the available amount ({0})."),
+                    totalAmount);
+                return RedirectToAction(nameof(DzakDetails), new { id });
+            }
+
+            product.Quantity += amountToEmpty;
+            ApplyDzakDepletion(product, new Dictionary<int, int> { [dzakId] = amountToEmpty });
+            await _context.SaveChangesAsync();
+
+            TempData["InventoryGallerySuccessMessage"] = GetLocalizedText("SackEmptiedMessage", "Selected amount was transferred to the product quantity.");
+            return RedirectToAction(nameof(DzakDetails), new { id });
         }
 
         [HttpPost]
@@ -3188,7 +4538,7 @@ namespace Inventar.Controllers
                     }
 
                     var groupedProducts = from p in spovm.Products
-                                          group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price } into g
+                                          group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price, p.IsDzakSale } into g
                                           select new ReceiptViewModel
                                           {
                                               ProductNumber = g.Key.ProductNumber,
@@ -3198,19 +4548,21 @@ namespace Inventar.Controllers
                                               M2PerUnit = g.Key.M2PerUnit,
                                               M2Total = g.Sum(p => p.M2Total),
                                               Quantity = g.Sum(p => p.Quantity),
-                                              PriceTotal = g.Sum(p => p.PriceTotal)
+                                              PriceTotal = g.Sum(p => p.PriceTotal),
+                                              IsDzakSale = g.Key.IsDzakSale
                                           };
 
                     foreach (var item in groupedProducts)
                     {
-                        table.AddCell(CreateCenteredCell(item.ProductNumber));
-                        table.AddCell(CreateCenteredCell(item.Name));
-                        table.AddCell(CreateCenteredCell($"{Math.Round(item.Price, 2)}€"));
-                        table.AddCell(CreateCenteredCell(item.Size));
-                        table.AddCell(CreateCenteredCell(item.Quantity.ToString()));
-                        table.AddCell(CreateCenteredCell(item.M2PerUnit?.ToString() ?? ""));
-                        table.AddCell(CreateCenteredCell(item.M2Total?.ToString() ?? ""));
-                        table.AddCell(CreateCenteredCell($"{Math.Round(item.PriceTotal, 2)}€"));
+                        var rowBackgroundColor = item.IsDzakSale ? DzakRowHighlightHex : null;
+                        table.AddCell(CreateCenteredCell(item.ProductNumber, rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(item.Name, rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell($"{DecimalPrecision.Format(item.Price)}€", rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(item.Size, rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(item.Quantity.ToString(), rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2PerUnit), rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2Total), rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell($"{DecimalPrecision.Format(item.PriceTotal)}€", rowBackgroundColor));
 
                         totalPrice += item.PriceTotal;
                         totalM2 += item.M2Total;
@@ -3224,8 +4576,8 @@ namespace Inventar.Controllers
                     table.AddCell(CreateCenteredBoldCell(@Inventar.Resources.Resource.Total + ":").SetFontSize(9));
                     table.AddCell(CreateCenteredBoldCell(totalQuantity.ToString()).SetFontSize(9));
                     table.AddCell(CreateCenteredBoldCell(""));
-                    table.AddCell(CreateCenteredBoldCell($"{Math.Round(totalM2 ?? 0, 2)}").SetFontSize(9));
-                    table.AddCell(CreateCenteredBoldCell($"{Math.Round(totalPrice ?? 0, 2)}€").SetFontSize(9));
+                    table.AddCell(CreateCenteredBoldCell(DecimalPrecision.Format(totalM2 ?? 0m)).SetFontSize(9));
+                    table.AddCell(CreateCenteredBoldCell($"{DecimalPrecision.Format(totalPrice ?? 0m)}€").SetFontSize(9));
                 }
                 else
                 {
@@ -3245,7 +4597,7 @@ namespace Inventar.Controllers
                     }
 
                     var groupedProducts = from p in spovm.Products
-                                          group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price } into g
+                                          group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price, p.IsDzakSale } into g
                                           select new ReceiptViewModel
                                           {
                                               ProductNumber = g.Key.ProductNumber,
@@ -3255,16 +4607,18 @@ namespace Inventar.Controllers
                                               M2PerUnit = g.Key.M2PerUnit,
                                               M2Total = g.Sum(p => p.M2Total),
                                               Quantity = g.Sum(p => p.Quantity),
-                                              PriceTotal = g.Sum(p => p.PriceTotal)
+                                              PriceTotal = g.Sum(p => p.PriceTotal),
+                                              IsDzakSale = g.Key.IsDzakSale
                                           };
 
                     foreach (var item in groupedProducts)
                     {
-                        table.AddCell(CreateCenteredCell(item.Name));
-                        table.AddCell(CreateCenteredCell(item.Size));
-                        table.AddCell(CreateCenteredCell(item.Quantity.ToString()));
-                        table.AddCell(CreateCenteredCell(item.M2PerUnit?.ToString() ?? ""));
-                        table.AddCell(CreateCenteredCell(item.M2Total?.ToString() ?? ""));
+                        var rowBackgroundColor = item.IsDzakSale ? DzakRowHighlightHex : null;
+                        table.AddCell(CreateCenteredCell(item.Name, rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(item.Size, rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(item.Quantity.ToString(), rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2PerUnit), rowBackgroundColor));
+                        table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2Total), rowBackgroundColor));
 
                         totalPrice += item.PriceTotal;
                         totalM2 += item.M2Total;
@@ -3276,7 +4630,7 @@ namespace Inventar.Controllers
                     table.AddCell(CreateCenteredBoldCell(@Inventar.Resources.Resource.Total + ":"));
                     table.AddCell(CreateCenteredBoldCell(totalQuantity.ToString()));
                     table.AddCell(CreateCenteredBoldCell(""));
-                    table.AddCell(CreateCenteredBoldCell($"{Math.Round(totalM2 ?? 0, 2)}"));
+                    table.AddCell(CreateCenteredBoldCell(DecimalPrecision.Format(totalM2 ?? 0m)));
                 }
 
                 document.Add(table);
@@ -3302,6 +4656,11 @@ namespace Inventar.Controllers
                 var item = scannedProds.FirstOrDefault(i => i.LineId == lineId);
                 if (item != null)
                 {
+                    if (item.ExistingSaleId.HasValue)
+                    {
+                        return View("QRCodeScanning", scannedProds);
+                    }
+
                     scannedProds.Remove(item);
                     if (item.IsDirectSaleProduct)
                     {
@@ -3321,7 +4680,7 @@ namespace Inventar.Controllers
 
         [HttpPost]
         [Authorize(Roles = "admin,superadmin,employee")]
-        public async Task<IActionResult> UpdateQuantity(string lineId, string action)
+        public async Task<IActionResult> UpdateQuantity(string lineId, string action, int? quantity)
         {
             try
             {
@@ -3345,7 +4704,79 @@ namespace Inventar.Controllers
                     });
                 }
 
-                if (action == "increase")
+                if (item.IsDzakSale)
+                {
+                    return Json(new
+                    {
+                        qty = item.Quantity,
+                        m2Total = item.M2Total,
+                        priceTotal = item.PriceTotal,
+                        message = "Kolicina za dzak prodaju se mijenja kroz dzak formu."
+                    });
+                }
+
+                if (item.ExistingSaleId.HasValue)
+                {
+                    return Json(new
+                    {
+                        qty = item.Quantity,
+                        m2Total = item.M2Total,
+                        priceTotal = item.PriceTotal,
+                        message = GetLocalizedText(
+                            "ExistingSaleQuantityLocked",
+                            "An existing sale quantity cannot be changed while adding a new sale.")
+                    });
+                }
+
+                if (quantity.HasValue)
+                {
+                    if (quantity.Value < 1)
+                    {
+                        return Json(new
+                        {
+                            qty = item.Quantity,
+                            m2Total = item.M2Total,
+                            priceTotal = item.PriceTotal,
+                            maxQty = item.MaxAvailableQuantity,
+                            message = Inventar.Resources.Resource.InvalidQuantity
+                        });
+                    }
+
+                    if (item.PoMjeri)
+                    {
+                        var product = await _context.Tepisi.FirstOrDefaultAsync(p => p.Id == item.Id && !p.Disabled);
+                        if (product == null)
+                        {
+                            return NotFound(Inventar.Resources.Resource.ProductNotFound);
+                        }
+
+                        var availableLength = await GetSessionAwareRemainingLengthAsync(product, item.LineId);
+                        item.MaxAvailableQuantity = PoMjeriHelper.CalculateMaxAvailableQuantity(
+                            product.Width ?? 0,
+                            availableLength,
+                            item.Width ?? 0,
+                            item.Length ?? 0);
+
+                        if (quantity.Value > item.MaxAvailableQuantity)
+                        {
+                            item.Quantity = Math.Max(item.MaxAvailableQuantity, 1);
+                            RecalculateScannedProductTotals(item);
+                            HttpContext.Session.SetString("scannedProducts", JsonConvert.SerializeObject(scannedProds));
+
+                            return Json(new
+                            {
+                                qty = item.Quantity,
+                                m2Total = item.M2Total,
+                                priceTotal = item.PriceTotal,
+                                maxQty = item.MaxAvailableQuantity,
+                                message = string.Format(CultureInfo.CurrentCulture, Inventar.Resources.Resource.MaxPiecesForGivenProduct, item.MaxAvailableQuantity)
+                            });
+                        }
+                    }
+
+                    item.Quantity = quantity.Value;
+                }
+                else if (action == "increase")
                 {
                     if (item.PoMjeri)
                     {
@@ -3426,14 +4857,61 @@ namespace Inventar.Controllers
         }
 
 
-        private Cell CreateCenteredCell(string text)
+        private static iText.Kernel.Colors.DeviceRgb CreatePdfRgbColor(string hexColor)
         {
-            return new Cell()
+            var translatedColor = System.Drawing.ColorTranslator.FromHtml(hexColor);
+            return new iText.Kernel.Colors.DeviceRgb(translatedColor.R, translatedColor.G, translatedColor.B);
+        }
+
+        private static Cell ApplyPdfBackground(Cell cell, string? backgroundColorHex)
+        {
+            if (!string.IsNullOrWhiteSpace(backgroundColorHex))
+            {
+                cell.SetBackgroundColor(CreatePdfRgbColor(backgroundColorHex));
+            }
+
+            return cell;
+        }
+
+        private static void ApplyExcelRowBackground(IXLRow row, string? backgroundColorHex)
+        {
+            if (!string.IsNullOrWhiteSpace(backgroundColorHex))
+            {
+                row.Style.Fill.BackgroundColor = XLColor.FromHtml(backgroundColorHex);
+            }
+        }
+
+        private static string BuildExcelSumFormulaForSpecificRows(int columnNumber, IEnumerable<int> rowNumbers)
+        {
+            var references = rowNumbers
+                .Where(rowNumber => rowNumber > 0)
+                .Select(rowNumber => $"{XLHelper.GetColumnLetterFromNumber(columnNumber)}{rowNumber}")
+                .ToArray();
+
+            return references.Length > 0
+                ? $"=SUM({string.Join(",", references)})"
+                : "=0";
+        }
+
+        private static string BuildExcelSumFormulaForRange(int columnNumber, int startRow, int endRow)
+        {
+            if (startRow <= 0 || endRow < startRow)
+            {
+                return "=0";
+            }
+
+            var columnLetter = XLHelper.GetColumnLetterFromNumber(columnNumber);
+            return $"=SUM({columnLetter}{startRow}:{columnLetter}{endRow})";
+        }
+
+        private Cell CreateCenteredCell(string text, string? backgroundColorHex = null)
+        {
+            return ApplyPdfBackground(new Cell()
                 .Add(new iText.Layout.Element.Paragraph(text))
                     .SetTextAlignment(TextAlignment.CENTER)
                     .SetVerticalAlignment(VerticalAlignment.MIDDLE)
                     .SetPadding(1)
-                    .SetHeight(10);
+                    .SetHeight(10), backgroundColorHex);
         }
         private Cell CreateCenteredBoldCell(string text)
         {
@@ -3499,16 +4977,21 @@ namespace Inventar.Controllers
                                 .SetPadding(4));
                         }
 
-                        foreach (var row in request.Rows)
+                        for (var requestRowIndex = 0; requestRowIndex < request.Rows.Count; requestRowIndex++)
                         {
+                            var row = request.Rows[requestRowIndex];
+                            var rowBackgroundColor = request.RowBackgroundColors.Count > requestRowIndex
+                                ? request.RowBackgroundColors[requestRowIndex]
+                                : null;
+
                             for (var columnIndex = 0; columnIndex < request.ColumnHeaders.Count; columnIndex++)
                             {
                                 var cellValue = columnIndex < row.Count ? row[columnIndex] ?? string.Empty : string.Empty;
-                                table.AddCell(new Cell()
+                                table.AddCell(ApplyPdfBackground(new Cell()
                                     .Add(new Paragraph(cellValue).SetFontSize(8))
                                     .SetTextAlignment(TextAlignment.CENTER)
                                     .SetVerticalAlignment(VerticalAlignment.MIDDLE)
-                                    .SetPadding(4));
+                                    .SetPadding(4), rowBackgroundColor));
                             }
                         }
 
@@ -3567,15 +5050,38 @@ namespace Inventar.Controllers
                 var dataStartRow = currentRow + 1;
                 var rowIndex = dataStartRow;
 
-                foreach (var row in request.Rows)
+                for (var requestRowIndex = 0; requestRowIndex < request.Rows.Count; requestRowIndex++)
                 {
+                    var row = request.Rows[requestRowIndex];
                     for (var columnIndex = 0; columnIndex < columnCount; columnIndex++)
                     {
                         var cell = worksheet.Cell(rowIndex, columnIndex + 1);
-                        cell.Value = columnIndex < row.Count ? row[columnIndex] ?? string.Empty : string.Empty;
+                        var headerText = request.ColumnHeaders[columnIndex];
+                        var rawValue = columnIndex < row.Count ? row[columnIndex] ?? string.Empty : string.Empty;
+
+                        if (IsExcelHeader(headerText, AppResource.Price) && TryParseExcelDecimal(rawValue) is { } priceValue)
+                        {
+                            cell.Value = priceValue;
+                            cell.Style.NumberFormat.Format = "0.00\"€\"";
+                        }
+                        else if (IsExcelHeader(headerText, AppResource.Quantity) && TryParseExcelInteger(rawValue) is { } quantityValue)
+                        {
+                            cell.Value = quantityValue;
+                            cell.Style.NumberFormat.Format = "0";
+                        }
+                        else
+                        {
+                            cell.Value = rawValue;
+                        }
+
                         cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                         cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                         cell.Style.Alignment.WrapText = true;
+                    }
+
+                    if (request.RowBackgroundColors.Count > requestRowIndex)
+                    {
+                        ApplyExcelRowBackground(worksheet.Row(rowIndex), request.RowBackgroundColors[requestRowIndex]);
                     }
 
                     rowIndex++;
@@ -3643,6 +5149,14 @@ namespace Inventar.Controllers
         {
             try
             {
+                var saleEditContext = SaleEditSession.Get(HttpContext.Session);
+                if (saleEditContext != null)
+                {
+                    _sessionService.ClearScannedProducts(HttpContext.Session);
+                    SaleEditSession.Clear(HttpContext.Session);
+                    return Ok(new { redirectUrl = saleEditContext.ReturnToDetailsUrl });
+                }
+
                 var scannedProducts = GetScannedProducts();
                 var directSaleIds = scannedProducts
                     .Where(item => item.IsDirectSaleProduct)
@@ -3655,7 +5169,7 @@ namespace Inventar.Controllers
                 }
 
                 _sessionService.ClearScannedProducts(HttpContext.Session);
-                return Ok();
+                return Ok(new { redirectUrl = (string?)null });
             }
             catch (Exception ex)
             {
@@ -3672,6 +5186,12 @@ namespace Inventar.Controllers
             string color,
             string size)
         {
+            var canSearchByProductNumber = User.IsInRole("admin") || User.IsInRole("superadmin");
+            if (!canSearchByProductNumber)
+            {
+                productNumber = string.Empty;
+            }
+
             bool allEmpty =
                 string.IsNullOrWhiteSpace(productNumber) &&
                 string.IsNullOrWhiteSpace(name) &&
@@ -3777,6 +5297,8 @@ namespace Inventar.Controllers
             tepih.Model = TextEncodingHelper.NormalizeInput(tepih.Model) ?? string.Empty;
             tepih.BroaderCategory = TextEncodingHelper.NormalizeInput(tepih.BroaderCategory);
             tepih.NarrowerCategory = TextEncodingHelper.NormalizeInput(tepih.NarrowerCategory);
+            tepih.Shape = TextEncodingHelper.NormalizeInput(tepih.Shape);
+            tepih.Warehouse = TextEncodingHelper.NormalizeInput(tepih.Warehouse);
             tepih.Color = TextEncodingHelper.NormalizeInput(tepih.Color) ?? string.Empty;
             tepih.Description = TextEncodingHelper.NormalizeInput(tepih.Description);
             tepih.ShortDescription = TextEncodingHelper.NormalizeInput(tepih.ShortDescription);
@@ -3793,6 +5315,8 @@ namespace Inventar.Controllers
             tepih.Model = TextEncodingHelper.NormalizeInput(tepih.Model) ?? string.Empty;
             tepih.BroaderCategory = TextEncodingHelper.NormalizeInput(tepih.BroaderCategory);
             tepih.NarrowerCategory = TextEncodingHelper.NormalizeInput(tepih.NarrowerCategory);
+            tepih.Shape = TextEncodingHelper.NormalizeInput(tepih.Shape);
+            tepih.Warehouse = TextEncodingHelper.NormalizeInput(tepih.Warehouse);
             tepih.Color = TextEncodingHelper.NormalizeInput(tepih.Color) ?? string.Empty;
             tepih.Description = TextEncodingHelper.NormalizeInput(tepih.Description);
             tepih.ShortDescription = TextEncodingHelper.NormalizeInput(tepih.ShortDescription);
@@ -3865,52 +5389,69 @@ namespace Inventar.Controllers
 
                 ws.SheetView.FreezeRows(headerRow);
 
-                var groupedProducts = from p in spovm.Products
-                                      group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price, p.Rabat, p.PerM2} into g
-                                      select new ReceiptWithSellerViewModel
-                                      {
-                                          ProductNumber = g.Key.ProductNumber,
-                                          Name = g.Key.Name,
-                                          Price = g.Average(p => p.Price),
-                                          Size = $"{g.Key.Width}X{g.Key.Length}",
-                                          Length = g.Key.Length,
-                                          Width = g.Key.Width,
-                                          M2PerUnit = g.Key.M2PerUnit,
-                                          M2Total = g.Sum(p => p.M2Total),
-                                          Quantity = g.Sum(p => p.Quantity),
-                                          PriceTotal = g.Sum(p => p.PriceTotal),
-                                          Rabat = (int?)g.Average(p => p.Rabat)
-                                      };
+                var groupedProducts = (from p in spovm.Products
+                                       group p by new { p.Name, p.Length, p.Width, p.M2PerUnit, p.ProductNumber, p.Price, p.Rabat, p.PerM2, p.PoMjeri, p.IsDzakSale } into g
+                                       select new
+                                       {
+                                           Item = new ReceiptWithSellerViewModel
+                                           {
+                                               ProductNumber = g.Key.ProductNumber,
+                                               Name = g.Key.Name,
+                                               Price = g.Average(p => p.Price),
+                                               Size = $"{g.Key.Width}X{g.Key.Length}",
+                                               Length = g.Key.Length,
+                                               Width = g.Key.Width,
+                                               M2PerUnit = g.Key.M2PerUnit,
+                                               M2Total = g.Sum(p => p.M2Total),
+                                               Quantity = g.Sum(p => p.Quantity),
+                                               PriceTotal = g.Sum(p => p.PriceTotal),
+                                               Rabat = (int?)g.Average(p => p.Rabat),
+                                               PerM2 = g.Key.PerM2,
+                                               PoMjeri = g.Key.PoMjeri,
+                                               IsDzakSale = g.Key.IsDzakSale
+                                           },
+                                           IsM2Like = QuantitySplitHelper.IsM2Like(g.Key.PerM2, g.Key.PoMjeri)
+                                       }).ToList();
 
                 // === DATA ROWS ===
                 int row = headerRow + 1;
-                foreach (var p in groupedProducts) //spovm.Products
+                var quantityPerM2Rows = new List<int>();
+                var quantityPerUnitRows = new List<int>();
+                foreach (var groupedProduct in groupedProducts) //spovm.Products
                 {
+                    var p = groupedProduct.Item;
                     string sizeText = (p.Width.HasValue && p.Length.HasValue) ? $"{p.Width}X{p.Length}" : "";
 
-                    double? widthM = p.Width.HasValue ? p.Width.Value / 100.0 : (double?)null;
-                    double? lengthM = p.Length.HasValue ? p.Length.Value / 100.0 : (double?)null;
-
-                    double? m2PerUnit = null;
-                    if (/*p.PerM2 &&*/ widthM.HasValue && lengthM.HasValue)
-                        m2PerUnit = Math.Round(widthM.Value * lengthM.Value, 2);
+                    var m2PerUnit = DecimalPrecision.Round(p.M2PerUnit);
+                    var m2Total = DecimalPrecision.Round(p.M2Total);
+                    var discountedPrice = p.Rabat is > 0
+                        ? DecimalPrecision.Round(p.Price * (1m - p.Rabat.Value / 100m))
+                        : DecimalPrecision.Round(p.Price);
 
                     ws.Cell(row, 1).Value = p.ProductNumber ?? "";
                     ws.Cell(row, 2).Value = p.Name ?? "";
                     ws.Cell(row, 2).Style.Alignment.WrapText = true;
 
-                    double cijena = p.Rabat != null || p.Rabat > 0 ?(double)p.Price - ((double)p.Price * ((double)p.Rabat / 100)) : (double)p.Price;
+                    ws.Cell(row, 3).Value = discountedPrice;
+                    ws.Cell(row, 3).Style.NumberFormat.Format = "0.00\"€\"";
 
-                    ws.Cell(row, 3).Value = Convert.ToDouble(cijena);
-                    ws.Cell(row, 3).Style.NumberFormat.Format = "0.00 €";
+                    ws.Cell(row, 4).Value = p.Width.HasValue ? p.Width.Value : "";
+                    ws.Cell(row, 4).Style.NumberFormat.Format = "0";
 
-                    ws.Cell(row, 4).Value = widthM.HasValue ? widthM.Value : "";
-                    ws.Cell(row, 4).Style.NumberFormat.Format = "0.00";
-
-                    ws.Cell(row, 5).Value = lengthM.HasValue ? lengthM.Value : "";
-                    ws.Cell(row, 5).Style.NumberFormat.Format = "0.00";
+                    ws.Cell(row, 5).Value = p.Length.HasValue ? p.Length.Value : "";
+                    ws.Cell(row, 5).Style.NumberFormat.Format = "0";
 
                     ws.Cell(row, 6).Value = p.Quantity;
+                    ws.Cell(row, 6).Style.NumberFormat.Format = "0";
+                    if (groupedProduct.IsM2Like)
+                    {
+                        ws.Cell(row, 6).Style.Font.FontColor = XLColor.Green;
+                        quantityPerM2Rows.Add(row);
+                    }
+                    else
+                    {
+                        quantityPerUnitRows.Add(row);
+                    }
 
                     // m2 per unit
                     if (m2PerUnit.HasValue)
@@ -3920,18 +5461,22 @@ namespace Inventar.Controllers
                     }
                     else ws.Cell(row, 7).Value = "";
 
-                    // Total m2
-                    ws.Cell(row, 8).FormulaA1 = $"=IF(G{row}=\"\",\"\",G{row}*F{row})";
+                    // Keep the export aligned with the canonical server calculation used by the PDF.
+                    ws.Cell(row, 8).Value = m2Total.HasValue ? m2Total.Value : string.Empty;
                     ws.Cell(row, 8).Style.NumberFormat.Format = "0.00";
 
-                    // Total amount
-                    ws.Cell(row, 9).FormulaA1 = $"=IF(H{row}=\"\",C{row}*F{row},C{row}*H{row})";
-                    ws.Cell(row, 9).Style.NumberFormat.Format = "0.00 €";
+                    ws.Cell(row, 9).Value = DecimalPrecision.Round(p.PriceTotal);
+                    ws.Cell(row, 9).Style.NumberFormat.Format = "0.00\"€\"";
 
                     for (int c = 1; c <= 9; c++)
                     {
                         ws.Cell(row, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                         ws.Cell(row, c).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                    }
+
+                    if (p.IsDzakSale)
+                    {
+                        ApplyExcelRowBackground(ws.Row(row), DzakRowHighlightHex);
                     }
 
                     row++;
@@ -3940,32 +5485,41 @@ namespace Inventar.Controllers
                 int dataStart = headerRow + 1;
                 int dataEnd = row - 1;
 
-                // === TOTALS ROW ===
-                int totalsRow = dataEnd + 1;
+                int totalsPerM2Row = dataEnd + 1;
+                int totalsPerUnitRow = totalsPerM2Row + 1;
+                int totalsRow = totalsPerUnitRow + 1;
 
-                ws.Cell(totalsRow, 2).Value = "UKUPNO:";
-                ws.Cell(totalsRow, 2).Style.Font.Bold = true;
-
-                // TOTAL KOL. (column 6)
-                ws.Cell(totalsRow, 6).FormulaA1 = $"=SUM(F{dataStart}:F{dataEnd})";
-                ws.Cell(totalsRow, 6).Style.Font.Bold = true;
-
-                // TOTAL m² (column 8)
-                ws.Cell(totalsRow, 8).FormulaA1 = $"=SUM(H{dataStart}:H{dataEnd})";
-                ws.Cell(totalsRow, 8).Style.Font.Bold = true;
-                ws.Cell(totalsRow, 8).Style.NumberFormat.Format = "0.00";
-
-                // TOTAL amount (column 9)
-                ws.Cell(totalsRow, 9).FormulaA1 = $"=SUM(I{dataStart}:I{dataEnd})";
-                ws.Cell(totalsRow, 9).Style.Font.Bold = true;
-                ws.Cell(totalsRow, 9).Style.NumberFormat.Format = "0.00 €";
-
-                // Gray background
-                for (int c = 1; c <= 9; c++)
+                void StyleTotalsRow(int targetRow, XLColor backgroundColor)
                 {
-                    ws.Cell(totalsRow, c).Style.Fill.BackgroundColor = XLColor.LightGray;
-                    ws.Cell(totalsRow, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    for (int c = 1; c <= 9; c++)
+                    {
+                        ws.Cell(targetRow, c).Style.Fill.BackgroundColor = backgroundColor;
+                        ws.Cell(targetRow, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                        ws.Cell(targetRow, c).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                        ws.Cell(targetRow, c).Style.Font.Bold = true;
+                    }
                 }
+
+                ws.Range(totalsPerM2Row, 1, totalsPerM2Row, 5).Merge().Value = $"{AppResource.TotalQuantity} ({AppResource.PerM2})";
+                ws.Cell(totalsPerM2Row, 6).FormulaA1 = BuildExcelSumFormulaForSpecificRows(6, quantityPerM2Rows);
+                ws.Cell(totalsPerM2Row, 6).Style.NumberFormat.Format = "0";
+                ws.Cell(totalsPerM2Row, 6).Style.Font.FontColor = XLColor.Green;
+                StyleTotalsRow(totalsPerM2Row, XLColor.FromHtml("#F2F2F2"));
+                ws.Cell(totalsPerM2Row, 6).Style.Font.FontColor = XLColor.Green;
+
+                ws.Range(totalsPerUnitRow, 1, totalsPerUnitRow, 5).Merge().Value = $"{AppResource.TotalQuantity} ({AppResource.PerUnit})";
+                ws.Cell(totalsPerUnitRow, 6).FormulaA1 = BuildExcelSumFormulaForSpecificRows(6, quantityPerUnitRows);
+                ws.Cell(totalsPerUnitRow, 6).Style.NumberFormat.Format = "0";
+                StyleTotalsRow(totalsPerUnitRow, XLColor.FromHtml("#F2F2F2"));
+
+                ws.Range(totalsRow, 1, totalsRow, 5).Merge().Value = $"{AppResource.Total}:";
+                ws.Cell(totalsRow, 6).FormulaA1 = $"=SUM(F{totalsPerM2Row}:F{totalsPerUnitRow})";
+                ws.Cell(totalsRow, 6).Style.NumberFormat.Format = "0";
+                ws.Cell(totalsRow, 8).FormulaA1 = BuildExcelSumFormulaForRange(8, dataStart, dataEnd);
+                ws.Cell(totalsRow, 8).Style.NumberFormat.Format = "0.00";
+                ws.Cell(totalsRow, 9).FormulaA1 = BuildExcelSumFormulaForRange(9, dataStart, dataEnd);
+                ws.Cell(totalsRow, 9).Style.NumberFormat.Format = "0.00\"€\"";
+                StyleTotalsRow(totalsRow, XLColor.FromHtml("#D9EAD3"));
 
                 // === APPLY BORDERS TO HEADER + DATA + TOTALS ===
                 var tableRange = ws.Range(headerRow, 1, totalsRow, 9);

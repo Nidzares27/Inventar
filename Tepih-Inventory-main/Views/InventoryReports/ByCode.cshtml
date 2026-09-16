@@ -1,10 +1,12 @@
 @using System.Globalization
 @using System.Text.Json
+@using Inventar.Utils
 @model Inventar.ViewModels.InventoryReports.InventoryPrimaryReportPageViewModel
 @{
     ViewData["Title"] = "Izvjestaj po sifri";
     var initialGrandTotalM2 = Model.Groups.Sum(group => group.TotalM2);
-    var initialGrandTotalQuantity = Model.Groups.Sum(group => group.TotalQuantity);
+    var initialGrandTotalQuantityPerM2 = Model.Groups.Sum(group => group.TotalQuantityPerM2);
+    var initialGrandTotalQuantityPerUnit = Model.Groups.Sum(group => group.TotalQuantityPerUnit);
 
     var groupsJson = JsonSerializer.Serialize(
         Model.Groups.Select(group => new
@@ -12,21 +14,25 @@
             keyLabel = group.KeyLabel,
             totalM2 = group.TotalM2,
             totalQuantity = group.TotalQuantity,
+            totalQuantityPerM2 = group.TotalQuantityPerM2,
+            totalQuantityPerUnit = group.TotalQuantityPerUnit,
             rowSpan = group.RowSpan,
             productRows = group.ProductRows.Select(productRow => new
             {
                 productName = productRow.ProductName,
                 totalM2 = productRow.TotalM2,
-                totalQuantity = productRow.TotalQuantity
+                totalQuantity = productRow.TotalQuantity,
+                totalQuantityPerM2 = productRow.TotalQuantityPerM2,
+                totalQuantityPerUnit = productRow.TotalQuantityPerUnit
             })
         }));
 }
 
 <div class="inventory-report-page">
-    <div class="inventory-report-toolbar">
+    <div class="inventory-report-toolbar inventory-report-toolbar--new-table">
         <button type="button" id="toggleCustomTable" class="btn btn-primary">@Inventar.Resources.Resource.CreateNewTable</button>
 
-        <div class="inventory-report-toolbar__search">
+        <div class="inventory-report-toolbar__search" hidden>
             <input type="text"
                    id="customTableKey"
                    class="form-control"
@@ -38,7 +44,7 @@
                     <option value="@option"></option>
                 }
             </datalist>
-            <button type="button" id="addToCustomTable" class="btn btn-outline-primary" disabled>@Inventar.Resources.Resource.Add</button>
+            <span id="addToCustomTable" hidden aria-hidden="true"></span>
         </div>
     </div>
 
@@ -70,6 +76,7 @@
     <section class="inventory-report-card">
         <div class="inventory-report-card__header">
             <h2 class="inventory-report-card__title">@Inventar.Resources.Resource.ReportByProductNumber</h2>
+            <partial name="_WarehouseReportFilters" />
         </div>
 
         <div class="table-responsive">
@@ -82,7 +89,7 @@
                         <th>@Inventar.Resources.Resource.M2Total</th>
                     </tr>
                     <tr class="inventory-report-table__filters">
-                        <th>
+                        <th colspan="4">
                             <div class="inventory-report-filter-stack">
                                 <input type="text"
                                        id="keyFilter"
@@ -94,7 +101,6 @@
                                 </div>
                             </div>
                         </th>
-                        <th colspan="3"></th>
                     </tr>
                 </thead>
                 @foreach (var group in Model.Groups)
@@ -106,7 +112,9 @@
                             {
                                 ProductName = "-",
                                 TotalM2 = group.TotalM2,
-                                TotalQuantity = group.TotalQuantity
+                                TotalQuantity = group.TotalQuantity,
+                                TotalQuantityPerM2 = group.TotalQuantityPerM2,
+                                TotalQuantityPerUnit = group.TotalQuantityPerUnit
                             }
                         }
                         : group.ProductRows;
@@ -134,14 +142,14 @@
                                 }
 
                                 <td>@productRow.ProductName</td>
-                                <td>@productRow.TotalQuantity</td>
+                                <td>@Html.Raw(QuantitySplitHelper.FormatDisplayHtml(productRow.TotalQuantity, productRow.TotalQuantityPerM2, productRow.TotalQuantityPerUnit))</td>
                                 <td>@productRow.TotalM2.ToString("0.00", CultureInfo.InvariantCulture)</td>
                             </tr>
                         }
 
                         <tr class="inventory-report-row inventory-report-row--total">
                             <td><strong>@Inventar.Resources.Resource.Total</strong></td>
-                            <td><strong>@group.TotalQuantity</strong></td>
+                            <td><strong>@Html.Raw(QuantitySplitHelper.FormatDisplayHtml(group.TotalQuantity, group.TotalQuantityPerM2, group.TotalQuantityPerUnit))</strong></td>
                             <td><strong>@group.TotalM2.ToString("0.00", CultureInfo.InvariantCulture)</strong></td>
                         </tr>
                     </tbody>
@@ -149,7 +157,7 @@
                 <tbody>
                     <tr class="inventory-report-row inventory-report-row--grand-total">
                         <td colspan="2"><strong>@Inventar.Resources.Resource.OverallTotal</strong></td>
-                        <td id="mainGrandTotalQuantity"><strong>@initialGrandTotalQuantity</strong></td>
+                        <td id="mainGrandTotalQuantity"><strong>@Html.Raw(QuantitySplitHelper.FormatGrandTotalHtml(initialGrandTotalQuantityPerM2, initialGrandTotalQuantityPerUnit))</strong></td>
                         <td id="mainGrandTotalM2"><strong>@initialGrandTotalM2.ToString("0.00", CultureInfo.InvariantCulture)</strong></td>
                     </tr>
                 </tbody>
@@ -167,10 +175,16 @@
     </section>
 </div>
 
+<partial name="_NewTableWarehouseSelectionModal" />
+
 @section Scripts {
     <script>
         (function () {
             const reportGroups = @Html.Raw(groupsJson);
+            const quantityLabels = {
+                perM2: '@Inventar.Resources.Resource.PerM2',
+                perUnit: '@Inventar.Resources.Resource.PerUnit'
+            };
             const groupsByKey = Object.fromEntries(reportGroups.map(group => [group.keyLabel.toLowerCase(), group]));
 
             const toggleCustomTableButton = document.getElementById('toggleCustomTable');
@@ -247,14 +261,16 @@
 
                     totals.totalM2 += Number(group.totalM2 ?? 0);
                     totals.totalQuantity += Number(group.totalQuantity ?? 0);
+                    totals.totalQuantityPerM2 += Number(group.totalQuantityPerM2 ?? 0);
+                    totals.totalQuantityPerUnit += Number(group.totalQuantityPerUnit ?? 0);
                     return totals;
-                }, { totalM2: 0, totalQuantity: 0 });
+                }, { totalM2: 0, totalQuantity: 0, totalQuantityPerM2: 0, totalQuantityPerUnit: 0 });
             }
 
             function updateMainGrandTotals() {
                 const totals = calculateTotals(getSelectedMainKeys());
                 mainGrandTotalM2.innerHTML = `<strong>${formatNumber(totals.totalM2)}</strong>`;
-                mainGrandTotalQuantity.innerHTML = `<strong>${totals.totalQuantity}</strong>`;
+                mainGrandTotalQuantity.innerHTML = `<strong>${window.InventarQuantitySplit.formatGrandTotalHtml(totals.totalQuantityPerM2, totals.totalQuantityPerUnit, quantityLabels)}</strong>`;
             }
 
             function updateCustomTableButtons() {
@@ -278,6 +294,8 @@
 
                 let totalM2 = 0;
                 let totalQuantity = 0;
+                let totalQuantityPerM2 = 0;
+                let totalQuantityPerUnit = 0;
 
                 customTableBody.innerHTML = customKeys.map(groupKey => {
                     const group = groupsByKey[groupKey.toLowerCase()];
@@ -287,6 +305,8 @@
 
                     totalM2 += Number(group.totalM2 ?? 0);
                     totalQuantity += Number(group.totalQuantity ?? 0);
+                    totalQuantityPerM2 += Number(group.totalQuantityPerM2 ?? 0);
+                    totalQuantityPerUnit += Number(group.totalQuantityPerUnit ?? 0);
 
                     const productRows = group.productRows && group.productRows.length > 0
                         ? group.productRows
@@ -307,20 +327,20 @@
                                     </div>
                                 </td>` : ''}
                             <td>${escapeHtml(row.productName)}</td>
-                            <td>${row.totalQuantity ?? 0}</td>
+                            <td>${window.InventarQuantitySplit.formatDisplayHtml(row.totalQuantity ?? 0, row.totalQuantityPerM2 ?? 0, row.totalQuantityPerUnit ?? 0)}</td>
                             <td>${formatNumber(row.totalM2)}</td>
                         </tr>`).join('');
 
                     return productRowsHtml + `
                         <tr class="inventory-report-row--total">
                             <td><strong>@Inventar.Resources.Resource.Total</strong></td>
-                            <td><strong>${group.totalQuantity ?? 0}</strong></td>
+                            <td><strong>${window.InventarQuantitySplit.formatDisplayHtml(group.totalQuantity ?? 0, group.totalQuantityPerM2 ?? 0, group.totalQuantityPerUnit ?? 0)}</strong></td>
                             <td><strong>${formatNumber(group.totalM2)}</strong></td>
                         </tr>`;
                 }).join('') + `
                     <tr class="inventory-report-row--grand-total">
                         <td colspan="2"><strong>@Inventar.Resources.Resource.OverallTotal</strong></td>
-                        <td><strong>${totalQuantity}</strong></td>
+                        <td><strong>${window.InventarQuantitySplit.formatGrandTotalHtml(totalQuantityPerM2, totalQuantityPerUnit, quantityLabels)}</strong></td>
                         <td><strong>${formatNumber(totalM2)}</strong></td>
                     </tr>`;
 
@@ -371,6 +391,7 @@
             }
 
             async function downloadReport(url, payload, fileName) {
+                payload = { ...payload, ...(window.InventarWarehouseReportFilters?.getSelection() ?? {}) };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

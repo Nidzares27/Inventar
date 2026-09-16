@@ -10,6 +10,7 @@ namespace Inventar.ViewModels.Shared
         public string Name { get; set; }
         public string ProductNumber { get; set; }
         public string Model { get; set; }
+        public string? Warehouse { get; set; }
         [Range(1, int.MaxValue)]
         public int? Length { get; set; }
         [Range(1, int.MaxValue)]
@@ -24,6 +25,7 @@ namespace Inventar.ViewModels.Shared
         public bool PerM2 { get; set; }
         public decimal PriceTotal { get; set; }
         public bool IsDirectSaleProduct { get; set; }
+        public bool IsDzakSale { get; set; }
         [Range(0, int.MaxValue)]
         public int Quantity { get; set; }
         [Display(Name = "Customer Full Name")]

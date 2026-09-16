@@ -1,0 +1,227 @@
+@model Inventar.ViewModels.Inventory.DzakProductDetailsViewModel
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
+    var sacksText = resourceManager.GetString("Sacks") ?? "Sacks";
+    var sackQuantityText = resourceManager.GetString("SackQuantity") ?? "Quantity per sack";
+    var amountToEmptyText = resourceManager.GetString("AmountToEmpty") ?? "Amount to empty";
+    var emptyText = resourceManager.GetString("EmptySack") ?? "Empty";
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var isEmployee = User.IsInRole("employee") && !User.IsInRole("admin") && !User.IsInRole("superadmin");
+}
+
+<style>
+    .dzak-details-mobile-zoom {
+        width: 100%;
+    }
+
+    @@media (max-width: 768px) {
+        .dzak-details-mobile-zoom {
+            zoom: 0.38;
+        }
+
+        .dzak-details-mobile-zoom .table-responsive {
+            overflow-x: visible;
+        }
+
+        .dzak-details-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        .dzak-details-table--employee .dzak-details-table__dzak-column {
+            width: 32%;
+        }
+
+        .dzak-details-table--employee .dzak-details-table__warehouse-column {
+            width: 21%;
+        }
+
+        .dzak-details-table--employee .dzak-details-table__sacks-column {
+            width: 22%;
+        }
+
+        .dzak-details-table--employee .dzak-details-table__quantity-column {
+            width: 25%;
+        }
+
+        .dzak-details-table--admin .dzak-details-table__dzak-column {
+            width: 17%;
+        }
+
+        .dzak-details-table--admin .dzak-details-table__warehouse-column {
+            width: 14%;
+        }
+
+        .dzak-details-table--admin .dzak-details-table__sacks-column {
+            width: 9%;
+        }
+
+        .dzak-details-table--admin .dzak-details-table__quantity-column,
+        .dzak-details-table--admin .dzak-details-table__amount-column {
+            width: 12%;
+        }
+
+        .dzak-details-table--admin .dzak-details-table__action-column {
+            width: 12%;
+        }
+
+        .dzak-details-table th,
+        .dzak-details-table td {
+            padding: 0.35rem 0.25rem;
+            vertical-align: middle;
+        }
+
+        .dzak-details-table__dzak-cell {
+            white-space: nowrap;
+        }
+
+        .dzak-details-table select,
+        .dzak-details-table input:not([type="hidden"]) {
+            box-sizing: border-box;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: none !important;
+        }
+
+        .dzak-details-table button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 0.35rem 0.25rem !important;
+            white-space: normal;
+        }
+
+        .container-fluid {
+            padding-right: 0;
+            padding-left: 0;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <h2>@dzakText - @Model.Name / @Model.Model</h2>
+
+    @if (TempData["InventoryGallerySuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success">@successMessage</div>
+    }
+
+    @if (TempData["InventoryGalleryErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-warning">@errorMessage</div>
+    }
+
+    <div class="mb-3">
+        <strong>@Inventar.Resources.Resource.ProductNumber:</strong> @Model.ProductNumber
+        <span class="mx-2">|</span>
+        <strong>@Inventar.Resources.Resource.Color:</strong> @Model.Color
+        <span class="mx-2">|</span>
+        <strong>@Inventar.Resources.Resource.Quantity:</strong> @Model.EffectiveQuantity = @Model.BaseQuantity + (@Model.DzakQuantity)
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="alert alert-info">@(resourceManager.GetString("NoSacksAdded") ?? "No sacks were added.")</div>
+    }
+    else
+    {
+        <div class="dzak-details-mobile-zoom">
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered align-middle dzak-details-table inventory-table--role-large-text-mobile @(isEmployee ? "dzak-details-table--employee" : "dzak-details-table--admin")">
+                <colgroup>
+                    <col class="dzak-details-table__dzak-column" />
+                    <col class="dzak-details-table__warehouse-column" />
+                    <col class="dzak-details-table__sacks-column" />
+                    <col class="dzak-details-table__quantity-column" />
+                    @if (!isEmployee)
+                    {
+                        <col class="dzak-details-table__amount-column" />
+                        <col class="dzak-details-table__action-column" />
+                        <col class="dzak-details-table__action-column" />
+                        <col class="dzak-details-table__action-column" />
+                    }
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="dzak-details-table__dzak-cell">@dzakText</th>
+                        <th>@warehouseText</th>
+                        <th>@sacksText</th>
+                        <th>@sackQuantityText</th>
+                        @if (!isEmployee)
+                        {
+                            <th>@amountToEmptyText</th>
+                            <th>@Inventar.Resources.Resource.Edit</th>
+                            <th>@Inventar.Resources.Resource.Delete</th>
+                            <th>@emptyText</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var quantityGroup in Model.Items.GroupBy(item => item.Quantity).OrderByDescending(group => group.Key))
+                    {
+                        var groupedItems = quantityGroup.OrderBy(item => item.Warehouse).ThenByDescending(item => item.Sacks).ToList();
+                        for (var rowIndex = 0; rowIndex < groupedItems.Count; rowIndex++)
+                        {
+                            var item = groupedItems[rowIndex];
+                            var updateFormId = $"update-dzak-{item.Id}";
+                            var deleteFormId = $"delete-dzak-{item.Id}";
+                            var emptyFormId = $"empty-dzak-{item.Id}";
+                            <tr>
+                                @if (rowIndex == 0)
+                                {
+                                    <td class="dzak-details-table__dzak-cell" rowspan="@groupedItems.Count"><strong>@groupedItems.Sum(groupedItem => groupedItem.Sacks) x @quantityGroup.Key</strong></td>
+                                }
+                                <td>
+                                    <select name="warehouse" class="form-select form-select-sm" style="min-width:120px;" form="@updateFormId" disabled="@isEmployee">
+                                        <option value="" selected="@(string.IsNullOrWhiteSpace(item.Warehouse))">--</option>
+                                        <option value="@Inventar.Models.Tepih.KasmirWarehouseValue" selected="@(string.Equals(item.Warehouse, Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.Ordinal))">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                                        <option value="@Inventar.Models.Tepih.NagradaWarehouseValue" selected="@(string.Equals(item.Warehouse, Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.Ordinal))">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="sacks" value="@item.Sacks" min="1" class="form-control form-control-sm" style="max-width:90px;" form="@updateFormId" disabled="@isEmployee" />
+                                </td>
+                                <td>
+                                    <input type="number" name="quantity" value="@item.Quantity" min="1" class="form-control form-control-sm" style="max-width:110px;" form="@updateFormId" disabled="@isEmployee" />
+                                </td>
+                                @if (!isEmployee)
+                                {
+                                    <td>
+                                        <input type="number" name="amountToEmpty" value="" min="1" max="@item.TotalAmount" class="form-control form-control-sm" style="max-width:110px;" form="@emptyFormId" />
+                                    </td>
+                                    <td>
+                                        <form id="@updateFormId" asp-action="UpdateDzak" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@Model.ProductId" />
+                                            <input type="hidden" name="dzakId" value="@item.Id" />
+                                        </form>
+                                        <button type="submit" form="@updateFormId" class="btn btn-sm btn-primary">@Inventar.Resources.Resource.Edit</button>
+                                    </td>
+                                    <td>
+                                        <form id="@deleteFormId" asp-action="DeleteDzak" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@Model.ProductId" />
+                                            <input type="hidden" name="dzakId" value="@item.Id" />
+                                        </form>
+                                        <button type="submit" form="@deleteFormId" class="btn btn-sm btn-danger">@Inventar.Resources.Resource.Delete</button>
+                                    </td>
+                                    <td>
+                                        <form id="@emptyFormId" asp-action="EmptyDzak" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@Model.ProductId" />
+                                            <input type="hidden" name="dzakId" value="@item.Id" />
+                                        </form>
+                                        <button type="submit" form="@emptyFormId" class="btn btn-sm btn-success">@emptyText</button>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <a asp-action="Dzak" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
+</div>

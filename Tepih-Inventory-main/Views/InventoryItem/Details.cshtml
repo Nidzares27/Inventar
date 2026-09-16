@@ -1,8 +1,9 @@
-@model Inventar.Models.Tepih
+@model Inventar.ViewModels.Inventory.InventoryItemDetailsViewModel
 <link rel="stylesheet" href="~/css/Details.css" asp-append-version="true" />
 
 @{
     ViewData["Title"] = "Details";
+    var shapeText = Inventar.Resources.Resource.ResourceManager.GetString("Shape") ?? "Shape";
 }
 
 <div class="details-page">
@@ -10,40 +11,44 @@
 
     <table class="custom-table custom-table--details">
         <tr>
-            <th>@Html.DisplayNameFor(model => model.Id)</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Id)</td>
+            <th>Id</th>
+            <td class="details-page__value">@Model.Id</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.Name</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Name)</td>
+            <td class="details-page__value">@Model.Name</td>
         </tr>
-        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+        @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("admin") || User.IsInRole("superadmin")))
         {
             <tr>
                 <th>@Inventar.Resources.Resource.ProductNumber</th>
-                <td class="details-page__value">@Html.DisplayFor(model => model.ProductNumber)</td>
+                <td class="details-page__value">@Model.ProductNumber</td>
             </tr>
         }
         <tr>
-            <th>@Html.DisplayNameFor(model => model.Model)</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Model)</td>
+            <th>@Inventar.Resources.Resource.Model</th>
+            <td class="details-page__value">@Model.Model</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.BroaderCategory</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.BroaderCategory)</td>
+            <td class="details-page__value">@Model.BroaderCategory</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.NarrowerCategory</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.NarrowerCategory)</td>
+            <td class="details-page__value">@Model.NarrowerCategory</td>
+        </tr>
+        <tr>
+            <th>@shapeText</th>
+            <td class="details-page__value">@Model.Shape</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.DateTime</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.DateTime)</td>
+            <td class="details-page__value">@Model.DateTime</td>
         </tr>
         <tr>
             <th>
-                <div class="details-page__qr-header">
-                    <span>@Html.DisplayNameFor(model => model.QRCodeUrl)</span>
+                <div class="details-page__qr-header" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.4rem;">
+                    <span>@Inventar.Resources.Resource.QRCodeUrlLabel</span>
                     @if (!string.IsNullOrEmpty(Model.QRCodeUrl))
                     {
                         <a asp-controller="Pdf"
@@ -51,15 +56,16 @@
                            asp-route-id="@Model.Id"
                            class="details-page__qr-print-link"
                            title="Print QR PDF"
-                           aria-label="Print QR PDF">
+                           aria-label="Print QR PDF"
+                           style="font-size:2rem; line-height:1;">
                             <i class="bi bi-printer"></i>
                         </a>
                     }
                 </div>
             </th>
             <td class="details-page__value">
-                <span class="details-page__qr-url">@Html.DisplayFor(model => model.QRCodeUrl)</span>
-                <div class="details-page__qr-code">
+                <span class="details-page__qr-url">@Model.QRCodeUrl</span>
+                <div class="details-page__qr-code" style="text-align:center;">
                     @if (!string.IsNullOrEmpty(Model.QRCodeUrl))
                     {
                         <img src="@Model.QRCodeUrl" alt="QR Code" class="img-fluid rounded" style="max-height:150px;" />
@@ -73,21 +79,35 @@
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.Quantity</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Quantity)</td>
+            <td class="details-page__value">
+                @if (Model.QuantityLines.Count <= 1)
+                {
+                    @Model.Quantity
+                }
+                else
+                {
+                    <div style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:0.25rem; text-align:left;">
+                        @foreach (var quantityLine in Model.QuantityLines)
+                        {
+                            <div>@quantityLine</div>
+                        }
+                    </div>
+                }
+            </td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.Length</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Length)</td>
+            <td class="details-page__value">@Model.Length</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.Width</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Width)</td>
+            <td class="details-page__value">@Model.Width</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.Color</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Color)</td>
+            <td class="details-page__value">@Model.Color</td>
         </tr>
-        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+        @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("admin") || User.IsInRole("superadmin")))
         {
             <tr>
                 <th>@Inventar.Resources.Resource.Price</th>
@@ -96,28 +116,28 @@
         }
         <tr>
             <th>@Inventar.Resources.Resource.PerM2</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.PerM2)</td>
+            <td class="details-page__value">@Model.PerM2</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.PerMeasure</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.PoMjeri)</td>
+            <td class="details-page__value">@Model.PoMjeri</td>
         </tr>
-        @if (Model.PoMjeri)
+        @if (Model.PoMjeri && !string.IsNullOrWhiteSpace(Model.UnID))
         {
             <tr>
                 <th>UnID</th>
-                <td class="details-page__value">@Html.DisplayFor(model => model.UnID)</td>
+                <td class="details-page__value">@Model.UnID</td>
             </tr>
         }
         <tr>
             <th>@Inventar.Resources.Resource.Description</th>
-            <td class="details-page__value">@Html.DisplayFor(model => model.Description)</td>
+            <td class="details-page__value">@Model.Description</td>
         </tr>
     </table>
 
     <div class="details-page__actions">
         <a asp-action="Index" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
-        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+        @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("admin") || User.IsInRole("superadmin")))
         {
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">@Inventar.Resources.Resource.Edit</a>
         }

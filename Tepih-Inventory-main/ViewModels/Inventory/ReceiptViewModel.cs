@@ -18,5 +18,6 @@ namespace Inventar.ViewModels.Inventory
         [Range(0, int.MaxValue)]
         public decimal Price { get; set; }
         public decimal PriceTotal { get; set; }
+        public bool IsDzakSale { get; set; }
     }
 }

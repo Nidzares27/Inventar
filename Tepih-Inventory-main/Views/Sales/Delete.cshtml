@@ -3,6 +3,8 @@
 
 @{
     ViewData["Title"] = "Delete";
+    var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
+    var saleDateIso = ViewBag.SaleDateIso as string;
 }
 
 <h1>@Inventar.Resources.Resource.DeleteSale</h1>
@@ -43,6 +45,8 @@
         <input type="hidden" asp-for="VrijemeProdaje" />
         <input type="hidden" name="returnUrl" value="@Context.Request.Query["returnUrl"]" />
         <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
+        <input type="hidden" name="groupByDay" value="@isGroupedByDay" />
+        <input type="hidden" name="saleDate" value="@saleDateIso" />
         <input type="submit" value="@Inventar.Resources.Resource.Delete" class="btn btn-danger large-button" />
     </form>
 </div>
