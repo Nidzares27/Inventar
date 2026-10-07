@@ -1004,13 +1004,14 @@ namespace Inventar.Controllers
 
             if (products.Count == 0)
             {
-                _logger.LogWarning(
-                    "Grouped QR code details not found for group {ProductNumber}/{Name}/{Model}/{Color}.",
-                    productNumber,
-                    name,
-                    model,
-                    color);
-                return NotFound("No products were found for the selected group.");
+                return View(new GroupedQrCodeDetailsViewModel
+                {
+                    ProductNumber = productNumber,
+                    Name = name,
+                    Model = model,
+                    Color = color,
+                    Products = []
+                });
             }
 
             TextEncodingHelper.DecodeProductsForDisplay(products);
@@ -1095,6 +1096,7 @@ namespace Inventar.Controllers
                 BroaderCategory = tepih.BroaderCategory,
                 NarrowerCategory = tepih.NarrowerCategory,
                 Shape = tepih.Shape,
+                Warehouse = tepih.Warehouse,
                 DateTime = tepih.DateTime,
                 QRCodeUrl = tepih.QRCodeUrl,
                 Quantity = DzakHelper.CalculateEffectiveQuantity(tepih.Quantity, dzaks),

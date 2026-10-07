@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Edit";
     var isSlugReadOnly = User.IsInRole("admin") && !User.IsInRole("superadmin");
+    var shapeText = Inventar.Resources.Resource.ResourceManager.GetString("Shape") ?? "Shape";
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
 <h1>@Inventar.Resources.Resource.EditProduct</h1>
@@ -63,13 +65,29 @@
                 <input asp-for="UnID" class="form-control" readonly />
             </div>
 
-            <div class="col-sm-4">
+            <div class="col-lg-3 col-sm-6">
+                <label asp-for="Shape" class="control-label">@shapeText</label>
+                <input asp-for="Shape" class="form-control" />
+                <span asp-validation-for="Shape" class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-3 col-sm-6">
+                <label asp-for="Warehouse" class="control-label">@warehouseText</label>
+                <select asp-for="Warehouse" class="form-select">
+                    <option value="">--</option>
+                    <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
+                    <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
+                </select>
+                <span asp-validation-for="Warehouse" class="text-danger"></span>
+            </div>
+
+            <div class="col-lg-2 col-sm-6">
                 <label asp-for="DateTime" class="control-label">@Inventar.Resources.Resource.DateTime</label>
                 <input asp-for="DateTime" class="form-control" readonly />
                 <span asp-validation-for="DateTime" class="text-danger"></span>
             </div>
 
-            <div class="col-sm-4">
+            <div class="col-lg-4 col-sm-6">
                 <label asp-for="QRCodeUrl" class="control-label">QR Code Url</label>
                 <input asp-for="QRCodeUrl" class="form-control" readonly />
             </div>

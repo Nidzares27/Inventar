@@ -3,6 +3,8 @@
 
 @{
     ViewData["Title"] = "Details";
+    var shapeText = Inventar.Resources.Resource.ResourceManager.GetString("Shape") ?? "Shape";
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
     var storefrontImages = Model.ProductImages?
         .Where(image => !image.Disabled && Inventar.Utils.ProductMediaFolders.IsStorefrontMedia(image.CloudinaryPublicId))
         .OrderBy(image => image.SortOrder)
@@ -41,6 +43,14 @@
         <tr>
             <th>@Inventar.Resources.Resource.NarrowerCategory</th>
             <td class="details-page__value">@Html.DisplayFor(model => model.NarrowerCategory)</td>
+        </tr>
+        <tr>
+            <th>@warehouseText</th>
+            <td class="details-page__value">@Html.DisplayFor(model => model.Warehouse)</td>
+        </tr>
+        <tr>
+            <th>@shapeText</th>
+            <td class="details-page__value">@Html.DisplayFor(model => model.Shape)</td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.DateTime</th>

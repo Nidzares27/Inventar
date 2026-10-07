@@ -657,11 +657,9 @@ namespace Inventar.Controllers
         {
             var products = await GetActiveInventoryReportRowsAsync(onlyPerM2, warehouseFilter);
             var selected = NormalizeSelection(selectedNames);
-            var productNumberCountsByName = BuildProductNumberCountsByName(products);
-
             return products
                 .GroupBy(
-                    item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                    BuildReportProductNameLabel,
                     StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected) || group.Any(item => IsSelected(item.ProductName, selected)))
                 .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
@@ -739,12 +737,10 @@ namespace Inventar.Controllers
         {
             var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
             var selected = NormalizeSelection(selectedNames);
-            var productNumberCountsByName = BuildProductNumberCountsByName(products);
-
             return products
                 .Where(item => !item.PerM2)
                 .GroupBy(
-                    item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                    BuildReportProductNameLabel,
                     StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected) || group.Any(item => IsSelected(item.ProductName, selected)))
                 .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
@@ -762,8 +758,6 @@ namespace Inventar.Controllers
         {
             var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
             var selected = NormalizeSelection(selectedSizes);
-            var productNumberCountsByName = BuildProductNumberCountsByName(products);
-
             return products
                 .GroupBy(item => BuildInventorySizeLabel(item), StringComparer.OrdinalIgnoreCase)
                 .Select(group => new
@@ -781,7 +775,7 @@ namespace Inventar.Controllers
                     SizeLabel = group.SizeLabel,
                     ProductRows = group.Items
                         .GroupBy(
-                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            BuildReportProductNameLabel,
                             StringComparer.OrdinalIgnoreCase)
                         .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new InventorySizeReportProductSummaryViewModel
@@ -808,8 +802,6 @@ namespace Inventar.Controllers
         {
             var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
             var selected = NormalizeSelection(selectedColors);
-            var productNumberCountsByName = BuildProductNumberCountsByName(products);
-
             return products
                 .GroupBy(item => BuildColorLabel(item.Color), StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected))
@@ -819,7 +811,7 @@ namespace Inventar.Controllers
                     Color = group.Key,
                     ProductGroups = group
                         .GroupBy(
-                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            BuildReportProductNameLabel,
                             StringComparer.OrdinalIgnoreCase)
                         .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new InventoryColorReportProductGroupViewModel
@@ -3315,27 +3307,9 @@ namespace Inventar.Controllers
             return string.IsNullOrWhiteSpace(productNumber) ? "-" : productNumber.Trim();
         }
 
-        private static IReadOnlyDictionary<string, int> BuildProductNumberCountsByName(
-            IEnumerable<InventoryReportRow> rows)
+        private static string BuildReportProductNameLabel(InventoryReportRow row)
         {
-            return rows
-                .GroupBy(item => item.ProductName, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group
-                        .Select(item => BuildProductNumberLabel(item.ProductNumber))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .Count(),
-                    StringComparer.OrdinalIgnoreCase);
-        }
-
-        private static string BuildReportProductNameLabel(
-            InventoryReportRow row,
-            IReadOnlyDictionary<string, int> productNumberCountsByName)
-        {
-            return productNumberCountsByName.TryGetValue(row.ProductName, out var productNumberCount) && productNumberCount > 1
-                ? $"{row.ProductName} ({BuildProductNumberLabel(row.ProductNumber)})"
-                : row.ProductName;
+            return $"{row.ProductName} ({BuildProductNumberLabel(row.ProductNumber)})";
         }
 
         private static decimal CalculateInventoryRowTotalPrice(InventoryReportRow item)

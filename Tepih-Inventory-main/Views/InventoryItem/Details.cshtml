@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Details";
     var shapeText = Inventar.Resources.Resource.ResourceManager.GetString("Shape") ?? "Shape";
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
 <div class="details-page">
@@ -36,6 +37,10 @@
         <tr>
             <th>@Inventar.Resources.Resource.NarrowerCategory</th>
             <td class="details-page__value">@Model.NarrowerCategory</td>
+        </tr>
+        <tr>
+            <th>@warehouseText</th>
+            <td class="details-page__value">@Model.Warehouse</td>
         </tr>
         <tr>
             <th>@shapeText</th>

@@ -196,6 +196,7 @@ namespace Inventar.Controllers
                 BroaderCategory = tepih.BroaderCategory,
                 NarrowerCategory = tepih.NarrowerCategory,
                 Shape = tepih.Shape,
+                Warehouse = tepih.Warehouse,
                 DateTime = tepih.DateTime,
                 Quantity = tepih.Quantity,
                 QRCodeUrl = tepih.QRCodeUrl,
@@ -234,11 +235,21 @@ namespace Inventar.Controllers
             tepihVM.BroaderCategory = TextEncodingHelper.NormalizeInput(tepihVM.BroaderCategory);
             tepihVM.NarrowerCategory = TextEncodingHelper.NormalizeInput(tepihVM.NarrowerCategory);
             tepihVM.Shape = TextEncodingHelper.NormalizeInput(tepihVM.Shape);
+            tepihVM.Warehouse = TextEncodingHelper.NormalizeInput(tepihVM.Warehouse);
             tepihVM.Description = TextEncodingHelper.NormalizeInput(tepihVM.Description);
             tepihVM.ShortDescription = TextEncodingHelper.NormalizeInput(tepihVM.ShortDescription);
             tepihVM.SeoTitle = TextEncodingHelper.NormalizeInput(tepihVM.SeoTitle);
             tepihVM.SeoDescription = TextEncodingHelper.NormalizeInput(tepihVM.SeoDescription);
             tepihVM.Slug = TextEncodingHelper.NormalizeInput(tepihVM.Slug);
+
+            if (!Tepih.TryNormalizeWarehouse(tepihVM.Warehouse, out var normalizedWarehouse))
+            {
+                ModelState.AddModelError(nameof(EditTepihViewModel.Warehouse), Inventar.Resources.Resource.InvalidWarehouse);
+            }
+            else
+            {
+                tepihVM.Warehouse = normalizedWarehouse;
+            }
 
             if (!ModelState.IsValid)
             {
@@ -277,8 +288,8 @@ namespace Inventar.Controllers
                 Model = tepihVM.Model,
                 BroaderCategory = ProductCategoryHelper.Normalize(tepihVM.BroaderCategory),
                 NarrowerCategory = ProductCategoryHelper.Normalize(tepihVM.NarrowerCategory),
-                Shape = existingProduct.Shape,
-                Warehouse = existingProduct.Warehouse,
+                Shape = tepihVM.Shape,
+                Warehouse = tepihVM.Warehouse,
                 DateTime = tepihVM.DateTime,
                 Quantity = tepihVM.Quantity,
                 QRCodeUrl = tepihVM.QRCodeUrl,

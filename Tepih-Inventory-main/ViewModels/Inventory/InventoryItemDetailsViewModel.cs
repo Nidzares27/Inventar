@@ -9,6 +9,7 @@ namespace Inventar.ViewModels.Inventory
         public string? BroaderCategory { get; set; }
         public string? NarrowerCategory { get; set; }
         public string? Shape { get; set; }
+        public string? Warehouse { get; set; }
         public string? DateTime { get; set; }
         public string? QRCodeUrl { get; set; }
         public int Quantity { get; set; }

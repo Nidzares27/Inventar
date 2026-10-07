@@ -400,8 +400,6 @@ namespace Inventar.Controllers
         {
             var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
             var selected = NormalizeSelection(selectedSizes);
-            var productNumberCountsByName = BuildProductNumberCountsByName(rows);
-
             return rows
                 .GroupBy(item => new
                 {
@@ -418,7 +416,7 @@ namespace Inventar.Controllers
                     KeyLabel = group.Key.Label,
                     ProductRows = group
                         .GroupBy(
-                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            BuildReportProductNameLabel,
                             StringComparer.OrdinalIgnoreCase)
                         .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new SalesProductSummaryViewModel
@@ -446,8 +444,6 @@ namespace Inventar.Controllers
         {
             var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
             var selected = NormalizeSelection(selectedColors);
-            var productNumberCountsByName = BuildProductNumberCountsByName(rows);
-
             return rows
                 .GroupBy(item => BuildColorLabel(item.Color), StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected))
@@ -457,7 +453,7 @@ namespace Inventar.Controllers
                     Color = group.Key,
                     ProductGroups = group
                         .GroupBy(
-                            item => BuildReportProductNameLabel(item, productNumberCountsByName),
+                            BuildReportProductNameLabel,
                             StringComparer.OrdinalIgnoreCase)
                         .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
                         .Select(nameGroup => new SalesColorReportProductGroupViewModel
@@ -2060,29 +2056,10 @@ namespace Inventar.Controllers
             return string.IsNullOrWhiteSpace(productNumber) ? "-" : productNumber.Trim();
         }
 
-        private static IReadOnlyDictionary<string, int> BuildProductNumberCountsByName(
-            IEnumerable<SaleReportRow> rows)
-        {
-            return rows
-                .GroupBy(item => BuildProductNameLabel(item.ProductName), StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group
-                        .Select(item => BuildProductNumberLabel(item.ProductNumber))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .Count(),
-                    StringComparer.OrdinalIgnoreCase);
-        }
-
-        private static string BuildReportProductNameLabel(
-            SaleReportRow row,
-            IReadOnlyDictionary<string, int> productNumberCountsByName)
+        private static string BuildReportProductNameLabel(SaleReportRow row)
         {
             var productName = BuildProductNameLabel(row.ProductName);
-
-            return productNumberCountsByName.TryGetValue(productName, out var productNumberCount) && productNumberCount > 1
-                ? $"{productName} ({BuildProductNumberLabel(row.ProductNumber)})"
-                : productName;
+            return $"{productName} ({BuildProductNumberLabel(row.ProductNumber)})";
         }
 
         private static string BuildHeadingWithPeriod(string heading, DateTime? startDate, DateTime? endDate)

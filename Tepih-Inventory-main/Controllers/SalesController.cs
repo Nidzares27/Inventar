@@ -362,13 +362,24 @@ namespace Inventar.Controllers
             return (true, string.Empty);
         }
 
-        public async Task<IActionResult> Index(bool groupByDay = true)
+        public async Task<IActionResult> Index(
+            bool groupByDay = true,
+            bool? includeKasmir = null,
+            bool? includeNagrada = null)
         {
             try
             {
+                var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+                var selectedProductIds = warehouseFilter
+                    .ApplyToProducts(_context.Tepisi.AsNoTracking())
+                    .Select(product => product.Id);
+
                 var sales = await _context.Prodaje
                     .Include(sale => sale.Tepih)
-                    .Where(sale => sale.Disabled != true && sale.Tepih.Disabled != true)
+                    .Where(sale =>
+                        sale.Disabled != true &&
+                        sale.Tepih.Disabled != true &&
+                        selectedProductIds.Contains(sale.TepihId))
                     .AsNoTracking()
                     .ToListAsync();
 
@@ -439,6 +450,8 @@ namespace Inventar.Controllers
                     ? Inventar.Resources.Resource.SalesByDay
                     : Inventar.Resources.Resource.SalesGrouped;
                 ViewBag.ToggleGroupingText = GetLocalizedToggleText(groupByDay);
+                ViewData["SalesIndexIncludeKasmir"] = warehouseFilter.IncludeKasmir;
+                ViewData["SalesIndexIncludeNagrada"] = warehouseFilter.IncludeNagrada;
 
                 return View(query);
             }

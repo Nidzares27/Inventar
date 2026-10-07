@@ -2,6 +2,9 @@
 @model IEnumerable<SummaryViewModel>
 @{
     var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
+    var includeKasmir = (bool?)ViewData["SalesIndexIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["SalesIndexIncludeNagrada"] ?? true;
+    var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
 <style>
@@ -47,10 +50,15 @@
         justify-content: space-between;
         gap: 1rem;
         margin-bottom: 1rem;
+        flex-wrap: wrap;
     }
 
     .sales-index__toggle {
         margin-left: auto;
+    }
+
+    .sales-index__warehouse-filters {
+        margin: 0;
     }
 
     @@media (max-width: 768px) {
@@ -76,7 +84,17 @@
             flex-wrap: wrap;
         }
 
+        .sales-index__header h2 {
+            order: 1;
+        }
+
+        .sales-index__warehouse-filters {
+            order: 2;
+            margin-left: auto;
+        }
+
         .sales-index__toggle {
+            order: 3;
             width: 100%;
             margin-left: 0;
         }
@@ -123,9 +141,20 @@
     <div class="sales-index__header">
         <h2 style="margin-bottom:0;">@ViewBag.SalesIndexHeading</h2>
         <a class="btn btn-outline-primary sales-index__toggle"
-           href="@Url.Action("Index", "Sales", new { groupByDay = !isGroupedByDay })">
+           href="@Url.Action("Index", "Sales", new { groupByDay = !isGroupedByDay, includeKasmir, includeNagrada })">
             @ViewBag.ToggleGroupingText
         </a>
+        <fieldset class="inventory-table__warehouse-filters sales-index__warehouse-filters">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="salesIndexWarehouseKasmirFilter">
+                <input id="salesIndexWarehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="salesIndexWarehouseNagradaFilter">
+                <input id="salesIndexWarehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
     </div>
 
     <div class="sales-mobile-zoom">
@@ -240,6 +269,8 @@
 
     <script>
         $(document).ready(function () {
+            var warehouseKasmirFilter = $('#salesIndexWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#salesIndexWarehouseNagradaFilter');
             var table = $('#SalesTable').DataTable({
                 "paging": true,
                 "pageLength": 10,
@@ -299,6 +330,14 @@
             $('#showColoredGroupsOnly').on('change', function () {
                 table.draw();
                 updateTotals();
+            });
+
+            warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', function () {
+                var url = new URL(window.location.href);
+                url.searchParams.set('includeKasmir', warehouseKasmirFilter.is(':checked').toString());
+                url.searchParams.set('includeNagrada', warehouseNagradaFilter.is(':checked').toString());
+                window.InventarPageLoader?.showForNavigation();
+                window.location.assign(url.toString());
             });
 
             $('#SalesTable thead tr:eq(1) th').each(function (i) {
