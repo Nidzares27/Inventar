@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,17 +135,11 @@
   <data name="AllAccounts" xml:space="preserve">
     <value>Svi nalozi</value>
   </data>
-  <data name="AltText" xml:space="preserve">
-    <value>Alternativni Text</value>
-  </data>
   <data name="Amount" xml:space="preserve">
     <value>Iznos</value>
   </data>
   <data name="AmountPaid" xml:space="preserve">
     <value>Iznos plaćen</value>
-  </data>
-  <data name="Available" xml:space="preserve">
-    <value>Dostupno</value>
   </data>
   <data name="BackToList" xml:space="preserve">
     <value>Nazad na listu</value>
@@ -168,26 +162,14 @@
   <data name="BuysPerProduct" xml:space="preserve">
     <value>Kupovine po proizvodima</value>
   </data>
-  <data name="By" xml:space="preserve">
-    <value>Od strane</value>
-  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Otkaži</value>
   </data>
   <data name="Cash" xml:space="preserve">
     <value>Gotovina</value>
   </data>
-  <data name="CatalogInventory" xml:space="preserve">
-    <value>Katalog Inventar</value>
-  </data>
-  <data name="Changed" xml:space="preserve">
-    <value>Promijenjeno</value>
-  </data>
   <data name="ClearCart" xml:space="preserve">
     <value>Isprazni korpu</value>
-  </data>
-  <data name="ConfirmClearCart" xml:space="preserve">
-    <value>Da li ste sigurni da želite da očistite korpu?</value>
   </data>
   <data name="ClearInputs" xml:space="preserve">
     <value>Izbriši unos</value>
@@ -207,17 +189,11 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Kreiraj nalog</value>
   </data>
-  <data name="Created" xml:space="preserve">
-    <value>Kreirano</value>
-  </data>
   <data name="CreateProduct" xml:space="preserve">
     <value>Kreiraj proizvod</value>
   </data>
   <data name="CreatingProduct" xml:space="preserve">
     <value>Kreiranje proizvoda</value>
-  </data>
-  <data name="Customer" xml:space="preserve">
-    <value>Kupac</value>
   </data>
   <data name="CustomerFullName" xml:space="preserve">
     <value>Puno ime kupca</value>
@@ -252,9 +228,6 @@
   <data name="DeleteDebt" xml:space="preserve">
     <value>Obriši dug</value>
   </data>
-  <data name="DeleteImage" xml:space="preserve">
-    <value>Obriši sliku</value>
-  </data>
   <data name="DeletePayment" xml:space="preserve">
     <value>Obriši plaćanje</value>
   </data>
@@ -279,12 +252,6 @@
   <data name="DeleteThis" xml:space="preserve">
     <value>Da li si siguran da želiš da obrišeš ovo?</value>
   </data>
-  <data name="DetailedPDF" xml:space="preserve">
-    <value>Detaljni PDF</value>
-  </data>
-  <data name="DetailedExcel" xml:space="preserve">
-    <value>Detaljni Excel</value>
-  </data>
   <data name="DeleteUser?" xml:space="preserve">
     <value>Da li ste sigurni da želite da izbrišete ovaj nalog?</value>
   </data>
@@ -296,9 +263,6 @@
   </data>
   <data name="Download" xml:space="preserve">
     <value>Preuzmi</value>
-  </data>
-  <data name="eCommerceReady" xml:space="preserve">
-    <value>e-Commerce Spremno</value>
   </data>
   <data name="Edit" xml:space="preserve">
     <value>Izmijeni</value>
@@ -321,9 +285,6 @@
   <data name="EndDate" xml:space="preserve">
     <value>Krajnji datum</value>
   </data>
-  <data name="Expires" xml:space="preserve">
-    <value>Ističe</value>
-  </data>
   <data name="Filter" xml:space="preserve">
     <value>Filtriraj</value>
   </data>
@@ -336,9 +297,6 @@
   <data name="From" xml:space="preserve">
     <value>Do</value>
   </data>
-  <data name="Fulfillment" xml:space="preserve">
-    <value>Ispunjenje</value>
-  </data>
   <data name="FullName" xml:space="preserve">
     <value>Puno ime</value>
   </data>
@@ -350,9 +308,6 @@
   </data>
   <data name="Home" xml:space="preserve">
     <value>Početna</value>
-  </data>
-  <data name="InternalNote" xml:space="preserve">
-    <value>Interna napomena</value>
   </data>
   <data name="Inventory" xml:space="preserve">
     <value>Inventar</value>
@@ -402,38 +357,8 @@
   <data name="NoAccount" xml:space="preserve">
     <value>Nemate nalog?</value>
   </data>
-  <data name="NoImagesUploadedYet" xml:space="preserve">
-    <value>Još uvek nije otpremljena nijedna slika.</value>
-  </data>
   <data name="NoResultsFound" xml:space="preserve">
     <value>Nema rezultata!</value>
-  </data>
-  <data name="Note" xml:space="preserve">
-    <value>Napomena</value>
-  </data>
-  <data name="OnlinePrice" xml:space="preserve">
-    <value>Onlajn Cijena</value>
-  </data>
-  <data name="OptionalNoteForTheStatusHistory" xml:space="preserve">
-    <value>Opcionalna napomena za istoriju statusa</value>
-  </data>
-  <data name="OptionalSharedAltText" xml:space="preserve">
-    <value>Opcioni deljeni alternativni tekst za otpremljene slike</value>
-  </data>
-  <data name="Order" xml:space="preserve">
-    <value>Narudžbina</value>
-  </data>
-  <data name="OrderedItems" xml:space="preserve">
-    <value>Naručene stavke</value>
-  </data>
-  <data name="OrderStatus" xml:space="preserve">
-    <value>Status porudžbine</value>
-  </data>
-  <data name="OrderSummary" xml:space="preserve">
-    <value>Rezime porudžbine</value>
-  </data>
-  <data name="Paid" xml:space="preserve">
-    <value>Plaćeno</value>
   </data>
   <data name="Password" xml:space="preserve">
     <value>Šifra</value>
@@ -447,17 +372,11 @@
   <data name="PasswordResetSuccessfully" xml:space="preserve">
     <value>Uspješno promjenjena lozinka</value>
   </data>
-  <data name="Payment" xml:space="preserve">
-    <value>Plaćanje</value>
-  </data>
   <data name="PaymentHistory" xml:space="preserve">
     <value>Istorija plaćanja</value>
   </data>
   <data name="Payments" xml:space="preserve">
     <value>Plaćanja</value>
-  </data>
-  <data name="PaymentStatus" xml:space="preserve">
-    <value>Status plaćanja</value>
   </data>
   <data name="PaymentTime" xml:space="preserve">
     <value>Vrijeme plaćanja</value>
@@ -466,7 +385,7 @@
     <value>Tip plaćanja</value>
   </data>
   <data name="PerDay" xml:space="preserve">
-    <value>Po danu</value>
+    <value>Dnevnik</value>
   </data>
   <data name="PerM2" xml:space="preserve">
     <value>Po m²</value>
@@ -479,9 +398,6 @@
   </data>
   <data name="PerProductsDetailedUNGrouped" xml:space="preserve">
     <value>Po proizvodima Detaljno (Negrupisano)</value>
-  </data>
-  <data name="Phone" xml:space="preserve">
-    <value>Telefon</value>
   </data>
   <data name="PlannedPaymentType" xml:space="preserve">
     <value>Planirani tip plaćanja</value>
@@ -498,32 +414,14 @@
   <data name="PriceTotal" xml:space="preserve">
     <value>Cijena ukupno</value>
   </data>
-  <data name="Primary" xml:space="preserve">
-    <value>Primarna</value>
-  </data>
   <data name="PrintPDF" xml:space="preserve">
     <value>Odštampaj PDF</value>
-  </data>
-  <data name="Excel" xml:space="preserve">
-    <value>Excel</value>
-  </data>
-  <data name="ExcelReceipt" xml:space="preserve">
-    <value>Excel faktura</value>
-  </data>
-  <data name="Product" xml:space="preserve">
-    <value>Proizvod</value>
   </data>
   <data name="ProductID" xml:space="preserve">
     <value>Proizvod ID</value>
   </data>
-  <data name="ProductImages" xml:space="preserve">
-    <value>Slike proizvoda</value>
-  </data>
   <data name="ProductNumber" xml:space="preserve">
     <value>Šifra</value>
-  </data>
-  <data name="Published" xml:space="preserve">
-    <value>Objavljeno</value>
   </data>
   <data name="PurchasePayments" xml:space="preserve">
     <value>Plaćanja &amp; uplate</value>
@@ -539,12 +437,6 @@
   </data>
   <data name="Register" xml:space="preserve">
     <value>Registracija</value>
-  </data>
-  <data name="Reservations" xml:space="preserve">
-    <value>Rezervacije</value>
-  </data>
-  <data name="Reserved" xml:space="preserve">
-    <value>Rezervisano</value>
   </data>
   <data name="ResetPassword" xml:space="preserve">
     <value>Resetuj šifru</value>
@@ -567,9 +459,6 @@
   <data name="SaleTime" xml:space="preserve">
     <value>Vrijeme prodaje</value>
   </data>
-  <data name="SaveUpdate" xml:space="preserve">
-    <value>Sačuvaj ažuriranje</value>
-  </data>
   <data name="ScanQRCode" xml:space="preserve">
     <value>Skeniraj QR kod</value>
   </data>
@@ -582,35 +471,11 @@
   <data name="Searching" xml:space="preserve">
     <value>Pretraga...</value>
   </data>
-  <data name="CreatingPdfFile" xml:space="preserve">
-    <value>Kreira se PDF fajl...</value>
-  </data>
-  <data name="CreatingExcelFile" xml:space="preserve">
-    <value>Kreira se Excel fajl...</value>
-  </data>
-  <data name="ConfirmPdfWithoutBuyerFullName" xml:space="preserve">
-    <value>Da li želite da odštampate PDF bez unosa punog imena kupca?</value>
-  </data>
-  <data name="ConfirmExcelWithoutBuyerFullName" xml:space="preserve">
-    <value>Da li želite da odštampate Excel bez unosa punog imena kupca?</value>
-  </data>
   <data name="Seller" xml:space="preserve">
     <value>Prodavac</value>
   </data>
   <data name="SellerPaymentType" xml:space="preserve">
     <value>Prodavac/tip plaćanja</value>
-  </data>
-  <data name="SEODescription" xml:space="preserve">
-    <value>SEO Opis</value>
-  </data>
-  <data name="SEOTitle" xml:space="preserve">
-    <value>SEO Naslov</value>
-  </data>
-  <data name="SetPrimary" xml:space="preserve">
-    <value>Postavi Primarno</value>
-  </data>
-  <data name="ShortDescription" xml:space="preserve">
-    <value>Kratak opis</value>
   </data>
   <data name="SignUp" xml:space="preserve">
     <value>Registruj se</value>
@@ -623,15 +488,6 @@
   </data>
   <data name="StartDate" xml:space="preserve">
     <value>Početni datum</value>
-  </data>
-  <data name="Status" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="StatusHistory" xml:space="preserve">
-    <value>Istorija statusa</value>
-  </data>
-  <data name="StatusNote" xml:space="preserve">
-    <value>Statusna napomena</value>
   </data>
   <data name="Submit" xml:space="preserve">
     <value>Potvrdi</value>
@@ -666,15 +522,6 @@
   <data name="UngroupedPDF" xml:space="preserve">
     <value>Negrupisani PDF</value>
   </data>
-  <data name="UpdateStatus" xml:space="preserve">
-    <value>Ažuriranje statusa</value>
-  </data>
-  <data name="Upload" xml:space="preserve">
-    <value>Otpremi</value>
-  </data>
-  <data name="UploadProductPhotos" xml:space="preserve">
-    <value>Otpremite fotografije proizvoda, izaberite glavnu sliku i uklonite stare.</value>
-  </data>
   <data name="ViewPaymentHistory" xml:space="preserve">
     <value>Istorija plaćanaja</value>
   </data>
@@ -684,80 +531,8 @@
   <data name="ViewSalesReport" xml:space="preserve">
     <value>Pogledaj izvještaj prodaja</value>
   </data>
-  <data name="VisibleOnlyToAdmins" xml:space="preserve">
-    <value>Vidljivo samo adminima</value>
-  </data>
   <data name="Waiting" xml:space="preserve">
     <value>Čekanje</value>
-  </data>
-  <data name="WebOrders" xml:space="preserve">
-    <value>Web Narudžbine</value>
-  </data>
-  <data name="WebOrderStatus_Pending" xml:space="preserve">
-    <value>Na čekanju</value>
-  </data>
-  <data name="WebOrderStatus_AwaitingPayment" xml:space="preserve">
-    <value>Čeka uplatu</value>
-  </data>
-  <data name="WebOrderStatus_Paid" xml:space="preserve">
-    <value>Plaćeno</value>
-  </data>
-  <data name="WebOrderStatus_Processing" xml:space="preserve">
-    <value>U obradi</value>
-  </data>
-  <data name="WebOrderStatus_Shipped" xml:space="preserve">
-    <value>Poslato</value>
-  </data>
-  <data name="WebOrderStatus_Completed" xml:space="preserve">
-    <value>Završeno</value>
-  </data>
-  <data name="WebOrderStatus_Cancelled" xml:space="preserve">
-    <value>Otkazano</value>
-  </data>
-  <data name="WebOrderStatus_Refunded" xml:space="preserve">
-    <value>Refundirano</value>
-  </data>
-  <data name="WebPaymentStatus_Pending" xml:space="preserve">
-    <value>Na čekanju</value>
-  </data>
-  <data name="WebPaymentStatus_Authorized" xml:space="preserve">
-    <value>Autorizovano</value>
-  </data>
-  <data name="WebPaymentStatus_Paid" xml:space="preserve">
-    <value>Plaćeno</value>
-  </data>
-  <data name="WebPaymentStatus_Failed" xml:space="preserve">
-    <value>Neuspjelo</value>
-  </data>
-  <data name="WebPaymentStatus_Refunded" xml:space="preserve">
-    <value>Refundirano</value>
-  </data>
-  <data name="WebFulfillmentStatus_Unfulfilled" xml:space="preserve">
-    <value>Neizvršeno</value>
-  </data>
-  <data name="WebFulfillmentStatus_Processing" xml:space="preserve">
-    <value>U obradi</value>
-  </data>
-  <data name="WebFulfillmentStatus_Shipped" xml:space="preserve">
-    <value>Poslato</value>
-  </data>
-  <data name="WebFulfillmentStatus_Completed" xml:space="preserve">
-    <value>Završeno</value>
-  </data>
-  <data name="WebFulfillmentStatus_Cancelled" xml:space="preserve">
-    <value>Otkazano</value>
-  </data>
-  <data name="InventoryReservationStatus_Active" xml:space="preserve">
-    <value>Aktivna</value>
-  </data>
-  <data name="InventoryReservationStatus_Released" xml:space="preserve">
-    <value>Oslobodjena</value>
-  </data>
-  <data name="InventoryReservationStatus_Converted" xml:space="preserve">
-    <value>Pretvorena</value>
-  </data>
-  <data name="InventoryReservationStatus_Expired" xml:space="preserve">
-    <value>Istekla</value>
   </data>
   <data name="Width" xml:space="preserve">
     <value>Širina</value>
@@ -771,578 +546,515 @@
   <data name="YourPasswordHasBeenResetSuccessfully" xml:space="preserve">
     <value>Vaša lozinka je uspješno promjenjena</value>
   </data>
-  <data name="BroaderCategory" xml:space="preserve">
-    <value>Šira kategorija</value>
+  <data name="NotificationEmployeeSaleQuantityChanged" xml:space="preserve">
+    <value>Zaposleni je izmijenio količinu prodatog proizvoda</value>
   </data>
-  <data name="NarrowerCategory" xml:space="preserve">
-    <value>Uža kategorija</value>
+  <data name="NotificationEmployeeSaleAddedToExistingGroup" xml:space="preserve">
+    <value>Zaposleni je dodao proizvode postojećoj prodaji</value>
   </data>
-  <data name="CopyDescAndShortDesc" xml:space="preserve">
-    <value>Kopirajte Opis i Kratak opis za proizvode sa istim Nazivom + Modelom</value>
+  <data name="NotificationEmployeeReservationChanged" xml:space="preserve">
+    <value>Zaposleni je izmijenio rezervaciju</value>
   </data>
-  <data name="ReuseCloudinaryImages" xml:space="preserve">
-    <value>Ponovo koristite ovu sliku za proizvode sa istim Nazivom i Modelom</value>
+  <data name="NotificationEmployeeReservationMovedToSales" xml:space="preserve">
+    <value>Zaposleni je prebacio rezervaciju u prodaju</value>
   </data>
-  <data name="SyncImages" xml:space="preserve">
-    <value>Sinhronizujte nedostajuće slike sa novokreiranim grupnim proizvodima</value>
-  </data>
-  <data name="CreateNewTable" xml:space="preserve">
-    <value>Napravi novu tabelu</value>
-  </data>
-  <data name="NewTableWarehouseSelection" xml:space="preserve">
-    <value>Odabir skladišta za novu tabelu</value>
-  </data>
-  <data name="ChooseNewTableWarehouses" xml:space="preserve">
-    <value>Izaberite skladišta iz kojih želite rezultate.</value>
-  </data>
-  <data name="NewTableWarehouseSelectionWarning" xml:space="preserve">
-    <value>Da biste promijenili ovaj izbor, prvo morate obrisati cijelu novu tabelu.</value>
-  </data>
-  <data name="ConfirmWarehouseSelection" xml:space="preserve">
-    <value>Potvrdi izbor</value>
-  </data>
-  <data name="AddColorToNewTable" xml:space="preserve">
-    <value>Dodajte boju u novu tabelu</value>
+  <data name="ActualEarnings" xml:space="preserve">
+    <value>Stvarna zarada</value>
   </data>
   <data name="Add" xml:space="preserve">
     <value>Dodaj</value>
   </data>
-  <data name="ReportByName" xml:space="preserve">
-    <value>Izvještaj po Imenu</value>
+  <data name="AddAnotherRow" xml:space="preserve">
+    <value>Dodaj red</value>
   </data>
-  <data name="CheckAll" xml:space="preserve">
-    <value>Označi sve</value>
+  <data name="AddColorToNewTable" xml:space="preserve">
+    <value>Dodaj boju u novu tabelu</value>
   </data>
-  <data name="UncheckAll" xml:space="preserve">
-    <value>Opozovi izbor svih</value>
-  </data>
-  <data name="OverallTotal" xml:space="preserve">
-    <value>Ukupan zbir</value>
-  </data>
-  <data name="AddProductNameToNewTable" xml:space="preserve">
-    <value>Dodajte naziv proizvoda u novu tabelu</value>
-  </data>
-  <data name="AddSizeToNewTable" xml:space="preserve">
-    <value>Dodajte veličinu novoj tabeli</value>
-  </data>
-  <data name="AddProductNumberToNewTable" xml:space="preserve">
-    <value>Dodaj šifru u novu tabelu</value>
-  </data>
-  <data name="ReportByM2" xml:space="preserve">
-    <value>Izveštaj po m2</value>
-  </data>
-  <data name="ReportPerUnit" xml:space="preserve">
-    <value>Izveštaj po jedinici</value>
-  </data>
-  <data name="ReportBySize" xml:space="preserve">
-    <value>Izvještaj po veličini</value>
-  </data>
-  <data name="ReportByColor" xml:space="preserve">
-    <value>Izveštaj po boji</value>
-  </data>
-  <data name="ReportByErrors" xml:space="preserve">
-    <value>Izveštaj po greškama</value>
-  </data>
-  <data name="ReportByProductNumber" xml:space="preserve">
-    <value>Izvještaj po šifri</value>
-  </data>
-  <data name="ReportByProductName" xml:space="preserve">
-    <value>Izvještaj po nazivu proizvoda</value>
-  </data>
-  <data name="NewTable" xml:space="preserve">
-    <value>Nova tabela</value>
-  </data>
-  <data name="DeleteNewTable" xml:space="preserve">
-    <value>Obrisi novu tabelu</value>
-  </data>
-  <data name="PerMeasure" xml:space="preserve">
-    <value>po mjeri</value>
-  </data>
-  <data name="PerMeasureProduct" xml:space="preserve">
-    <value>proizvod po mjeri</value>
-  </data>
-  <data name="NoProductsWithQuantityLessThanZero." xml:space="preserve">
-    <value>Nema proizvoda sa količinom manjom od nule.</value>
-  </data>
-  <data name="DiscountedPrice" xml:space="preserve">
-    <value>Cijena sa Rabatom</value>
-  </data>
-  <data name="TheNewTableIsEmpty" xml:space="preserve">
-    <value>Nova tabela je prazna.</value>
-  </data>
-  <data name="LoadAnother300Rows" xml:space="preserve">
-    <value>Učitaj još 300 redova</value>
-  </data>
-  <data name="LoadAnother30Rows" xml:space="preserve">
-    <value>Učitaj još 30 redova</value>
-  </data>
-  <data name="NoImagesUploadedForThisProduct." xml:space="preserve">
-    <value>Nije otpremljena nijedna slika za ovaj proizvod.</value>
-  </data>
-  <data name="CopyDescriptionAndShortDescriptionToIdenticalPoMjeriProducts" xml:space="preserve">
-    <value>Kopirajte opis i kratak opis na identične proizvode (po mjeri)</value>
-  </data>
-  <data name="ClearFilters" xml:space="preserve">
-    <value>Obriši filtere</value>
-  </data>
-  <data name="CompletedOrdersOnly" xml:space="preserve">
-    <value>Samo završene narudžbine</value>
-  </data>
-  <data name="OriginalSize" xml:space="preserve">
-    <value>Originalna veličina</value>
-  </data>
-  <data name="RemainingSize" xml:space="preserve">
-    <value>Preostala veličina</value>
-  </data>
-  <data name="AddProduct" xml:space="preserve">
-    <value>Dodaj Proizvod</value>
-  </data>
-  <data name="MaxAvailableQuantity" xml:space="preserve">
-    <value>Maksimalna dostupna količina</value>
-  </data>
-  <data name="WebCustomer" xml:space="preserve">
-    <value>Veb korisnici</value>
-  </data>
-  <data name="Orders" xml:space="preserve">
-    <value>Narudžbine</value>
-  </data>
-  <data name="ItemsOrdered" xml:space="preserve">
-    <value>Naručene stavke</value>
-  </data>
-  <data name="TotalMoneySpent" xml:space="preserve">
-    <value>Ukupno potrošen novac</value>
-  </data>
-  <data name="ViewOrders" xml:space="preserve">
-    <value>Vidi narudžbine</value>
-  </data>
-  <data name="ThereAreNoCompletedWebOrdersToDisplay" xml:space="preserve">
-    <value>Nema završenih web narudžbina za prikaz</value>
-  </data>
-  <data name="TheEnteredWidthCannotBeGreaterThanTheRemainingWidth" xml:space="preserve">
-    <value>Unesena širina ne može biti veća od preostale širine</value>
-  </data>
-  <data name="TheEnteredLengthCannotBeGreaterThanTheRemainingLength" xml:space="preserve">
-    <value>Unesena dužina ne može biti veća od preostale dužine</value>
-  </data>
-  <data name="TheLengthCannotBeLessThanTheWidth" xml:space="preserve">
-    <value>Dužina ne može biti manja od širine</value>
-  </data>
-  <data name="ThereIsNoLengthAvailableForTheDimensionEntered" xml:space="preserve">
-    <value>Za unesenu dimenziju nema dostupne dužine</value>
-  </data>
-  <data name="FailedToAddProduct" xml:space="preserve">
-    <value>Dodavanje proizvoda nije uspjelo</value>
-  </data>
-  <data name="EditItems" xml:space="preserve">
-    <value>Uredi stavke</value>
-  </data>
-  <data name="ConfirmChanges" xml:space="preserve">
-    <value>Potvrdi izmjene</value>
-  </data>
-  <data name="ItemsRemainInDraftModeUntilYouClickConfirm" xml:space="preserve">
-    <value>Stavke ostaju u draft modu dok ne kliknete potvrdu</value>
-  </data>
-  <data name="QuantitiesAndCustomDimensionsAreRevalidatedBeforeSaving" xml:space="preserve">
-    <value>Količine i po mjeri dimenzije se ponovo validiraju prije čuvanja</value>
-  </data>
-  <data name="ItemsCanOnlyBeEditedForActiveOrders" xml:space="preserve">
-    <value>Stavke se mogu uredjivati samo za aktivne narudžbine</value>
-  </data>
-  <data name="PerMeasureAllocations" xml:space="preserve">
-    <value>Po mjeri alokacije</value>
-  </data>
-  <data name="Source" xml:space="preserve">
-    <value>Izvor</value>
-  </data>
-  <data name="Cut" xml:space="preserve">
-    <value>Rez</value>
-  </data>
-  <data name="ThereAreNoActiveReservationsForThisItem" xml:space="preserve">
-    <value>Nema aktivnih rezervacija za ovu stavku</value>
-  </data>
-  <data name="CustomerGoal" xml:space="preserve">
-    <value>Cilj kupca</value>
-  </data>
-  <data name="ManuallyAllocateHowManyPiecesYouTakeFromEachAvailableInstance" xml:space="preserve">
-    <value>Ručno rasporedite koliko komada uzimate iz svake dostupne instance</value>
-  </data>
-  <data name="TheSumMustBeExact" xml:space="preserve">
-    <value>Zbir mora biti tačno</value>
-  </data>
-  <data name="ThereAreCurrentlyNoOtherValidInstancesForThisPerMeasureAllocation" xml:space="preserve">
-    <value>Trenutno nema drugih validnih instanci za ovu po mjeri alokaciju</value>
-  </data>
-  <data name="Instance" xml:space="preserve">
-    <value>Instanca</value>
-  </data>
-  <data name="MaxPieces" xml:space="preserve">
-    <value>Maks. komada</value>
-  </data>
-  <data name="Currently" xml:space="preserve">
-    <value>Trenutno</value>
-  </data>
-  <data name="NewQuantity" xml:space="preserve">
-    <value>Nova količina</value>
-  </data>
-  <data name="ApplyAllocation" xml:space="preserve">
-    <value>Primijeni alokaciju</value>
-  </data>
-  <data name="NoInventoryReservationsRecordedForThisOrderYet" xml:space="preserve">
-    <value>Još uvek nema zabeleženih rezervacija zaliha za ovu narudžbinu</value>
-  </data>
-  <data name="NoStatusHistoryEntriesYet" xml:space="preserve">
-    <value>Još nema unosa u istoriji statusa</value>
-  </data>
-  <data name="AddProductToOrder" xml:space="preserve">
-    <value>Dodaj proizvod u narudžbinu</value>
-  </data>
-  <data name="AddPerMeasureProduct" xml:space="preserve">
-    <value>Dodaj proizvod po meri</value>
-  </data>
-  <data name="TotalItems" xml:space="preserve">
-    <value>Ukupno stavke</value>
-  </data>
-  <data name="TotalOrderAmount" xml:space="preserve">
-    <value>Ukupan iznos narudzbine</value>
-  </data>
-  <data name="AnOrderMustHaveAtLeastOneItem" xml:space="preserve">
-    <value>Narudžbina mora imati barem jednu stavku</value>
+  <data name="AddMultipleProducts" xml:space="preserve">
+    <value>Dodaj proizvode</value>
   </data>
   <data name="AddNewProductOrCancelTheChanges" xml:space="preserve">
-    <value>Dodajte novi proizvod ili odustanite od izmjena</value>
+    <value>Dodaj novi proizvod ili otkaži izmjene</value>
   </data>
-  <data name="DeleteItem" xml:space="preserve">
-    <value>Obriši stavku</value>
+  <data name="AddPerMeasureProduct" xml:space="preserve">
+    <value>Dodaj proizvod po mjeri</value>
   </data>
-  <data name="ItIsPossibleToOrderMaximumOf" xml:space="preserve">
-    <value>Moguće je naručiti najviše</value>
+  <data name="AddProduct" xml:space="preserve">
+    <value>Dodaj proizvod</value>
   </data>
-  <data name="pieces" xml:space="preserve">
-    <value>komada</value>
+  <data name="AddProductNameToNewTable" xml:space="preserve">
+    <value>Dodaj naziv proizvoda u novu tabelu</value>
   </data>
-  <data name="PMquantityUpdateFailed" xml:space="preserve">
-    <value>Ažuriranje PM količine nije uspjelo </value>
+  <data name="AddProductNumberToNewTable" xml:space="preserve">
+    <value>Dodaj šifru proizvoda u novu tabelu</value>
   </data>
-  <data name="PMamountCheckFailed" xml:space="preserve">
-    <value>Provjera PM količine nije uspjela</value>
+  <data name="AddProductOrProducts" xml:space="preserve">
+    <value>Dodaj proizvod/e</value>
   </data>
-  <data name="TryAgain" xml:space="preserve">
-    <value>Pokušajte ponovo</value>
+  <data name="AddProducts" xml:space="preserve">
+    <value>Dodaj proizvode</value>
   </data>
-  <data name="ProductSearchFailed" xml:space="preserve">
-    <value>Pretraga proizvoda nije uspjela</value>
+  <data name="AddProductToOrder" xml:space="preserve">
+    <value>Dodaj proizvod u narudžbu</value>
   </data>
-  <data name="PiecesForGivenProduct" xml:space="preserve">
-    <value>komada za dati proizvod</value>
+  <data name="AddSacks" xml:space="preserve">
+    <value>Dodaj džakove</value>
   </data>
-  <data name="TheProductHasBeenAddedToTheDraftChanges" xml:space="preserve">
-    <value>Proizvod je dodat u draft izmjene</value>
+  <data name="AddSale" xml:space="preserve">
+    <value>Dodaj prodaju</value>
   </data>
-  <data name="PMproductVerificationFailed" xml:space="preserve">
-    <value>Provjera PM proizvoda nije uspjela</value>
+  <data name="AddSingleProduct" xml:space="preserve">
+    <value>Dodaj 1 proizvod</value>
   </data>
-  <data name="FirstEnterTheCorrectDimensions" xml:space="preserve">
-    <value>Prvo unesite ispravne dimenzije</value>
+  <data name="AddSizeToNewTable" xml:space="preserve">
+    <value>Dodaj dimenziju u novu tabelu</value>
   </data>
-  <data name="FailedToUpdateItems" xml:space="preserve">
-    <value>Ažuriranje stavki nije uspjelo</value>
+  <data name="AllSales" xml:space="preserve">
+    <value>Sve prodaje</value>
   </data>
-  <data name="TheAllocationIsReadyToSave" xml:space="preserve">
-    <value>Alokacija je spremna za čuvanje</value>
+  <data name="AltText" xml:space="preserve">
+    <value>Alternativni tekst</value>
   </data>
-  <data name="ItIsNecessaryToAdd" xml:space="preserve">
-    <value>Potrebno je dodati</value>
+  <data name="AmountToEmpty" xml:space="preserve">
+    <value>Količina za pražnjenje</value>
   </data>
-  <data name="more" xml:space="preserve">
-    <value>još</value>
+  <data name="AnOrderMustHaveAtLeastOneItem" xml:space="preserve">
+    <value>Narudžba mora imati najmanje jednu stavku</value>
   </data>
-  <data name="ItIsNecessaryToReduceBy" xml:space="preserve">
-    <value>Potrebno je smanjiti za</value>
+  <data name="ApplyAllocation" xml:space="preserve">
+    <value>Primijeni raspodjelu</value>
   </data>
-  <data name="QRCodesGrouped" xml:space="preserve">
-    <value>QR kodovi grupisano</value>
+  <data name="ApplyRabatToMatchingSalesPrompt" xml:space="preserve">
+    <value>Da li želite da primijenite ovaj rabat na sve ostale prodate proizvode sa istim imenom i šifrom u ovoj prodaji?</value>
   </data>
-  <data name="CreateProductForSelling" xml:space="preserve">
-    <value>Napravite proizvod za prodaju</value>
+  <data name="ApplySackSelection" xml:space="preserve">
+    <value>Primijeni izbor</value>
   </data>
-  <data name="TemporaryProduct" xml:space="preserve">
-    <value>Privremeni proizvod</value>
-  </data>
-  <data name="FixedQuantity" xml:space="preserve">
-    <value>Fiksna količina</value>
-  </data>
-  <data name="ReplaceProduct" xml:space="preserve">
-    <value>Zamjeni proizvod</value>
-  </data>
-  <data name="PerUnit" xml:space="preserve">
-    <value>Po komadu</value>
-  </data>
-  <data name="Pairs" xml:space="preserve">
-    <value>Parovi</value>
-  </data>
-  <data name="SimilarProducts" xml:space="preserve">
-    <value>Slični proizvodi</value>
-  </data>
-  <data name="ScanToSeeSimilar" xml:space="preserve">
-    <value>Skenirajte QR kod kako biste vidjeli slične proizvode.</value>
-  </data>
-  <data name="LoadingSimilarProducts" xml:space="preserve">
-    <value>Učitavanje sličnih proizvoda...</value>
-  </data>
-  <data name="ErrorProcessingQR" xml:space="preserve">
-    <value>Došlo je do greške prilikom obrade QR koda.</value>
+  <data name="ApplyWarehouseToProductGroup" xml:space="preserve">
+    <value>Da li želite da promijenite magacin za sve ostale proizvode sa istom šifrom i nazivom?</value>
   </data>
   <data name="AtLeastOneParam" xml:space="preserve">
-    <value>Unesite barem jedan parametar za pretragu.</value>
+    <value>Unesite najmanje jedan parametar za pretragu.</value>
   </data>
-  <data name="NoSimilarProductFound" xml:space="preserve">
-    <value>Nema pronađenih sličnih proizvoda.</value>
+  <data name="Available" xml:space="preserve">
+    <value>Dostupno</value>
   </data>
-  <data name="ProductNotFound" xml:space="preserve">
-    <value>Proizvod nije pronađen.</value>
+  <data name="BroaderCategory" xml:space="preserve">
+    <value>Šira kategorija</value>
   </data>
-  <data name="NoQRData" xml:space="preserve">
-    <value>QR kod ne sadrži podatke.</value>
+  <data name="BulkAddSkippedProducts" xml:space="preserve">
+    <value>Neki proizvodi su preskočeni jer zahtijevaju pojedinačan odabir ili nemaju raspoloživu količinu.</value>
   </data>
-  <data name="ErrorLoadingSimilarProducts" xml:space="preserve">
-    <value>Došlo je do greške prilikom učitavanja sličnih proizvoda.</value>
+  <data name="BulkProductRequiresIndividualSelection" xml:space="preserve">
+    <value>Ovaj proizvod se mora dodati pojedinačno.</value>
   </data>
-  <data name="ImgVidUploadTxt" xml:space="preserve">
-    <value>Otpremite fotografije i video snimke proizvoda, sinhronizujte ih kroz grupu i po potrebi uklonite stare fajlove.</value>
+  <data name="BuyerCreated" xml:space="preserve">
+    <value>Kupac je izabran i biće kreiran kada se kupovina potvrdi.</value>
   </data>
-  <data name="ProductGallery" xml:space="preserve">
-    <value>Galerija proizvoda</value>
+  <data name="BuyerNameAlreadyExists" xml:space="preserve">
+    <value>Kupac sa ovim imenom već postoji.</value>
   </data>
-  <data name="CannotLoadGallery" xml:space="preserve">
-    <value>Galeriju trenutno nije moguće učitati. Pokušajte ponovo.</value>
+  <data name="BuyerNameRequired" xml:space="preserve">
+    <value>Ime kupca je obavezno.</value>
   </data>
-  <data name="FailedToLoadGallery" xml:space="preserve">
-    <value>Neuspješno učitavanje galerije.</value>
+  <data name="BuyerNameTooLong" xml:space="preserve">
+    <value>Ime kupca ne može biti duže od 50 znakova.</value>
   </data>
-  <data name="LoadingGallery" xml:space="preserve">
-    <value>Učitavanje galerije...</value>
+  <data name="By" xml:space="preserve">
+    <value>Po</value>
   </data>
-  <data name="UnableToStartQRScanner" xml:space="preserve">
-    <value>Nije moguće pokrenuti QR skener. Osvežite stranicu i dozvolite pristup kameri.</value>
-  </data>
-  <data name="ErrorCreatingProduct" xml:space="preserve">
-    <value>Greška prilikom kreiranja proizvoda.</value>
-  </data>
-  <data name="Model" xml:space="preserve">
-    <value>Model</value>
+  <data name="ByProductNumberExcel" xml:space="preserve">
+    <value>Po šifri proizvoda - Excel</value>
   </data>
   <data name="Camera" xml:space="preserve">
     <value>Kamera</value>
   </data>
-  <data name="FrontCamera" xml:space="preserve">
-    <value>Prednja kamera</value>
+  <data name="CannotLoadGallery" xml:space="preserve">
+    <value>Galerija trenutno ne može biti učitana. Pokušajte ponovo.</value>
   </data>
-  <data name="RearCamera" xml:space="preserve">
-    <value>Zadnja kamera</value>
+  <data name="CatalogInventory" xml:space="preserve">
+    <value>Katalog inventara</value>
   </data>
-  <data name="Close" xml:space="preserve">
-    <value>Zatvori</value>
+  <data name="Changed" xml:space="preserve">
+    <value>Izmijenjeno</value>
+  </data>
+  <data name="CheckAll" xml:space="preserve">
+    <value>Označi sve</value>
   </data>
   <data name="ChooseCamera" xml:space="preserve">
     <value>Izaberite kameru</value>
   </data>
-  <data name="StopScanning" xml:space="preserve">
-    <value>Zaustavi skeniranje</value>
+  <data name="ChooseDeleteScopeForThisFile" xml:space="preserve">
+    <value>Izaberite opseg brisanja za ovu datoteku.</value>
   </data>
-  <data name="StartScanning" xml:space="preserve">
-    <value>Pokreni skeniranje</value>
+  <data name="ChooseNewTableWarehouses" xml:space="preserve">
+    <value>Izaberite magacine iz kojih želite rezultate.</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Očisti filtere</value>
+  </data>
+  <data name="ClientPrices" xml:space="preserve">
+    <value>Cijene klijenta</value>
+  </data>
+  <data name="ClientsList" xml:space="preserve">
+    <value>Lista klijenata</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Zatvori</value>
+  </data>
+  <data name="CompletedOrdersOnly" xml:space="preserve">
+    <value>Samo završene narudžbe</value>
+  </data>
+  <data name="ConfirmChanges" xml:space="preserve">
+    <value>Potvrdi izmjene</value>
+  </data>
+  <data name="ConfirmClearCart" xml:space="preserve">
+    <value>Da li ste sigurni da želite da ispraznite korpu?</value>
+  </data>
+  <data name="ConfirmDeleteSelectedProducts" xml:space="preserve">
+    <value>Da li ste sigurni da želite da obrišete {0} označenih proizvoda?</value>
+  </data>
+  <data name="ConfirmExcelWithoutBuyerFullName" xml:space="preserve">
+    <value>Da li želite da odštampate Excel bez unosa punog imena kupca?</value>
+  </data>
+  <data name="ConfirmPdfWithoutBuyerFullName" xml:space="preserve">
+    <value>Da li želite da odštampate PDF bez unosa punog imena kupca?</value>
+  </data>
+  <data name="ConfirmWarehouseSelection" xml:space="preserve">
+    <value>Potvrdi izbor</value>
+  </data>
+  <data name="CopyDescAndShortDesc" xml:space="preserve">
+    <value>Kopiraj opis i kratki opis na proizvode sa istim nazivom i modelom</value>
+  </data>
+  <data name="CopyDescriptionAndShortDescriptionToIdenticalPoMjeriProducts" xml:space="preserve">
+    <value>Kopiraj opis i kratki opis na identične proizvode po mjeri</value>
+  </data>
+  <data name="Count" xml:space="preserve">
+    <value>Broj</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Kreiraj</value>
+  </data>
+  <data name="CreateBuyer" xml:space="preserve">
+    <value>Kreiraj kupca</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Kreirano</value>
+  </data>
+  <data name="CreateNewTable" xml:space="preserve">
+    <value>Kreiraj novu tabelu</value>
+  </data>
+  <data name="CreateProductForSelling" xml:space="preserve">
+    <value>Kreiraj proizvod za prodaju</value>
+  </data>
+  <data name="CreatingExcelFile" xml:space="preserve">
+    <value>Kreiranje Excel fajla...</value>
+  </data>
+  <data name="CreatingPdfFile" xml:space="preserve">
+    <value>Kreiranje PDF fajla...</value>
+  </data>
+  <data name="Currently" xml:space="preserve">
+    <value>Trenutno</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>Kupac</value>
+  </data>
+  <data name="CustomerGoal" xml:space="preserve">
+    <value>Cilj kupca</value>
+  </data>
+  <data name="CustomerNameNotFound" xml:space="preserve">
+    <value>Kupac nije pronađen.</value>
+  </data>
+  <data name="CustomerNameUpdated" xml:space="preserve">
+    <value>Ime kupca je ažurirano.</value>
+  </data>
+  <data name="CustomerParameters" xml:space="preserve">
+    <value>Parametri</value>
+  </data>
+  <data name="CustomerRabat" xml:space="preserve">
+    <value>Rabat kupca</value>
+  </data>
+  <data name="CustomerRabats" xml:space="preserve">
+    <value>Rabati kupca</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Izreži</value>
   </data>
   <data name="DecreaseQuantity" xml:space="preserve">
     <value>Smanji količinu</value>
   </data>
-  <data name="IncreaseQuantity" xml:space="preserve">
-    <value>Povećaj količinu</value>
-  </data>
-  <data name="MaxShort" xml:space="preserve">
-    <value>Maks</value>
-  </data>
-  <data name="EnterProductId" xml:space="preserve">
-    <value>Unesite ID proizvoda.</value>
-  </data>
-  <data name="ErrorUpdatingQuantity" xml:space="preserve">
-    <value>Greška prilikom ažuriranja količine.</value>
-  </data>
-  <data name="ErrorPreparingProduct" xml:space="preserve">
-    <value>Greška prilikom pripreme proizvoda.</value>
-  </data>
-  <data name="ProductNameRequired" xml:space="preserve">
-    <value>Naziv proizvoda je obavezan.</value>
-  </data>
-  <data name="InvalidQuantity" xml:space="preserve">
-    <value>Unesite ispravnu količinu.</value>
-  </data>
-  <data name="InvalidProductPrice" xml:space="preserve">
-    <value>Unesite ispravnu cijenu proizvoda.</value>
-  </data>
-  <data name="InvalidPrice" xml:space="preserve">
-    <value>Neispravna cijena.</value>
-  </data>
-  <data name="InvalidWidth" xml:space="preserve">
-    <value>Unesite ispravnu širinu.</value>
-  </data>
-  <data name="InvalidLength" xml:space="preserve">
-    <value>Unesite ispravnu dužinu.</value>
-  </data>
-  <data name="WidthAndLengthRequiredForSelectedProductType" xml:space="preserve">
-    <value>Za izabrani tip proizvoda morate unijeti širinu i dužinu.</value>
-  </data>
-  <data name="EnterBothWidthAndLength" xml:space="preserve">
-    <value>Ako unosite dimenziju, unesite i širinu i dužinu.</value>
-  </data>
-  <data name="UnableToSwitchCamera" xml:space="preserve">
-    <value>Nije moguće promijeniti kameru. Pokušajte drugu kameru.</value>
-  </data>
-  <data name="UnableToChangeScannerState" xml:space="preserve">
-    <value>Nije moguće promijeniti stanje skenera. Pokušajte ponovo.</value>
-  </data>
-  <data name="DuplicateFastScanIgnored" xml:space="preserve">
-    <value>Duplirano brzo skeniranje je ignorisano.</value>
-  </data>
-  <data name="InvalidProductData" xml:space="preserve">
-    <value>Unesite ispravne podatke za proizvod.</value>
-  </data>
-  <data name="SelectValidProductType" xml:space="preserve">
-    <value>Izaberite ispravan tip proizvoda.</value>
-  </data>
-  <data name="ErrorCreatingTemporaryProduct" xml:space="preserve">
-    <value>Došlo je do greške prilikom kreiranja privremenog proizvoda.</value>
-  </data>
-  <data name="InvalidDimensions" xml:space="preserve">
-    <value>Unesite ispravne dimenzije.</value>
-  </data>
-  <data name="SelectedProductIsNotPerMeasure" xml:space="preserve">
-    <value>Izabrani proizvod nije po mjeri.</value>
-  </data>
-  <data name="ErrorAddingPerMeasureProduct" xml:space="preserve">
-    <value>Došlo je do greške prilikom dodavanja proizvoda po mjeri.</value>
-  </data>
-  <data name="ErrorUpdatingProductPrice" xml:space="preserve">
-    <value>Došlo je do greške prilikom ažuriranja cijene proizvoda.</value>
-  </data>
-  <data name="FixedQuantityForDirectSaleProduct" xml:space="preserve">
-    <value>Količina za proizvod kreiran za direktnu prodaju je fiksna.</value>
-  </data>
-  <data name="MaxPiecesForGivenProduct" xml:space="preserve">
-    <value>Moguće je naručiti najviše {0} komada za dati proizvod.</value>
-  </data>
-  <data name="QRCodeUrlLabel" xml:space="preserve">
-    <value>QR kod URL</value>
-  </data>
-  <data name="ImagesAndVideos" xml:space="preserve">
-    <value>Slike i video</value>
-  </data>
-  <data name="ReuseCloudinaryImagesByColor" xml:space="preserve">
-    <value>Ponovo koristite ovaj fajl za proizvode sa istim Nazivom + Modelom + Bojom</value>
-  </data>
-  <data name="SyncImagesByNameModel" xml:space="preserve">
-    <value>Sinhronizuj: Naziv + Model</value>
-  </data>
-  <data name="SyncImagesByNameModelColor" xml:space="preserve">
-    <value>Sinhronizuj: Naziv + Model + Boja</value>
-  </data>
-  <data name="InventoryGallerySelectedCount" xml:space="preserve">
-    <value>Označeno: {0}</value>
-  </data>
-  <data name="SelectMediaAria" xml:space="preserve">
-    <value>Označi fajl {0}</value>
-  </data>
-  <data name="VideoLabel" xml:space="preserve">
-    <value>Video</value>
-  </data>
-  <data name="NoAltText" xml:space="preserve">
-    <value>Nema alt teksta</value>
-  </data>
   <data name="DeleteFileTitle" xml:space="preserve">
-    <value>Brisanje fajla</value>
-  </data>
-  <data name="ChooseDeleteScopeForThisFile" xml:space="preserve">
-    <value>Odaberite opseg brisanja za ovaj fajl.</value>
-  </data>
-  <data name="DeleteForThisProductOnly" xml:space="preserve">
-    <value>Obriši samo za ovaj proizvod</value>
-  </data>
-  <data name="DeleteForSameNameModelGroup" xml:space="preserve">
-    <value>Obriši za istu grupu Naziv + Model</value>
+    <value>Obriši datoteku</value>
   </data>
   <data name="DeleteForSameNameModelColorGroup" xml:space="preserve">
     <value>Obriši za istu grupu Naziv + Model + Boja</value>
   </data>
-  <data name="InventoryGallerySelectionControls" xml:space="preserve">
-    <value>Kontrole izbora galerije proizvoda</value>
+  <data name="DeleteForSameNameModelGroup" xml:space="preserve">
+    <value>Obriši za istu grupu Naziv + Model</value>
+  </data>
+  <data name="DeleteForThisProductOnly" xml:space="preserve">
+    <value>Obriši samo za ovaj proizvod</value>
+  </data>
+  <data name="DeleteImage" xml:space="preserve">
+    <value>Obriši sliku</value>
+  </data>
+  <data name="DeleteItem" xml:space="preserve">
+    <value>Obriši stavku</value>
+  </data>
+  <data name="DeleteNewTable" xml:space="preserve">
+    <value>Obriši novu tabelu</value>
+  </data>
+  <data name="DeleteProducts" xml:space="preserve">
+    <value>Obriši proizvode</value>
+  </data>
+  <data name="DeleteUser_" xml:space="preserve">
+    <value>Da li ste sigurni da želite da obrišete ovaj nalog?</value>
+  </data>
+  <data name="DeletionMode" xml:space="preserve">
+    <value>Režim brisanja</value>
+  </data>
+  <data name="DetailedExcel" xml:space="preserve">
+    <value>Detaljni Excel</value>
+  </data>
+  <data name="DetailedPDF" xml:space="preserve">
+    <value>Detaljni PDF</value>
+  </data>
+  <data name="DisableOldYearExplanation" xml:space="preserve">
+    <value>Ova akcija arhivira evidenciju prodaja i uplata od prije dvije godine. Arhivirani zapisi više nisu uključeni u standardne ukupne iznose prodaje. Količine u inventaru ostaju nepromijenjene: prodate količine se ne vraćaju u inventar. Prije izvršavanja akcije bićete upitani da potvrdite odluku.</value>
+  </data>
+  <data name="DiscountedPrice" xml:space="preserve">
+    <value>Cijena sa rabatom</value>
+  </data>
+  <data name="DuplicateFastScanIgnored" xml:space="preserve">
+    <value>Duplirano brzo skeniranje je zanemareno.</value>
+  </data>
+  <data name="DzakTab" xml:space="preserve">
+    <value>Džakovi</value>
+  </data>
+  <data name="EarningsDifference" xml:space="preserve">
+    <value>Razlika</value>
+  </data>
+  <data name="eCommerceReady" xml:space="preserve">
+    <value>e-Trgovina spremna</value>
+  </data>
+  <data name="EditItems" xml:space="preserve">
+    <value>Izmijeni stavke</value>
+  </data>
+  <data name="EmptySack" xml:space="preserve">
+    <value>Isprazni</value>
+  </data>
+  <data name="EnterBothWidthAndLength" xml:space="preserve">
+    <value>Ako unesete dimenziju, unesite i širinu i dužinu.</value>
+  </data>
+  <data name="EnterPositiveAmountToEmpty" xml:space="preserve">
+    <value>Unesite količinu veću od nule.</value>
+  </data>
+  <data name="EnterProductId" xml:space="preserve">
+    <value>Unesite ID proizvoda.</value>
+  </data>
+  <data name="ErrorAddingPerMeasureProduct" xml:space="preserve">
+    <value>Došlo je do greške prilikom dodavanja proizvoda po mjeri.</value>
+  </data>
+  <data name="ErrorAddingSackSale" xml:space="preserve">
+    <value>Došlo je do greške prilikom dodavanja prodaje iz džaka.</value>
+  </data>
+  <data name="ErrorCreatingBuyer" xml:space="preserve">
+    <value>Došlo je do greške prilikom provjere kupca.</value>
+  </data>
+  <data name="ErrorCreatingProduct" xml:space="preserve">
+    <value>Greška prilikom kreiranja proizvoda.</value>
+  </data>
+  <data name="ErrorCreatingTemporaryProduct" xml:space="preserve">
+    <value>Došlo je do greške prilikom kreiranja privremenog proizvoda.</value>
+  </data>
+  <data name="ErrorExportingExcel" xml:space="preserve">
+    <value>Došlo je do greške prilikom izvoza Excela.</value>
+  </data>
+  <data name="ErrorExportingPdf" xml:space="preserve">
+    <value>Došlo je do greške prilikom izvoza PDF-a.</value>
+  </data>
+  <data name="ErrorLoadingSimilarProducts" xml:space="preserve">
+    <value>Došlo je do greške prilikom učitavanja sličnih proizvoda.</value>
+  </data>
+  <data name="ErrorPreparingProduct" xml:space="preserve">
+    <value>Greška prilikom pripreme proizvoda.</value>
+  </data>
+  <data name="ErrorPreparingSacks" xml:space="preserve">
+    <value>Došlo je do greške prilikom pripreme džakova.</value>
+  </data>
+  <data name="ErrorProcessingQR" xml:space="preserve">
+    <value>Došlo je do greške prilikom obrade QR koda.</value>
+  </data>
+  <data name="ErrorUpdatingProductPrice" xml:space="preserve">
+    <value>Došlo je do greške prilikom ažuriranja cijene proizvoda.</value>
+  </data>
+  <data name="ErrorUpdatingQuantity" xml:space="preserve">
+    <value>Greška prilikom ažuriranja količine.</value>
+  </data>
+  <data name="Excel" xml:space="preserve">
+    <value>Excel</value>
+  </data>
+  <data name="ExcelReceipt" xml:space="preserve">
+    <value>Excel faktura</value>
+  </data>
+  <data name="ExistingProductUpdatedAndSacksAdded" xml:space="preserve">
+    <value>Postojeći proizvod je ažuriran i džakovi su uspješno dodati.</value>
+  </data>
+  <data name="ExistingRabat" xml:space="preserve">
+    <value>Postojeći rabat</value>
+  </data>
+  <data name="ExistingSaleQuantityLocked" xml:space="preserve">
+    <value>Količina postojeće prodaje ne može se mijenjati prilikom dodavanja nove prodaje.</value>
+  </data>
+  <data name="ExistingSaleSessionChanged" xml:space="preserve">
+    <value>Podaci postojeće prodaje su izmijenjeni. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  </data>
+  <data name="ExistingSaleSessionRequired" xml:space="preserve">
+    <value>Nije moguće nastaviti dodavanje postojećoj prodaji. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  </data>
+  <data name="ExistingSaleUnavailable" xml:space="preserve">
+    <value>Postojeća prodaja više nije dostupna za dodavanje proizvoda.</value>
+  </data>
+  <data name="Expires" xml:space="preserve">
+    <value>Ističe</value>
+  </data>
+  <data name="FailedToAddProduct" xml:space="preserve">
+    <value>Nije uspjelo dodavanje proizvoda</value>
+  </data>
+  <data name="FailedToLoadGallery" xml:space="preserve">
+    <value>Učitavanje galerije nije uspjelo.</value>
+  </data>
+  <data name="FailedToUpdateItems" xml:space="preserve">
+    <value>Ažuriranje stavki nije uspjelo</value>
+  </data>
+  <data name="FirstEnterTheCorrectDimensions" xml:space="preserve">
+    <value>Prvo unesite ispravne dimenzije</value>
+  </data>
+  <data name="FixedQuantity" xml:space="preserve">
+    <value>Fiksna količina</value>
+  </data>
+  <data name="FixedQuantityForDirectSaleProduct" xml:space="preserve">
+    <value>Količina proizvoda za direktnu prodaju je fiksna.</value>
+  </data>
+  <data name="FixedQuantityForSackSale" xml:space="preserve">
+    <value>Količina prodaje iz džaka je fiksna.</value>
+  </data>
+  <data name="FrontCamera" xml:space="preserve">
+    <value>Prednja kamera</value>
+  </data>
+  <data name="Fulfillment" xml:space="preserve">
+    <value>Isporuka</value>
+  </data>
+  <data name="GeneralPrices" xml:space="preserve">
+    <value>Opšte cijene</value>
+  </data>
+  <data name="Grouped" xml:space="preserve">
+    <value>Grupisano</value>
+  </data>
+  <data name="GroupedByDay" xml:space="preserve">
+    <value>Grupisano po danu</value>
+  </data>
+  <data name="GroupedSales" xml:space="preserve">
+    <value>Grupisane prodaje</value>
   </data>
   <data name="ImageLabel" xml:space="preserve">
     <value>Slika</value>
   </data>
-  <data name="InventoryGalleryOnlyOneReuseOption" xml:space="preserve">
-    <value>Možete označiti samo jednu opciju za dijeljenje galerije.</value>
+  <data name="ImagesAndVideos" xml:space="preserve">
+    <value>Slike i video zapisi</value>
   </data>
-  <data name="InventoryGallerySelectAtLeastOneFile" xml:space="preserve">
-    <value>Odaberite makar jedan fajl za galeriju proizvoda.</value>
+  <data name="ImgVidUploadTxt" xml:space="preserve">
+    <value>Dodajte fotografije i video zapise proizvoda, sinhronizujte ih u okviru grupe i po potrebi uklonite stare datoteke.</value>
   </data>
-  <data name="InventoryGalleryUnsupportedFile" xml:space="preserve">
-    <value>Fajl '{0}' nije podržan.</value>
+  <data name="IncreaseQuantity" xml:space="preserve">
+    <value>Povećaj količinu</value>
   </data>
-  <data name="InventoryGalleryUploadFailedForFile" xml:space="preserve">
-    <value>Otpremanje fajla '{0}' nije uspjelo.</value>
+  <data name="Instance" xml:space="preserve">
+    <value>Instanca</value>
   </data>
-  <data name="InventoryGalleryOneFileUploaded" xml:space="preserve">
-    <value>1 galerijski fajl je otpremljen.</value>
+  <data name="InternalNote" xml:space="preserve">
+    <value>Interna napomena</value>
   </data>
-  <data name="InventoryGalleryManyFilesUploaded" xml:space="preserve">
-    <value>{0} galerijska fajla su otpremljena.</value>
+  <data name="InvalidDimensions" xml:space="preserve">
+    <value>Unesite ispravne dimenzije.</value>
   </data>
-  <data name="InventoryGalleryCopiedToRelatedProducts" xml:space="preserve">
-    <value>Kopirano je još {0} unosa na srodne proizvode iz iste {1} grupe.</value>
+  <data name="InvalidDiscountedPrice" xml:space="preserve">
+    <value>Cijena sa rabatom ne može biti veća od originalne cijene.</value>
   </data>
-  <data name="InventoryGalleryNoFilesUploaded" xml:space="preserve">
-    <value>Nijedan galerijski fajl nije otpremljen.</value>
+  <data name="InvalidGeneralPrice" xml:space="preserve">
+    <value>Unesite ispravnu cijenu.</value>
   </data>
-  <data name="InventoryGalleryCloudinaryNotConfigured" xml:space="preserve">
-    <value>Cloudinary nije konfigurisan. Dodajte ispravan ApiSecret prije otpremanja galerijskog medija.</value>
+  <data name="InvalidLength" xml:space="preserve">
+    <value>Unesite ispravnu dužinu.</value>
   </data>
-  <data name="InventoryGalleryUploadError" xml:space="preserve">
-    <value>Došlo je do greške prilikom otpremanja galerijskog medija proizvoda.</value>
+  <data name="InvalidPrice" xml:space="preserve">
+    <value>Neispravna cijena.</value>
   </data>
-  <data name="InventoryGalleryUploadErrorWithDetail" xml:space="preserve">
-    <value>Došlo je do greške prilikom otpremanja galerijskog medija proizvoda. Detalj: {0}</value>
+  <data name="InvalidProductData" xml:space="preserve">
+    <value>Unesite ispravne podatke o proizvodu.</value>
   </data>
-  <data name="InventoryGalleryNoCheckedItems" xml:space="preserve">
-    <value>Nijedan galerijski fajl nije označen, pa ništa nije sinhronizovano.</value>
+  <data name="InvalidProductPrice" xml:space="preserve">
+    <value>Unesite ispravnu cijenu proizvoda.</value>
   </data>
-  <data name="InventoryGalleryNoOtherProductsInScope" xml:space="preserve">
-    <value>Za ovu grupu {0} još nema drugih proizvoda.</value>
+  <data name="InvalidPurchasePrice" xml:space="preserve">
+    <value>Nabavna cijena mora biti nula ili veća.</value>
   </data>
-  <data name="InventoryGalleryNoActiveCheckedItems" xml:space="preserve">
-    <value>Nijedan aktivni galerijski fajl nije označen, pa ništa nije sinhronizovano.</value>
+  <data name="InvalidQuantity" xml:space="preserve">
+    <value>Unesite ispravnu količinu.</value>
   </data>
-  <data name="InventoryGallerySyncedItems" xml:space="preserve">
-    <value>Sinhronizovano je {0} galerijskih unosa kroz ovu grupu {1}.</value>
+  <data name="InvalidRabat" xml:space="preserve">
+    <value>Unesite rabat između 0 i 100.</value>
+  </data>
+  <data name="InvalidWarehouse" xml:space="preserve">
+    <value>Magacin mora biti Kašmir ili Nagrada.</value>
+  </data>
+  <data name="InvalidWidth" xml:space="preserve">
+    <value>Unesite ispravnu širinu.</value>
   </data>
   <data name="InventoryGalleryAlreadySynced" xml:space="preserve">
-    <value>Svi proizvodi iz ove grupe {0} već imaju označene galerijske fajlove.</value>
-  </data>
-  <data name="InventoryGalleryVideoCannotBePrimary" xml:space="preserve">
-    <value>Video ne može biti postavljen kao glavna galerijska fotografija.</value>
-  </data>
-  <data name="InventoryGalleryPrimaryUpdated" xml:space="preserve">
-    <value>Glavna galerijska fotografija je ažurirana.</value>
+    <value>Svi proizvodi u ovoj {0} grupi već imaju izabrane fajlove galerije.</value>
   </data>
   <data name="InventoryGalleryCloudinaryDeleteFailed" xml:space="preserve">
-    <value>Brisanje fajla sa Cloudinary-ja nije uspjelo. Zapis je ipak uklonjen iz galerije.</value>
+    <value>Brisanje datoteke sa Cloudinary-ja nije uspjelo. Zapis je ipak uklonjen iz galerije.</value>
   </data>
-  <data name="InventoryGalleryDeletedSingle" xml:space="preserve">
-    <value>Galerijski fajl je uklonjen.</value>
+  <data name="InventoryGalleryCloudinaryNotConfigured" xml:space="preserve">
+    <value>Cloudinary nije podešen. Dodajte ispravan ApiSecret prije slanja medija galerije proizvoda.</value>
   </data>
-  <data name="InventoryGalleryDeletedGroup" xml:space="preserve">
-    <value>Galerijski fajl je uklonjen sa {0} proizvoda iz iste grupe Naziv + Model.</value>
+  <data name="InventoryGalleryCopiedToRelatedProducts" xml:space="preserve">
+    <value>{0} dodatnih stavki je kopirano na povezane proizvode iz iste {1} grupe.</value>
   </data>
   <data name="InventoryGalleryDeletedColorGroup" xml:space="preserve">
-    <value>Galerijski fajl je uklonjen sa {0} proizvoda iz iste grupe Naziv + Model + Boja.</value>
+    <value>Datoteka galerije je uklonjena sa {0} proizvoda iz iste grupe Naziv + Model + Boja.</value>
+  </data>
+  <data name="InventoryGalleryDeletedGroup" xml:space="preserve">
+    <value>Datoteka galerije je uklonjena sa {0} proizvoda iz iste grupe Naziv + Model.</value>
+  </data>
+  <data name="InventoryGalleryDeletedSingle" xml:space="preserve">
+    <value>Datoteka galerije je uklonjena.</value>
+  </data>
+  <data name="InventoryGalleryManyFilesUploaded" xml:space="preserve">
+    <value>Otpremljeno je {0} datoteka galerije.</value>
+  </data>
+  <data name="InventoryGalleryNoActiveCheckedItems" xml:space="preserve">
+    <value>Nisu izabrane aktivne datoteke galerije, pa ništa nije sinhronizovano.</value>
+  </data>
+  <data name="InventoryGalleryNoCheckedItems" xml:space="preserve">
+    <value>Nisu izabrane datoteke galerije, pa ništa nije sinhronizovano.</value>
+  </data>
+  <data name="InventoryGalleryNoFilesUploaded" xml:space="preserve">
+    <value>Nijedna datoteka galerije nije otpremljena.</value>
+  </data>
+  <data name="InventoryGalleryNoOtherProductsInScope" xml:space="preserve">
+    <value>Za sada nema drugih proizvoda u ovoj {0} grupi.</value>
+  </data>
+  <data name="InventoryGalleryOneFileUploaded" xml:space="preserve">
+    <value>Otpremljena je 1 datoteka galerije.</value>
+  </data>
+  <data name="InventoryGalleryOnlyOneReuseOption" xml:space="preserve">
+    <value>Možete izabrati samo jednu opciju ponovne upotrebe galerije.</value>
+  </data>
+  <data name="InventoryGalleryPrimaryUpdated" xml:space="preserve">
+    <value>Glavna slika galerije je ažurirana.</value>
   </data>
   <data name="InventoryGalleryScopeNameModel" xml:space="preserve">
     <value>Naziv + Model</value>
@@ -1350,127 +1062,1231 @@
   <data name="InventoryGalleryScopeNameModelColor" xml:space="preserve">
     <value>Naziv + Model + Boja</value>
   </data>
+  <data name="InventoryGallerySelectAtLeastOneFile" xml:space="preserve">
+    <value>Izaberite najmanje jednu datoteku za galeriju proizvoda.</value>
+  </data>
+  <data name="InventoryGallerySelectedCount" xml:space="preserve">
+    <value>Izabrano: {0}</value>
+  </data>
+  <data name="InventoryGallerySelectionControls" xml:space="preserve">
+    <value>Kontrole izbora galerije inventara</value>
+  </data>
+  <data name="InventoryGallerySyncedItems" xml:space="preserve">
+    <value>{0} stavki galerije je sinhronizovano kroz ovu {1} grupu.</value>
+  </data>
+  <data name="InventoryGalleryUnsupportedFile" xml:space="preserve">
+    <value>&apos;{0}&apos; nije podržana datoteka.</value>
+  </data>
+  <data name="InventoryGalleryUploadError" xml:space="preserve">
+    <value>Došlo je do greške prilikom otpremanja medija galerije proizvoda.</value>
+  </data>
+  <data name="InventoryGalleryUploadErrorWithDetail" xml:space="preserve">
+    <value>Došlo je do greške prilikom otpremanja medija galerije proizvoda. Detalj: {0}</value>
+  </data>
+  <data name="InventoryGalleryUploadFailedForFile" xml:space="preserve">
+    <value>Slanje datoteke &apos;{0}&apos; nije uspjelo.</value>
+  </data>
+  <data name="InventoryGalleryVideoCannotBePrimary" xml:space="preserve">
+    <value>Video zapis ne može biti glavna slika galerije.</value>
+  </data>
+  <data name="InventoryReservationStatus_Active" xml:space="preserve">
+    <value>Aktivna</value>
+  </data>
+  <data name="InventoryReservationStatus_Converted" xml:space="preserve">
+    <value>Pretvorena</value>
+  </data>
+  <data name="InventoryReservationStatus_Expired" xml:space="preserve">
+    <value>Istekla</value>
+  </data>
+  <data name="InventoryReservationStatus_Released" xml:space="preserve">
+    <value>Oslobođena</value>
+  </data>
+  <data name="InventoryTotalsPermission" xml:space="preserve">
+    <value>Ukupni iznosi</value>
+  </data>
+  <data name="ItemsCanOnlyBeEditedForActiveOrders" xml:space="preserve">
+    <value>Stavke se mogu mijenjati samo za aktivne narudžbe</value>
+  </data>
+  <data name="ItemsOrdered" xml:space="preserve">
+    <value>Naručene stavke</value>
+  </data>
+  <data name="ItemsRemainInDraftModeUntilYouClickConfirm" xml:space="preserve">
+    <value>Stavke ostaju u nacrtu dok ne kliknete potvrdi</value>
+  </data>
+  <data name="ItIsNecessaryToAdd" xml:space="preserve">
+    <value>Potrebno je dodati</value>
+  </data>
+  <data name="ItIsNecessaryToReduceBy" xml:space="preserve">
+    <value>Potrebno je smanjiti za</value>
+  </data>
+  <data name="ItIsPossibleToOrderMaximumOf" xml:space="preserve">
+    <value>Moguće je naručiti najviše</value>
+  </data>
+  <data name="KasmirWarehouse" xml:space="preserve">
+    <value>Kašmir magacin</value>
+  </data>
+  <data name="KeepExistingRabats" xml:space="preserve">
+    <value>Zadrži postojeće rabate</value>
+  </data>
+  <data name="LastCompletedMonth" xml:space="preserve">
+    <value>Posljednji završeni mjesec</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>Spisak</value>
+  </data>
+  <data name="LoadAnother300Rows" xml:space="preserve">
+    <value>Učitaj još 300 redova</value>
+  </data>
+  <data name="LoadAnother30Rows" xml:space="preserve">
+    <value>Učitaj još 30 redova</value>
+  </data>
+  <data name="LoadingGallery" xml:space="preserve">
+    <value>Učitavanje galerije...</value>
+  </data>
+  <data name="LoadingSimilarProducts" xml:space="preserve">
+    <value>Učitavanje sličnih proizvoda...</value>
+  </data>
+  <data name="Log_in" xml:space="preserve">
+    <value>Prijava</value>
+  </data>
+  <data name="ManuallyAllocateHowManyPiecesYouTakeFromEachAvailableInstance" xml:space="preserve">
+    <value>Ručno rasporedite koliko komada uzimate iz svake dostupne instance</value>
+  </data>
+  <data name="MaxAvailableQuantity" xml:space="preserve">
+    <value>Maksimalna dostupna količina</value>
+  </data>
+  <data name="MaxPieces" xml:space="preserve">
+    <value>Maks. komada</value>
+  </data>
+  <data name="MaxPiecesForGivenProduct" xml:space="preserve">
+    <value>Za izabrani proizvod moguće je naručiti najviše {0} komada.</value>
+  </data>
+  <data name="MaxShort" xml:space="preserve">
+    <value>Maks.</value>
+  </data>
+  <data name="Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="MonthlyNotice" xml:space="preserve">
+    <value>Mjesečno obavještenje</value>
+  </data>
+  <data name="more" xml:space="preserve">
+    <value>više</value>
+  </data>
+  <data name="NagradaWarehouse" xml:space="preserve">
+    <value>Nagrada magacin</value>
+  </data>
+  <data name="NarrowerCategory" xml:space="preserve">
+    <value>Uža kategorija</value>
+  </data>
+  <data name="NewBuyerName" xml:space="preserve">
+    <value>Ime novog kupca</value>
+  </data>
+  <data name="NewPrice" xml:space="preserve">
+    <value>Nova cijena</value>
+  </data>
+  <data name="NewQuantity" xml:space="preserve">
+    <value>Nova količina</value>
+  </data>
+  <data name="NewRabat" xml:space="preserve">
+    <value>Novi rabat</value>
+  </data>
+  <data name="NewRabatSaveWarning" xml:space="preserve">
+    <value>Klikom na dugme &quot;Sačuvaj izmjene&quot;, vrijednosti iz kolone Novi rabat biće primijenjene, zato pažljivo provjerite prije slanja!</value>
+  </data>
+  <data name="NewTable" xml:space="preserve">
+    <value>Nova tabela</value>
+  </data>
+  <data name="NewTableWarehouseSelection" xml:space="preserve">
+    <value>Izbor magacina za novu tabelu</value>
+  </data>
+  <data name="NewTableWarehouseSelectionWarning" xml:space="preserve">
+    <value>Da biste promijenili ovaj izbor, prvo morate obrisati cijelu novu tabelu.</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Ne</value>
+  </data>
+  <data name="NoAltText" xml:space="preserve">
+    <value>Nema alternativnog teksta</value>
+  </data>
+  <data name="NoConfigurablePermissions" xml:space="preserve">
+    <value>Za ovaj nalog nema dostupnih dozvola koje se mogu podesiti.</value>
+  </data>
+  <data name="NoImagesUploadedForThisProduct_" xml:space="preserve">
+    <value>Nema otpremljenih slika za ovaj proizvod.</value>
+  </data>
+  <data name="NoImagesUploadedYet" xml:space="preserve">
+    <value>Još nema otpremljenih slika.</value>
+  </data>
+  <data name="NoInventoryReservationsRecordedForThisOrderYet" xml:space="preserve">
+    <value>Još nema evidentiranih rezervacija inventara za ovu narudžbu</value>
+  </data>
+  <data name="NoProductsAvailableToAdd" xml:space="preserve">
+    <value>Nijedan izabrani proizvod sa dostupnim inventarom nije mogao biti dodat.</value>
+  </data>
+  <data name="NoProductsSelected" xml:space="preserve">
+    <value>Izaberite najmanje jedan proizvod.</value>
+  </data>
   <data name="NoProductsToExport" xml:space="preserve">
     <value>Nema proizvoda za izvoz.</value>
   </data>
-  <data name="ErrorExportingPdf" xml:space="preserve">
-    <value>Došlo je do greške prilikom izvoza PDF-a.</value>
+  <data name="NoProductsWithQuantityLessThanZero_" xml:space="preserve">
+    <value>Nema proizvoda sa količinom manjom od nule.</value>
   </data>
-  <data name="ErrorExportingExcel" xml:space="preserve">
-    <value>Došlo je do greške prilikom izvoza Excel fajla.</value>
+  <data name="NoQRData" xml:space="preserve">
+    <value>QR kod ne sadrži podatke.</value>
   </data>
-  <data name="DzakTab" xml:space="preserve">
-    <value>Dzak</value>
+  <data name="NoSacksAdded" xml:space="preserve">
+    <value>Nijedan džak nije dodat.</value>
   </data>
-  <data name="AddSacks" xml:space="preserve">
-    <value>Dodaj dzakove</value>
+  <data name="NoSacksAvailableForProduct" xml:space="preserve">
+    <value>Nema dostupnih džakova za ovaj proizvod.</value>
   </data>
-  <data name="AddSale" xml:space="preserve">
-    <value>Dodaj prodaju</value>
+  <data name="NoSacksSelected" xml:space="preserve">
+    <value>Nisu izabrane količine iz džakova.</value>
   </data>
-  <data name="ExistingSaleSessionRequired" xml:space="preserve">
-    <value>Nije moguće nastaviti dopunu postojeće prodaje. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  <data name="NoSimilarProductFound" xml:space="preserve">
+    <value>Nisu pronađeni slični proizvodi.</value>
   </data>
-  <data name="ExistingSaleSessionChanged" xml:space="preserve">
-    <value>Podaci postojeće prodaje su promijenjeni. Vratite se na izvještaj prodaje i pokušajte ponovo.</value>
+  <data name="NoStatusHistoryEntriesYet" xml:space="preserve">
+    <value>Još nema unosa u istoriji statusa</value>
   </data>
-  <data name="ExistingSaleUnavailable" xml:space="preserve">
-    <value>Postojeća prodaja više nije dostupna za dopunu.</value>
+  <data name="Note" xml:space="preserve">
+    <value>Napomena</value>
   </data>
-  <data name="ExistingSaleQuantityLocked" xml:space="preserve">
-    <value>Količina postojeće prodaje se ne mijenja prilikom dodavanja nove prodaje.</value>
+  <data name="Notifications" xml:space="preserve">
+    <value>Obavještenja</value>
   </data>
-  <data name="SaleAddedToExistingGroup" xml:space="preserve">
-    <value>Prodaja je uspješno dodata postojećoj grupi prodaja.</value>
+  <data name="NoUnreadNotifications" xml:space="preserve">
+    <value>Nema novih obavještenja.</value>
   </data>
-  <data name="Sacks" xml:space="preserve">
-    <value>Dzakovi</value>
+  <data name="NotificationNegativeProductQuantity" xml:space="preserve">
+    <value>Negativna količina proizvoda</value>
   </data>
-  <data name="SackQuantity" xml:space="preserve">
-    <value>Kolicina po dzaku</value>
+  <data name="NotificationZeroProductQuantity" xml:space="preserve">
+    <value>Količina proizvoda je 0</value>
   </data>
-  <data name="AddAnotherRow" xml:space="preserve">
-    <value>Dodaj red</value>
+  <data name="NotificationZeroProductGroupQuantity" xml:space="preserve">
+    <value>Količina grupe proizvoda je 0</value>
+  </data>
+  <data name="NotificationZeroProductGroupPrice" xml:space="preserve">
+    <value>Cijena grupe proizvoda je 0</value>
+  </data>
+  <data name="NotificationZeroGroupedSaleTotal" xml:space="preserve">
+    <value>Ukupan iznos grupisane prodaje je 0</value>
+  </data>
+  <data name="NotificationZeroSoldProductTotal" xml:space="preserve">
+    <value>Ukupan iznos prodatog proizvoda je 0</value>
+  </data>
+  <data name="NotificationProductReturn" xml:space="preserve">
+    <value>Proizvodi su vraćeni</value>
+  </data>
+  <data name="NotificationProductReturnDetails" xml:space="preserve">
+    <value>Vraćena količina: {0} | Vrijeme povrata: {1}</value>
+  </data>
+  <data name="OldPrice" xml:space="preserve">
+    <value>Stara cijena</value>
+  </data>
+  <data name="OnlinePrice" xml:space="preserve">
+    <value>Online cijena</value>
+  </data>
+  <data name="OptionalNoteForTheStatusHistory" xml:space="preserve">
+    <value>Opciona napomena za istoriju statusa</value>
+  </data>
+  <data name="OptionalSharedAltText" xml:space="preserve">
+    <value>Opcioni zajednički alternativni tekst za otpremljene slike</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>Narudžba</value>
+  </data>
+  <data name="OrderedItems" xml:space="preserve">
+    <value>Naručene stavke</value>
+  </data>
+  <data name="Orders" xml:space="preserve">
+    <value>Narudžbe</value>
+  </data>
+  <data name="OrderStatus" xml:space="preserve">
+    <value>Status narudžbe</value>
+  </data>
+  <data name="OrderSummary" xml:space="preserve">
+    <value>Pregled narudžbe</value>
+  </data>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>Originalna dimenzija</value>
+  </data>
+  <data name="OverallTotal" xml:space="preserve">
+    <value>Ukupan zbir</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>Plaćeno</value>
+  </data>
+  <data name="Pairs" xml:space="preserve">
+    <value>Parovi</value>
+  </data>
+  <data name="Payment" xml:space="preserve">
+    <value>Uplata</value>
+  </data>
+  <data name="PaymentStatus" xml:space="preserve">
+    <value>Status plaćanja</value>
+  </data>
+  <data name="PerMeasure" xml:space="preserve">
+    <value>po mjeri</value>
+  </data>
+  <data name="PerMeasureAllocations" xml:space="preserve">
+    <value>Raspodjela po mjeri</value>
+  </data>
+  <data name="PerMeasureProduct" xml:space="preserve">
+    <value>proizvod po mjeri</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>Dozvole</value>
+  </data>
+  <data name="PerUnit" xml:space="preserve">
+    <value>Po komadu</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Telefon</value>
+  </data>
+  <data name="pieces" xml:space="preserve">
+    <value>komada</value>
+  </data>
+  <data name="PiecesAbbreviation" xml:space="preserve">
+    <value>kom</value>
+  </data>
+  <data name="PiecesForGivenProduct" xml:space="preserve">
+    <value>komada za dati proizvod</value>
+  </data>
+  <data name="PMamountCheckFailed" xml:space="preserve">
+    <value>Provjera količine po mjeri nije uspjela</value>
+  </data>
+  <data name="PMproductVerificationFailed" xml:space="preserve">
+    <value>Provjera proizvoda po mjeri nije uspjela</value>
+  </data>
+  <data name="PMquantityUpdateFailed" xml:space="preserve">
+    <value>Ažuriranje količine po mjeri nije uspjelo</value>
+  </data>
+  <data name="PossibleEarnings" xml:space="preserve">
+    <value>Moguća zarada (bez rabata)</value>
+  </data>
+  <data name="PossibleEarningsShort" xml:space="preserve">
+    <value>Moguća zarada</value>
+  </data>
+  <data name="PotentialEarnings" xml:space="preserve">
+    <value>Potencijalna zarada</value>
+  </data>
+  <data name="PotentialEarningsInvalidDateRange" xml:space="preserve">
+    <value>Krajnji datum mora biti isti ili nakon početnog datuma.</value>
+  </data>
+  <data name="PotentialEarningsNoSales" xml:space="preserve">
+    <value>Nisu pronađene prodaje za izabrani period i filtere.</value>
+  </data>
+  <data name="PriceChange" xml:space="preserve">
+    <value>Promjena cijene</value>
+  </data>
+  <data name="PriceSaveWarning" xml:space="preserve">
+    <value>Ako ste promijenili cijenu, ona će biti sačuvana tek nakon klika na dugme &quot;Sačuvaj izmjene&quot;. Za otkazivanje promjene cijene zatvorite ovaj prozor.</value>
+  </data>
+  <data name="PriceWithRabat" xml:space="preserve">
+    <value>Cijena sa rabatom</value>
+  </data>
+  <data name="Primary" xml:space="preserve">
+    <value>Glavna</value>
+  </data>
+  <data name="PrintDate" xml:space="preserve">
+    <value>Datum štampanja</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>Proizvod</value>
+  </data>
+  <data name="ProductCreatedAndSacksAdded" xml:space="preserve">
+    <value>Proizvod je uspješno kreiran i džakovi su dodati.</value>
+  </data>
+  <data name="ProductGallery" xml:space="preserve">
+    <value>Galerija proizvoda</value>
+  </data>
+  <data name="ProductImages" xml:space="preserve">
+    <value>Slike proizvoda</value>
+  </data>
+  <data name="ProductNameRequired" xml:space="preserve">
+    <value>Ime robe je obavezno.</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>Proizvod nije pronađen.</value>
+  </data>
+  <data name="ProductNotInCartForSubtraction" xml:space="preserve">
+    <value>Izabrani proizvod nije u korpi.</value>
+  </data>
+  <data name="ProductsDeletedSuccessfully" xml:space="preserve">
+    <value>Uspješno je obrisano {0} proizvoda.</value>
+  </data>
+  <data name="ProductSearchFailed" xml:space="preserve">
+    <value>Pretraga proizvoda nije uspjela</value>
+  </data>
+  <data name="ProductUpdatedAndWarehouseAppliedToProductGroup" xml:space="preserve">
+    <value>Proizvod je uspješno ažuriran. Magacin je takođe ažuriran za sve proizvode sa istom šifrom i nazivom.</value>
+  </data>
+  <data name="ProductUpdatedSuccessfully" xml:space="preserve">
+    <value>Proizvod je uspješno ažuriran.</value>
+  </data>
+  <data name="Published" xml:space="preserve">
+    <value>Objavljeno</value>
+  </data>
+  <data name="PurchasePrice" xml:space="preserve">
+    <value>Nabavna cijena</value>
+  </data>
+  <data name="PurchasePricesSaved" xml:space="preserve">
+    <value>Nabavne cijene su uspješno sačuvane.</value>
+  </data>
+  <data name="QRCodesGrouped" xml:space="preserve">
+    <value>Grupisani QR kodovi</value>
+  </data>
+  <data name="QRCodeUrlLabel" xml:space="preserve">
+    <value>URL QR koda</value>
+  </data>
+  <data name="QuantitiesAndCustomDimensionsAreRevalidatedBeforeSaving" xml:space="preserve">
+    <value>Količine i prilagođene dimenzije se ponovo provjeravaju prije čuvanja</value>
+  </data>
+  <data name="QuantityOrM2" xml:space="preserve">
+    <value>Količina / m²</value>
+  </data>
+  <data name="Rabat" xml:space="preserve">
+    <value>Rabat</value>
+  </data>
+  <data name="RearCamera" xml:space="preserve">
+    <value>Zadnja kamera</value>
+  </data>
+  <data name="RegularMode" xml:space="preserve">
+    <value>Regularni režim</value>
+  </data>
+  <data name="RemainingSize" xml:space="preserve">
+    <value>Preostala dimenzija</value>
   </data>
   <data name="RemoveRow" xml:space="preserve">
     <value>Ukloni red</value>
   </data>
-  <data name="SackRowRequiresValues" xml:space="preserve">
-    <value>Svaki red za dzak mora imati i broj dzakova i kolicinu.</value>
+  <data name="ReplaceProduct" xml:space="preserve">
+    <value>Zamijeni proizvod</value>
   </data>
-  <data name="SackRowPositiveValues" xml:space="preserve">
-    <value>Vrijednosti za dzak moraju biti vece od nule.</value>
+  <data name="ReportByColor" xml:space="preserve">
+    <value>Izvještaj po boji</value>
   </data>
-  <data name="SacksNotSupportedForPerMeasureProducts" xml:space="preserve">
-    <value>Dzakovi trenutno nijesu podrzani za po mjeri proizvode.</value>
+  <data name="ReportByErrors" xml:space="preserve">
+    <value>Izvještaj o greškama</value>
   </data>
-  <data name="NoSacksAdded" xml:space="preserve">
-    <value>Nijedan dzak nije dodat.</value>
+  <data name="ReportByM2" xml:space="preserve">
+    <value>Izvještaj po m2</value>
   </data>
-  <data name="SacksAddedMessage" xml:space="preserve">
-    <value>Dodato dzakova: {0}.</value>
+  <data name="ReportByName" xml:space="preserve">
+    <value>Izvještaj po nazivu</value>
   </data>
-  <data name="NoSacksAvailableForProduct" xml:space="preserve">
-    <value>Nema dostupnih dzakova za ovaj proizvod.</value>
+  <data name="ReportByProductName" xml:space="preserve">
+    <value>Izvještaj po nazivu proizvoda</value>
   </data>
-  <data name="NoSacksSelected" xml:space="preserve">
-    <value>Nijedna kolicina iz dzakova nije odabrana.</value>
+  <data name="ReportByProductNumber" xml:space="preserve">
+    <value>Izvještaj po šifri proizvoda</value>
   </data>
-  <data name="SelectedSackWasNotFound" xml:space="preserve">
-    <value>Jedan od odabranih dzakova nije pronadjen.</value>
+  <data name="ReportBySize" xml:space="preserve">
+    <value>Izvještaj po dimenziji</value>
   </data>
-  <data name="SackSelectionExceedsAvailableAmount" xml:space="preserve">
-    <value>Odabrana kolicina iz dzaka prelazi dostupnu kolicinu ({0}).</value>
+  <data name="ReportPerUnit" xml:space="preserve">
+    <value>Izvještaj po komadu</value>
   </data>
-  <data name="ErrorPreparingSacks" xml:space="preserve">
-    <value>Doslo je do greske prilikom pripreme dzakova.</value>
+  <data name="Reservations" xml:space="preserve">
+    <value>Rezervacije</value>
   </data>
-  <data name="ErrorAddingSackSale" xml:space="preserve">
-    <value>Doslo je do greske prilikom dodavanja prodaje iz dzakova.</value>
+  <data name="ConfirmReservation" xml:space="preserve">
+    <value>Potvrdi rezervaciju</value>
   </data>
-  <data name="ApplySackSelection" xml:space="preserve">
-    <value>Primijeni odabir</value>
+  <data name="OpenScanner" xml:space="preserve">
+    <value>Otvori skener</value>
   </data>
-  <data name="FixedQuantityForSackSale" xml:space="preserve">
-    <value>Kolicina za prodaju iz dzakova je fiksna.</value>
+  <data name="DeleteReservation" xml:space="preserve">
+    <value>Obriši rezervaciju</value>
   </data>
-  <data name="SackUpdatedMessage" xml:space="preserve">
-    <value>Dzak je uspjesno izmijenjen.</value>
+  <data name="MoveToSales" xml:space="preserve">
+    <value>Prebaci u prodaju</value>
+  </data>
+  <data name="MoveReservationConfirmation" xml:space="preserve">
+    <value>Da li ste sigurni da želite da prebacite ovu rezervaciju u prodaju? Koristite Otvori skener ako prvo trebate izvršiti izmjene.</value>
+  </data>
+  <data name="ReservationCreated" xml:space="preserve">
+    <value>Rezervacija je uspješno kreirana.</value>
+  </data>
+  <data name="Reservation" xml:space="preserve">
+    <value>Rezervacija</value>
+  </data>
+  <data name="ReservationTime" xml:space="preserve">
+    <value>Vrijeme rezervacije</value>
+  </data>
+  <data name="MarkCompleted" xml:space="preserve">
+    <value>Označi završeno</value>
+  </data>
+  <data name="RemoveCompleted" xml:space="preserve">
+    <value>Ukloni završeno</value>
+  </data>
+  <data name="ConfirmCompleted" xml:space="preserve">
+    <value>Potvrdi završeno</value>
+  </data>
+  <data name="ConfirmCompletedChanges" xml:space="preserve">
+    <value>Da li ste sigurni da želite primijeniti izmjene?</value>
+  </data>
+  <data name="SelectOneCustomerToMarkCompleted" xml:space="preserve">
+    <value>Odaberite jednog kupca prije potvrde završavanja.</value>
+  </data>
+  <data name="UnableToMarkSalesCompleted" xml:space="preserve">
+    <value>Nije moguće označiti izabrane prodaje kao završene.</value>
+  </data>
+  <data name="SalesChangedRestartCompletion" xml:space="preserve">
+    <value>Prodaje su se promijenile tokom pregleda. Ponovo pokrenite označavanje.</value>
+  </data>
+  <data name="SalesMarkedCompleted" xml:space="preserve">
+    <value>Prodaje su uspješno označene kao završene.</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Završeno</value>
+  </data>
+  <data name="EditCompleted" xml:space="preserve">
+    <value>Uredi završeno</value>
+  </data>
+  <data name="SalesCompletionUpdated" xml:space="preserve">
+    <value>Završene prodaje su uspješno ažurirane.</value>
+  </data>
+  <data name="ReservationMovedToSales" xml:space="preserve">
+    <value>Rezervacija je uspješno prebačena u prodaju.</value>
+  </data>
+  <data name="ReservationAlreadyOpen" xml:space="preserve">
+    <value>Ova rezervacija je već otvorena. Potvrdite kupovinu ili se vratite na detalje rezervacije.</value>
+  </data>
+  <data name="ReservedProductUnavailable" xml:space="preserve">
+    <value>Rezervisani proizvod više nije dostupan.</value>
+  </data>
+  <data name="Reserved" xml:space="preserve">
+    <value>Rezervisano</value>
+  </data>
+  <data name="ReturnOfProducts" xml:space="preserve">
+    <value>Povrat proizvoda</value>
+  </data>
+  <data name="ReuseCloudinaryImages" xml:space="preserve">
+    <value>Ponovo upotrijebi ovu sliku za proizvode sa istim nazivom i modelom</value>
+  </data>
+  <data name="ReuseCloudinaryImagesByColor" xml:space="preserve">
+    <value>Ponovo upotrijebi ovu datoteku za proizvode sa istim nazivom, modelom i bojom</value>
   </data>
   <data name="SackDeletedMessage" xml:space="preserve">
-    <value>Dzak je uspjesno obrisan.</value>
-  </data>
-  <data name="EnterPositiveAmountToEmpty" xml:space="preserve">
-    <value>Unesite kolicinu vecu od nule.</value>
+    <value>Džak je uspješno obrisan.</value>
   </data>
   <data name="SackEmptiedMessage" xml:space="preserve">
-    <value>Odabrana kolicina je prebacena u osnovnu kolicinu proizvoda.</value>
+    <value>Izabrana količina je prebačena u količinu proizvoda.</value>
   </data>
-  <data name="AmountToEmpty" xml:space="preserve">
-    <value>Kolicina za praznjenje</value>
+  <data name="SackQuantity" xml:space="preserve">
+    <value>Količina po džaku</value>
   </data>
-  <data name="EmptySack" xml:space="preserve">
-    <value>Isprazni</value>
+  <data name="SackRowPositiveValues" xml:space="preserve">
+    <value>Vrijednosti džaka moraju biti veće od nule.</value>
   </data>
-  <data name="ExistingProductUpdatedAndSacksAdded" xml:space="preserve">
-    <value>Postojeci proizvod je azuriran i dzakovi su uspjesno dodati.</value>
+  <data name="SackRowRequiresValues" xml:space="preserve">
+    <value>Svaki red džaka mora sadržati broj džakova i količinu.</value>
   </data>
-  <data name="ProductCreatedAndSacksAdded" xml:space="preserve">
-    <value>Proizvod je uspjesno kreiran i dzakovi su dodati.</value>
+  <data name="Sacks" xml:space="preserve">
+    <value>Džakovi</value>
+  </data>
+  <data name="SacksAddedMessage" xml:space="preserve">
+    <value>Dodati džakovi: {0}.</value>
+  </data>
+  <data name="SackSelectionExceedsAvailableAmount" xml:space="preserve">
+    <value>Izabrana količina iz džaka prelazi dostupnu količinu ({0}).</value>
+  </data>
+  <data name="SacksNotSupportedForPerMeasureProducts" xml:space="preserve">
+    <value>Džakovi trenutno nisu podržani za proizvode po mjeri.</value>
+  </data>
+  <data name="SackUpdatedMessage" xml:space="preserve">
+    <value>Džak je uspješno ažuriran.</value>
+  </data>
+  <data name="SaleAddedToExistingGroup" xml:space="preserve">
+    <value>Prodaja je uspješno dodata postojećoj grupi prodaja.</value>
+  </data>
+  <data name="SalesChangesSaved" xml:space="preserve">
+    <value>Izmjene su uspješno sačuvane.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Sačuvaj</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Sačuvaj izmjene</value>
+  </data>
+  <data name="SavePriceBeforeDiscountedPrice" xml:space="preserve">
+    <value>Sačuvajte cijenu prije unosa cijene sa rabatom.</value>
+  </data>
+  <data name="SaveUpdate" xml:space="preserve">
+    <value>Sačuvaj ažuriranje</value>
+  </data>
+  <data name="ScannerStoppedAfterInactivity" xml:space="preserve">
+    <value>Skeniranje je zaustavljeno nakon 30 sekundi bez prepoznavanja QR koda. Dodirnite Pokreni skeniranje za nastavak.</value>
+  </data>
+  <data name="ScanToSeeSimilar" xml:space="preserve">
+    <value>Skenirajte QR kod da biste vidjeli slične proizvode.</value>
+  </data>
+  <data name="SelectAtLeastOneProduct" xml:space="preserve">
+    <value>Izaberite najmanje jedan proizvod.</value>
+  </data>
+  <data name="SelectBuyerName" xml:space="preserve">
+    <value>Izaberite ili kreirajte ime kupca.</value>
+  </data>
+  <data name="SelectedProductIsNotPerMeasure" xml:space="preserve">
+    <value>Izabrani proizvod nije proizvod po mjeri.</value>
+  </data>
+  <data name="SelectedSackWasNotFound" xml:space="preserve">
+    <value>Jedan od izabranih džakova nije pronađen.</value>
+  </data>
+  <data name="SelectMediaAria" xml:space="preserve">
+    <value>Izaberi medij {0}</value>
+  </data>
+  <data name="SelectValidProductType" xml:space="preserve">
+    <value>Izaberite ispravan tip proizvoda.</value>
+  </data>
+  <data name="SEODescription" xml:space="preserve">
+    <value>SEO opis</value>
+  </data>
+  <data name="SEOTitle" xml:space="preserve">
+    <value>SEO naslov</value>
+  </data>
+  <data name="SeparatedByDay" xml:space="preserve">
+    <value>Razdvojeno po danu</value>
+  </data>
+  <data name="SetPrimary" xml:space="preserve">
+    <value>Postavi kao glavnu</value>
+  </data>
+  <data name="SetRabatsToZero" xml:space="preserve">
+    <value>Postavi rabate na 0</value>
   </data>
   <data name="Shape" xml:space="preserve">
     <value>Oblik</value>
   </data>
+  <data name="ShortDescription" xml:space="preserve">
+    <value>Kratki opis</value>
+  </data>
+  <data name="SimilarProducts" xml:space="preserve">
+    <value>Slični proizvodi</value>
+  </data>
+  <data name="SimilarProductsPricePermission" xml:space="preserve">
+    <value>Skeniranje cijene proizvoda</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Izvor</value>
+  </data>
+  <data name="StartScanning" xml:space="preserve">
+    <value>Pokreni skeniranje</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="StatusHistory" xml:space="preserve">
+    <value>Istorija statusa</value>
+  </data>
+  <data name="StatusNote" xml:space="preserve">
+    <value>Napomena statusa</value>
+  </data>
+  <data name="StopScanning" xml:space="preserve">
+    <value>Zaustavi skeniranje</value>
+  </data>
+  <data name="SubtractionMode" xml:space="preserve">
+    <value>Režim oduzimanja</value>
+  </data>
+  <data name="SyncImages" xml:space="preserve">
+    <value>Sinhronizuj nedostajuće slike sa novokreiranim proizvodima grupe</value>
+  </data>
+  <data name="SyncImagesByNameModel" xml:space="preserve">
+    <value>Sinhronizuj: Naziv + Model</value>
+  </data>
+  <data name="SyncImagesByNameModelColor" xml:space="preserve">
+    <value>Sinhronizuj: Naziv + Model + Boja</value>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>Privremeno</value>
+  </data>
+  <data name="TemporaryProduct" xml:space="preserve">
+    <value>Privremeni proizvod</value>
+  </data>
+  <data name="TheAllocationIsReadyToSave" xml:space="preserve">
+    <value>Raspodjela je spremna za čuvanje</value>
+  </data>
+  <data name="TheEnteredLengthCannotBeGreaterThanTheRemainingLength" xml:space="preserve">
+    <value>Unesena dužina ne može biti veća od preostale dužine</value>
+  </data>
+  <data name="TheEnteredWidthCannotBeGreaterThanTheRemainingWidth" xml:space="preserve">
+    <value>Unesena širina ne može biti veća od preostale širine</value>
+  </data>
+  <data name="TheLengthCannotBeLessThanTheWidth" xml:space="preserve">
+    <value>Dužina ne može biti manja od širine</value>
+  </data>
+  <data name="TheNewTableIsEmpty" xml:space="preserve">
+    <value>Nova tabela je prazna.</value>
+  </data>
+  <data name="TheProductHasBeenAddedToTheDraftChanges" xml:space="preserve">
+    <value>Proizvod je dodat u nacrt izmjena</value>
+  </data>
+  <data name="ThereAreCurrentlyNoOtherValidInstancesForThisPerMeasureAllocation" xml:space="preserve">
+    <value>Trenutno nema drugih ispravnih instanci za ovu raspodjelu po mjeri</value>
+  </data>
+  <data name="ThereAreNoActiveReservationsForThisItem" xml:space="preserve">
+    <value>Nema aktivnih rezervacija za ovu stavku</value>
+  </data>
+  <data name="ThereAreNoCompletedWebOrdersToDisplay" xml:space="preserve">
+    <value>Nema završenih web narudžbi za prikaz</value>
+  </data>
+  <data name="ThereIsNoLengthAvailableForTheDimensionEntered" xml:space="preserve">
+    <value>Nema dostupne dužine za unesenu dimenziju</value>
+  </data>
+  <data name="TheSumMustBeExact" xml:space="preserve">
+    <value>Zbir mora biti tačan</value>
+  </data>
+  <data name="TimeOfSale" xml:space="preserve">
+    <value>Vrijeme prodaje</value>
+  </data>
+  <data name="TotalItems" xml:space="preserve">
+    <value>Ukupno stavki</value>
+  </data>
+  <data name="TotalMoneySpent" xml:space="preserve">
+    <value>Ukupno potrošeno</value>
+  </data>
+  <data name="TotalOrderAmount" xml:space="preserve">
+    <value>Ukupan iznos narudžbe</value>
+  </data>
+  <data name="Transfer" xml:space="preserve">
+    <value>Prenesi →</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Pokušajte ponovo</value>
+  </data>
+  <data name="UnableToChangeScannerState" xml:space="preserve">
+    <value>Nije moguće promijeniti stanje skenera. Pokušajte ponovo.</value>
+  </data>
+  <data name="UnableToDeleteProducts" xml:space="preserve">
+    <value>Nije moguće obrisati izabrane proizvode. Pokušajte ponovo.</value>
+  </data>
+  <data name="UnableToSaveChanges" xml:space="preserve">
+    <value>Nije moguće sačuvati izmjene.</value>
+  </data>
+  <data name="UnableToStartQRScanner" xml:space="preserve">
+    <value>Nije moguće pokrenuti QR skener. Osvježite stranicu i dozvolite pristup kameri.</value>
+  </data>
+  <data name="UnableToSwitchCamera" xml:space="preserve">
+    <value>Nije moguće promijeniti kameru. Pokušajte drugu kameru.</value>
+  </data>
+  <data name="UncheckAll" xml:space="preserve">
+    <value>Odznači sve</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>Nije grupisano</value>
+  </data>
+  <data name="Unit" xml:space="preserve">
+    <value>jedinica</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>Ažuriraj</value>
+  </data>
+  <data name="UpdateStatus" xml:space="preserve">
+    <value>Ažuriraj status</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Otpremljivanje</value>
+  </data>
+  <data name="UploadProductPhotos" xml:space="preserve">
+    <value>Otpremajte fotografije proizvoda, izaberite glavnu sliku i uklonite stare.</value>
+  </data>
+  <data name="UserInventoryVisibilityRequired" xml:space="preserve">
+    <value>Izaberite najmanje jedan magacin i najmanje jedan tip proizvoda za korisnički nalog.</value>
+  </data>
+  <data name="VideoLabel" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="ViewOrders" xml:space="preserve">
+    <value>Narudžbe</value>
+  </data>
+  <data name="ViewPrices" xml:space="preserve">
+    <value>Pregled cijena</value>
+  </data>
+  <data name="VisibleOnlyToAdmins" xml:space="preserve">
+    <value>Vidljivo samo administratorima</value>
+  </data>
   <data name="Warehouse" xml:space="preserve">
     <value>Magacin</value>
   </data>
-  <data name="InvalidWarehouse" xml:space="preserve">
-    <value>Magacin mora biti Kašmir ili Nagrada.</value>
+  <data name="WarehouseRequired" xml:space="preserve">
+    <value>Magacin je obavezan.</value>
   </data>
-  <data name="Count" xml:space="preserve">
-    <value>Broj pojavljivanja</value>
+  <data name="WebCustomer" xml:space="preserve">
+    <value>Web kupci</value>
   </data>
-  <data name="Temporary" xml:space="preserve">
-    <value>Privremeni</value>
+  <data name="WebFulfillmentStatus_Cancelled" xml:space="preserve">
+    <value>Otkazano</value>
+  </data>
+  <data name="WebFulfillmentStatus_Completed" xml:space="preserve">
+    <value>Završeno</value>
+  </data>
+  <data name="WebFulfillmentStatus_Processing" xml:space="preserve">
+    <value>U obradi</value>
+  </data>
+  <data name="WebFulfillmentStatus_Shipped" xml:space="preserve">
+    <value>Poslato</value>
+  </data>
+  <data name="WebFulfillmentStatus_Unfulfilled" xml:space="preserve">
+    <value>Nije isporučeno</value>
+  </data>
+  <data name="WebOrders" xml:space="preserve">
+    <value>Web narudžbe</value>
+  </data>
+  <data name="WebOrderStatus_AwaitingPayment" xml:space="preserve">
+    <value>Čeka uplatu</value>
+  </data>
+  <data name="WebOrderStatus_Cancelled" xml:space="preserve">
+    <value>Otkazano</value>
+  </data>
+  <data name="WebOrderStatus_Completed" xml:space="preserve">
+    <value>Završeno</value>
+  </data>
+  <data name="WebOrderStatus_Paid" xml:space="preserve">
+    <value>Plaćeno</value>
+  </data>
+  <data name="WebOrderStatus_Pending" xml:space="preserve">
+    <value>Na čekanju</value>
+  </data>
+  <data name="WebOrderStatus_Processing" xml:space="preserve">
+    <value>U obradi</value>
+  </data>
+  <data name="WebOrderStatus_Refunded" xml:space="preserve">
+    <value>Refundirano</value>
+  </data>
+  <data name="WebOrderStatus_Shipped" xml:space="preserve">
+    <value>Poslato</value>
+  </data>
+  <data name="WebPaymentStatus_Authorized" xml:space="preserve">
+    <value>Autorizovano</value>
+  </data>
+  <data name="WebPaymentStatus_Failed" xml:space="preserve">
+    <value>Neuspješno</value>
+  </data>
+  <data name="WebPaymentStatus_Paid" xml:space="preserve">
+    <value>Plaćeno</value>
+  </data>
+  <data name="WebPaymentStatus_Pending" xml:space="preserve">
+    <value>Na čekanju</value>
+  </data>
+  <data name="WebPaymentStatus_Refunded" xml:space="preserve">
+    <value>Refundirano</value>
+  </data>
+  <data name="WidthAndLengthRequiredForSelectedProductType" xml:space="preserve">
+    <value>Unesite širinu i dužinu za izabrani tip proizvoda.</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Da</value>
+  </data>
+  <data name="ReturnOfProducts" xml:space="preserve">
+    <value>Povrat proizvoda</value>
+  </data>
+  <data name="CompleteReturn" xml:space="preserve">
+    <value>Završi povrat</value>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Očisti sve</value>
+  </data>
+  <data name="ChooseReturnSale" xml:space="preserve">
+    <value>Odaberite prodaju</value>
+  </data>
+  <data name="ViewSale" xml:space="preserve">
+    <value>Pogledaj prodaju</value>
+  </data>
+  <data name="SelectReturnCustomer" xml:space="preserve">
+    <value>Odaberite kupca</value>
+  </data>
+  <data name="ReturnCustomerRequired" xml:space="preserve">
+    <value>Odaberite kupca prije skeniranja proizvoda.</value>
+  </data>
+  <data name="ReturnCustomerNotFound" xml:space="preserve">
+    <value>Odabrani kupac nema završene prodaje.</value>
+  </data>
+  <data name="NoEligibleSalesForReturn" xml:space="preserve">
+    <value>Kupac nema dostupnu završenu prodaju koja sadrži ovaj proizvod.</value>
+  </data>
+  <data name="ChooseReturnSaleMessage" xml:space="preserve">
+    <value>Odaberite završenu prodaju iz koje se proizvod vraća.</value>
+  </data>
+  <data name="NoProductsSelectedForReturn" xml:space="preserve">
+    <value>Dodajte najmanje jedan proizvod prije završetka povrata.</value>
+  </data>
+  <data name="InvalidReturnSelection" xml:space="preserve">
+    <value>Jedan od izabranih proizvoda nema ispravnu izvornu prodaju.</value>
+  </data>
+  <data name="ReturnSaleChanged" xml:space="preserve">
+    <value>Izvorna prodaja je promijenjena. Osvježite povrat i pokušajte ponovo.</value>
+  </data>
+  <data name="ProductsReturnedSuccessfully" xml:space="preserve">
+    <value>Povrat je uspješno završen. Vraćeni proizvodi: {0}.</value>
+  </data>
+  <data name="UnableToCompleteReturn" xml:space="preserve">
+    <value>Nije moguće završiti povrat. Pokušajte ponovo.</value>
+  </data>
+  <data name="Refund" xml:space="preserve">
+    <value>Povrat novca</value>
+  </data>
+  <data name="ChooseReturnOption" xml:space="preserve">
+    <value>Odaberite način povrata</value>
+  </data>
+  <data name="ReturnWithoutSale" xml:space="preserve">
+    <value>Povrat bez odabira prodaje</value>
+  </data>
+  <data name="ReturnWithoutSaleMessage" xml:space="preserve">
+    <value>Vratite proizvod u inventar bez mijenjanja prethodnih prodaja. Sniženi iznos biće evidentiran kao povrat kupcu.</value>
+  </data>
+  <data name="AddRefundReturn" xml:space="preserve">
+    <value>Vrati u inventar</value>
+  </data>
+  <data name="BalanceSheet" xml:space="preserve">
+    <value>Bilans</value>
+  </data>
+  <data name="BalanceSheetExcel" xml:space="preserve">
+    <value>Bilans - Excel</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>Prenos</value>
+  </data>
+  <data name="TotalPurchased" xml:space="preserve">
+    <value>Ukupno kupljeno</value>
+  </data>
+  <data name="TotalPaid" xml:space="preserve">
+    <value>Ukupno plaćeno</value>
+  </data>
+  <data name="BalanceSheetDateRangeRequired" xml:space="preserve">
+    <value>Odaberite početni i krajnji datum.</value>
+  </data>
+  <data name="InvalidPaymentAmount" xml:space="preserve">
+    <value>Neispravan iznos uplate</value>
+  </data>
+  <data name="PaymentAmountMustNotBeNegative" xml:space="preserve">
+    <value>Iznos uplate mora biti nula ili veći.</value>
+  </data>
+  <data name="ConfirmSubtractionMode" xml:space="preserve">
+    <value>Da li želite da pređete u režim oduzimanja?</value>
+  </data>
+  <data name="ProductAddedSuccessfully" xml:space="preserve">
+    <value>Proizvod je uspješno dodat.</value>
+  </data>
+  <data name="ProductQuantitySubtractedSuccessfully" xml:space="preserve">
+    <value>Količina proizvoda je uspješno oduzeta.</value>
+  </data>
+  <data name="NoProductsWithQuantityLessThanZero." xml:space="preserve">
+    <value>Nema proizvoda sa količinom manjom od nule.</value>
+  </data>
+  <data name="NoImagesUploadedForThisProduct." xml:space="preserve">
+    <value>Nema otpremljenih slika za ovaj proizvod.</value>
+  </data>
+  <data name="LaterProduct" xml:space="preserve">
+    <value>Kasniji proizvod</value>
+  </data>
+  <data name="GeneralPrice" xml:space="preserve">
+    <value>Opšta cijena</value>
+  </data>
+  <data name="See" xml:space="preserve">
+    <value>Vidi</value>
+  </data>
+  <data name="DownloadProductImportTemplate" xml:space="preserve">
+    <value>Preuzmi Excel</value>
+  </data>
+  <data name="UploadProductsFromExcel" xml:space="preserve">
+    <value>Otpremi Excel</value>
+  </data>
+  <data name="ImportProductsFromExcel" xml:space="preserve">
+    <value>Uvezi proizvode iz Excela</value>
+  </data>
+  <data name="SelectExcelFile" xml:space="preserve">
+    <value>Odaberite popunjeni .xlsx šablon</value>
+  </data>
+  <data name="ExcelImportHelp" xml:space="preserve">
+    <value>Svaki popunjeni red se provjerava prije kreiranja bilo kog proizvoda. Ako je jedan red neispravan, cijeli uvoz se otkazuje.</value>
+  </data>
+  <data name="ExcelImportErrors" xml:space="preserve">
+    <value>Proizvodi nijesu uvezeni:</value>
+  </data>
+  <data name="ExcelImportFileRequired" xml:space="preserve">
+    <value>Odaberite Excel fajl prije pokretanja uvoza.</value>
+  </data>
+  <data name="ExcelImportInvalidFile" xml:space="preserve">
+    <value>Otpremite .xlsx šablon preuzet sa ove stranice.</value>
+  </data>
+  <data name="ExcelImportSucceeded" xml:space="preserve">
+    <value>Uvoz je završen: kreirano je {0} novih proizvoda, a ažurirano {1} postojećih proizvoda. ZIP sa QR etiketama će se automatski preuzeti.</value>
+  </data>
+  <data name="ExcelImportArchiveUnavailable" xml:space="preserve">
+    <value>ZIP sa QR etiketama više nije dostupan. Ponovo uvezite fajl.</value>
+  </data>
+  <data name="ExcelImportConflictTitle" xml:space="preserve">
+    <value>Pregled razlika sa postojećim proizvodima</value>
+  </data>
+  <data name="ExcelImportConflictHelp" xml:space="preserve">
+    <value>Navedene grupe proizvoda već postoje u inventaru sa drugačijom cijenom.</value>
+  </data>
+  <data name="ExcelImportExistingGroupPriceApplied" xml:space="preserve">
+    <value>Nakon potvrde, postojeća cijena svake grupe proizvoda biće primijenjena na sve uvezene proizvode iz te grupe.</value>
+  </data>
+  <data name="ExcelImportProductGroupDifferentPrices" xml:space="preserve">
+    <value>Redovi {0} pripadaju istoj grupi proizvoda ({1} / {2}), ali imaju različite cijene. Koristite jednu cijenu za cijelu grupu.</value>
+  </data>
+  <data name="AffectedRows" xml:space="preserve">
+    <value>Excel redovi</value>
+  </data>
+  <data name="ExistingValue" xml:space="preserve">
+    <value>Postojeća vrijednost</value>
+  </data>
+  <data name="ExcelValue" xml:space="preserve">
+    <value>Excel vrijednost</value>
+  </data>
+  <data name="KeepExistingPrices" xml:space="preserve">
+    <value>Zadrži postojeće cijene</value>
+  </data>
+  <data name="UpdatePricesFromExcel" xml:space="preserve">
+    <value>Ažuriraj cijene iz Excela</value>
+  </data>
+  <data name="KeepExistingProperties" xml:space="preserve">
+    <value>Zadrži postojeća svojstva</value>
+  </data>
+  <data name="UpdatePropertiesFromExcel" xml:space="preserve">
+    <value>Ažuriraj postojeća svojstva iz Excela</value>
+  </data>
+  <data name="CreateNewProducts" xml:space="preserve">
+    <value>Kreiraj nove proizvode</value>
+  </data>
+  <data name="NotRecommended" xml:space="preserve">
+    <value>Nije preporučeno</value>
+  </data>
+  <data name="ConfirmImport" xml:space="preserve">
+    <value>Potvrdi uvoz</value>
+  </data>
+  <data name="ExistingProduct" xml:space="preserve">
+    <value>Postojeći proizvod</value>
+  </data>
+  <data name="ProductType" xml:space="preserve">
+    <value>Tip proizvoda</value>
+  </data>
+  <data name="MultipleMatchingProducts" xml:space="preserve">
+    <value>Odaberite proizvod</value>
+  </data>
+  <data name="MultipleMatchingProductsMessage" xml:space="preserve">
+    <value>Više proizvoda odgovara ovom QR kodu. Odaberite ispravan proizvod.</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Odaberi</value>
+  </data>
+  <data name="NoWarehouse" xml:space="preserve">
+    <value>Bez magacina</value>
+  </data>
+  <data name="Nested" xml:space="preserve">
+    <value>Ugniježdeno</value>
+  </data>
+  <data name="Detailed" xml:space="preserve">
+    <value>Detaljno</value>
+  </data>
+  <data name="QuantityOrM2Total" xml:space="preserve">
+    <value>Ukupna količina / m²</value>
+  </data>
+  <data name="DiaryWarningsTitle" xml:space="preserve">
+    <value>Nove prodaje koje zahtijevaju provjeru:</value>
+  </data>
+  <data name="DiaryWarningZeroTotalSpent" xml:space="preserve">
+    <value>Ukupno potrošeno je 0 €</value>
+  </data>
+  <data name="DiaryWarningZeroPrice" xml:space="preserve">
+    <value>Proizvod ima ukupnu cijenu 0 €</value>
+  </data>
+  <data name="ChooseCustomer" xml:space="preserve">
+    <value>Odaberite kupca</value>
+  </data>
+  <data name="ShowOnTV" xml:space="preserve">
+    <value>Prikaži na TV-u</value>
+  </data>
+  <data name="StopTV" xml:space="preserve">
+    <value>Zaustavi TV</value>
+  </data>
+  <data name="SelectTVDisplay" xml:space="preserve">
+    <value>Odaberite TV prikaz</value>
+  </data>
+  <data name="SelectTVDisplayInstructions" xml:space="preserve">
+    <value>Odaberite spreman TV prikaz za prikaz trenutne korpe.</value>
+  </data>
+  <data name="NoAvailableTVDisplays" xml:space="preserve">
+    <value>Nema spremnih TV prikaza. Otvorite prikaz za kupca na TV-u i povežite ga skeniranjem njegovog QR koda.</value>
+  </data>
+  <data name="LiveCartDisplayLoadError" xml:space="preserve">
+    <value>Nije moguće učitati TV prikaze. Pokušajte ponovo.</value>
+  </data>
+  <data name="LiveCartDisplayStopConfirmation" xml:space="preserve">
+    <value>Da li želite zaustaviti TV prikaz?</value>
+  </data>
+  <data name="LiveCartDisplayUnavailable" xml:space="preserve">
+    <value>Ovaj TV prikaz više nije dostupan. Otvorite stranicu prikaza na TV-u i pokušajte ponovo.</value>
+  </data>
+  <data name="LiveCartDisplayBusy" xml:space="preserve">
+    <value>Ovaj TV već prikazuje drugu korpu.</value>
+  </data>
+  <data name="LiveCartDisplayInstructions" xml:space="preserve">
+    <value>Otvorite ovu adresu na TV-u, zatim unesite kod ispod.</value>
+  </data>
+  <data name="LiveCartDisplayUpdates" xml:space="preserve">
+    <value>Prikaz se automatski ažurira dok skenirate proizvode.</value>
+  </data>
+  <data name="LiveCartDisplayStartError" xml:space="preserve">
+    <value>Nije moguće pokrenuti prikaz za kupca. Pokušajte ponovo.</value>
+  </data>
+  <data name="PreviousMonth" xml:space="preserve">
+    <value>Prethodni mjesec</value>
+  </data>
+  <data name="NextMonth" xml:space="preserve">
+    <value>Sljedeći mjesec</value>
+  </data>
+  <data name="ErrorLoadingData" xml:space="preserve">
+    <value>Greška pri učitavanju podataka.</value>
+  </data>
+  <data name="PrintQrPdf" xml:space="preserve">
+    <value>Štampaj QR PDF</value>
+  </data>
+  <data name="QrScannerStartError" xml:space="preserve">
+    <value>Nije moguće pokrenuti QR skener. Osvježite stranicu i omogućite pristup kameri.</value>
+  </data>
+  <data name="QrCameraSwitchError" xml:space="preserve">
+    <value>Nije moguće promijeniti kameru. Pokušajte sa drugom kamerom.</value>
+  </data>
+  <data name="QrScannerStateError" xml:space="preserve">
+    <value>Nije moguće promijeniti stanje skenera. Pokušajte ponovo.</value>
+  </data>
+  <data name="ChooseCamera" xml:space="preserve">
+    <value>Odaberite kameru</value>
+  </data>
+  <data name="InventoryRowColorsLegend" xml:space="preserve">
+    <value>Legenda boja redova inventara</value>
+  </data>
+  <data name="SalesRowColorsLegend" xml:space="preserve">
+    <value>Legenda boja redova prodaje</value>
+  </data>
+  <data name="StorefrontCatalogRowColorsLegend" xml:space="preserve">
+    <value>Legenda boja redova kataloga prodavnice</value>
+  </data>
+  <data name="WebOrderStatusLegend" xml:space="preserve">
+    <value>Legenda statusa web narudžbe</value>
+  </data>
+  <data name="StartScanning" xml:space="preserve">
+    <value>Pokreni skeniranje</value>
+  </data>
+  <data name="StopScanning" xml:space="preserve">
+    <value>Zaustavi skeniranje</value>
+  </data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve">
+    <value>Došlo je do greške prilikom obrade vašeg zahtjeva.</value>
+  </data>
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Politika privatnosti</value>
+  </data>
+  <data name="BuyerActivity" xml:space="preserve">
+    <value>Aktivnost kupca</value>
+  </data>
+  <data name="DeletePayment" xml:space="preserve">
+    <value>Obriši uplatu</value>
+  </data>
+  <data name="DeleteDebt" xml:space="preserve">
+    <value>Obriši dug</value>
+  </data>
+  <data name="EditPayment" xml:space="preserve">
+    <value>Izmijeni uplatu</value>
+  </data>
+  <data name="EditDebt" xml:space="preserve">
+    <value>Izmijeni dug</value>
+  </data>
+  <data name="StorefrontOrder" xml:space="preserve">
+    <value>Web narudžba</value>
+  </data>
+  <data name="WebCustomers" xml:space="preserve">
+    <value>Web kupci</value>
+  </data>
+  <data name="SalesDetailsGrouped" xml:space="preserve">
+    <value>Detalji prodaje (grupisano)</value>
+  </data>
+  <data name="SalesDetailsUngrouped" xml:space="preserve">
+    <value>Detalji prodaje (negrupisano)</value>
+  </data>
+  <data name="Returns" xml:space="preserve">
+    <value>Povrati</value>
+  </data>
+  <data name="ReturnTime" xml:space="preserve">
+    <value>Vrijeme povrata</value>
+  </data>
+  <data name="ReturnType" xml:space="preserve">
+    <value>Vrsta povrata</value>
+  </data>
+  <data name="ReturnValue" xml:space="preserve">
+    <value>Vrijednost</value>
+  </data>
+  <data name="SourceSale" xml:space="preserve">
+    <value>Izvorna prodaja</value>
+  </data>
+  <data name="SaleAdjustedReturn" xml:space="preserve">
+    <value>Povrat sa prodaje</value>
+  </data>
+  <data name="IndependentRefundReturn" xml:space="preserve">
+    <value>Povrat bez odabira prodaje</value>
+  </data>
+  <data name="StartReturn" xml:space="preserve">
+    <value>Novi povrat</value>
+  </data>
+  <data name="NoReturnsFound" xml:space="preserve">
+    <value>Nema evidentiranih povrata.</value>
+  </data>
+  <data name="ReturnDetails" xml:space="preserve">
+    <value>Detalji povrata</value>
+  </data>
+  <data name="UndoReturn" xml:space="preserve">
+    <value>Poništi povrat</value>
+  </data>
+  <data name="ReturnedBy" xml:space="preserve">
+    <value>Povrat izvršio</value>
+  </data>
+  <data name="ReturnWasUndone" xml:space="preserve">
+    <value>Ovaj povrat je poništen.</value>
+  </data>
+  <data name="ReturnAlreadyUndone" xml:space="preserve">
+    <value>Ovaj povrat je već poništen.</value>
+  </data>
+  <data name="ReturnCannotBeUndone" xml:space="preserve">
+    <value>Ovaj povrat se ne može automatski poništiti jer potrebni originalni podaci nisu dostupni ili su promijenjeni.</value>
+  </data>
+  <data name="ReturnUndone" xml:space="preserve">
+    <value>Povrat je uspješno poništen.</value>
+  </data>
+  <data name="UnableToUndoReturn" xml:space="preserve">
+    <value>Nije moguće poništiti povrat. Pokušajte ponovo.</value>
+  </data>
+  <data name="UndoReturnConfirmation" xml:space="preserve">
+    <value>Da li želite poništiti ovaj povrat? Inventar i originalna prodaja će biti vraćeni.</value>
+  </data>
+  <data name="LegacyReturnCannotBeUndone" xml:space="preserve">
+    <value>Ovaj raniji povrat možete pregledati, ali ne sadrži podatke potrebne za automatsko poništavanje.</value>
+  </data>
+  <data name="Catalog" xml:space="preserve">
+    <value>Katalog</value>
+  </data>
+  <data name="ProductCatalog" xml:space="preserve">
+    <value>Katalog proizvoda</value>
+  </data>
+  <data name="OpenCatalogModal" xml:space="preserve">
+    <value>Otvori katalog</value>
+  </data>
+  <data name="CreateCatalog" xml:space="preserve">
+    <value>Kreiraj katalog</value>
+  </data>
+  <data name="SelectProductForCatalog" xml:space="preserve">
+    <value>Odaberite ime robe prije kreiranja kataloga.</value>
+  </data>
+  <data name="NoAvailableCatalogProducts" xml:space="preserve">
+    <value>Katalog ne može biti kreiran jer nema dostupnih proizvoda koji odgovaraju izabranom imenu robe, magacinima i vrstama proizvoda.</value>
+  </data>
+  <data name="NoCatalogImages" xml:space="preserve">
+    <value>Katalog ne može biti kreiran jer nijedna dostupna grupa modela i boje za izabranu robu nema slike u galeriji.</value>
   </data>
 </root>

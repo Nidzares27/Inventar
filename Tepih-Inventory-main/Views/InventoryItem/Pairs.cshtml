@@ -4,11 +4,33 @@
     var optionRowsJson = JsonSerializer.Serialize(Model.OptionRows);
     var useLargeRoleTableText = User.IsInRole("employee") || User.IsInRole("user");
     var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
+    var isUser = User.IsInRole("user");
 }
 
 <style>
     .pairs-filter-card {
         margin-bottom: 1rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        letter-spacing: 0.01em;
+    }
+
+    .inventory-page-header {
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.06);
+        color: #075f46;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        letter-spacing: 0.01em;
+    }
+
+    .inventory-page-header h2 {
+        font-weight: 750;
     }
 
     .pairs-filter-grid {
@@ -21,11 +43,27 @@
     .pairs-filter-field label {
         display: block;
         margin-bottom: 0.35rem;
-        font-weight: 600;
+        color: #344054;
+        font-weight: 700;
+        letter-spacing: 0.01em;
     }
 
     .pairs-filter-field .form-control {
         width: 100%;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.42rem rgb(15 23 42 / 0.08);
+        color: #1f2937;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+    }
+
+    .pairs-filter-field .form-control:focus {
+        border-color: #12b886;
+        background: #fff;
+        box-shadow: 0 0 0 0.22rem rgb(18 184 134 / 0.16), 0 0.2rem 0.5rem rgb(15 23 42 / 0.1);
+        outline: 0;
     }
 
     .pairs-filter-actions {
@@ -36,6 +74,21 @@
 
     .pairs-filter-actions .btn {
         width: 100%;
+        padding: 0.55rem 0.95rem;
+        border: 1px solid #087f5b;
+        border-radius: 0.75rem;
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0.3rem 0.7rem rgb(15 23 42 / 0.14);
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .pairs-filter-actions .btn:hover,
+    .pairs-filter-actions .btn:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 0.45rem 0.95rem rgb(15 23 42 / 0.2);
     }
 
     .pairs-table {
@@ -43,10 +96,15 @@
         border-spacing: 0;
         table-layout: fixed;
         width: 100%;
+        color: #1f2937;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        letter-spacing: 0.01em;
     }
 
     .pairs-table thead th {
-        background: #edf3f9;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+        color: #075f46;
+        font-weight: 700;
         vertical-align: middle;
         text-align: center;
     }
@@ -149,6 +207,11 @@
 
     .pairs-mobile-zoom {
         width: 100%;
+        padding: 0.55rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
     }
 
     @@media (max-width: 768px) {
@@ -156,8 +219,27 @@
             grid-template-columns: 1fr;
         }
 
+        .pairs-filter-field {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+            align-items: center;
+            column-gap: 0.55rem;
+        }
+
+        .pairs-filter-field label {
+            grid-column: 1;
+            margin: 0;
+        }
+
+        .pairs-filter-field .inventar-filter-combobox {
+            grid-column: 2;
+            min-width: 0;
+        }
+
         .pairs-mobile-zoom {
             zoom: 0.74;
+            padding: 0.35rem;
+            border-radius: 0.75rem;
         }
 
         .table-responsive {
@@ -314,6 +396,7 @@
                 formSelector: 'form.pairs-filter-card',
                 rows: @Html.Raw(optionRowsJson),
                 emptyText: '@Inventar.Resources.Resource.NoResultsFound',
+                selectExistingValueOnFocus: @Html.Raw(isUser.ToString().ToLowerInvariant()),
                 fields: [
                     {
                         key: 'name',

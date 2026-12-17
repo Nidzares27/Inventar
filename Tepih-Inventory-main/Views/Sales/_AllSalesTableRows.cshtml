@@ -1,0 +1,55 @@
+@using Inventar.Utils
+@using Inventar.ViewModels.Sales
+@model AllSalesTableRowsViewModel
+@foreach (var item in Model.Sales)
+{
+    var priceWithRabat = DecimalPrecision.Round(item.Price * (1m - (item.Rabat ?? 0m) / 100m));
+    var priceColor = item.Price == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
+    var priceWithRabatColor = priceWithRabat == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
+    var totalPriceColor = item.PriceTotal == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
+    var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+        ? "kasmir"
+        : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+            ? "nagrada"
+            : "none";
+    <tr class="sale-row @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty) @(item.IsProductDisabled ? "sale-row--disabled" : string.Empty)"
+        data-quantity-per-m2-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.Quantity : 0)"
+        data-quantity-per-unit-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.Quantity)"
+        data-product-type="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
+        data-warehouse-filter-key="@warehouseFilterKey">
+        <td></td>
+        <td data-order="@item.VrijemeProdaje.ToString("o")">@item.VrijemeProdaje.ToString("dd-MM-yyyy")</td>
+        @if (!Model.HideIdColumn)
+        {
+            <td>@item.Id</td>
+        }
+        <td>@item.ProductNumber</td>
+        <td>
+            @item.Name
+            @if (item.IsDirectSaleProduct)
+            {
+                <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
+            }
+        </td>
+        <td>@item.Model</td>
+        <td>@item.Color</td>
+        <td>@((item.PerM2 || (!item.PerM2 && item.Width != null && item.Length != null)) ? $"{item.Width}X{item.Length}" : string.Empty)</td>
+        <td>@(item.PerM2 ? DecimalPrecision.Format(item.M2PerUnit ?? 0m) : "")</td>
+        <td>@(item.PerM2 ? DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
+        <td>@item.Quantity</td>
+        <td style="color:@priceColor">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €</td>
+        <td>@DecimalPrecision.Format(item.Rabat ?? 0m)</td>
+        @if (Model.ShowDiscountedPriceColumn)
+        {
+            <td style="color:@priceWithRabatColor">@DecimalPrecision.Format(priceWithRabat) €</td>
+        }
+        <td style="color:@totalPriceColor">@DecimalPrecision.Format(item.PriceTotal) €</td>
+        <td>@item.CustomerFullName</td>
+        <td>
+            <a class="sales-all__edit-sale-link"
+               href="@Url.Action("Edit", "Sales", new { id = item.Id, returnUrl = Model.ReturnUrl, returnFromDetails = Model.ReturnUrl })"
+               title="@Inventar.Resources.Resource.Edit"
+               aria-label="@Inventar.Resources.Resource.Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+        </td>
+    </tr>
+}

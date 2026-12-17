@@ -23,5 +23,14 @@ namespace Inventar.ViewModels.Login_Register
         [Compare("Password", ErrorMessage = "Password do not match")]
         public string ConfirmPassword { get; set; }
         public string UserRole {  get; set; }
+        public bool CanViewProductGallery { get; set; }
+        public bool CanViewGeneralPrices { get; set; }
+        public bool CanViewSales { get; set; }
+        public bool CanViewSimilarProductPrice { get; set; }
+        public bool CanViewInventoryTotals { get; set; }
+        public bool CanViewKasmirWarehouse { get; set; } = true;
+        public bool CanViewNagradaWarehouse { get; set; } = true;
+        public bool CanViewUnitProducts { get; set; } = true;
+        public bool CanViewM2Products { get; set; } = true;
     }
 }

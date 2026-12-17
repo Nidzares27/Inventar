@@ -43,14 +43,19 @@ namespace Inventar.Controllers
             DateTime? startDate,
             DateTime? endDate,
             bool? includeKasmir,
-            bool? includeNagrada)
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
             var groups = await BuildCodeReportGroupsAsync(
                 startDate: startDate,
                 endDate: endDate,
-                warehouseFilter: warehouseFilter);
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new SalesPrimaryReportPageViewModel
             {
@@ -68,14 +73,19 @@ namespace Inventar.Controllers
             DateTime? startDate,
             DateTime? endDate,
             bool? includeKasmir,
-            bool? includeNagrada)
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
             var groups = await BuildSizeReportGroupsAsync(
                 startDate: startDate,
                 endDate: endDate,
-                warehouseFilter: warehouseFilter);
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new SalesPrimaryReportPageViewModel
             {
@@ -93,14 +103,19 @@ namespace Inventar.Controllers
             DateTime? startDate,
             DateTime? endDate,
             bool? includeKasmir,
-            bool? includeNagrada)
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
             var groups = await BuildColorReportGroupsAsync(
                 startDate: startDate,
                 endDate: endDate,
-                warehouseFilter: warehouseFilter);
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new SalesColorReportPageViewModel
             {
@@ -127,18 +142,22 @@ namespace Inventar.Controllers
                     request.Keys,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportByProductNumber,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri.pdf"
                     : "Izvjestaj_po_sifri.pdf";
@@ -166,18 +185,22 @@ namespace Inventar.Controllers
                     request.Keys,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportByProductNumber,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri.xlsx"
                     : "Izvjestaj_po_sifri.xlsx";
@@ -190,6 +213,50 @@ namespace Inventar.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting sales code report Excel.");
+                return StatusCode(500, "An error occurred while generating the Excel file.");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ExportCodeByProductNumberExcel([FromBody] SalesPrimaryReportExportRequest request)
+        {
+            if (request == null || request.Keys.Count == 0)
+            {
+                return BadRequest("No product numbers were provided for Excel export.");
+            }
+
+            try
+            {
+                var warehouseFilter = WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada);
+                var groups = await BuildCodeReportGroupsAsync(
+                    request.Keys,
+                    request.StartDate,
+                    request.EndDate,
+                    warehouseFilter,
+                    request.IncludeUnit,
+                    request.IncludeM2);
+                if (groups.Count == 0)
+                {
+                    return BadRequest("No grouped rows were found for the requested export.");
+                }
+
+                var heading = BuildHeadingWithReportFilters(
+                    BuildHeadingWithPeriod(
+                        @Inventar.Resources.Resource.ReportByProductNumber,
+                        request.StartDate,
+                        request.EndDate),
+                    warehouseFilter,
+                    request.IncludeUnit,
+                    request.IncludeM2);
+
+                return File(
+                    GenerateCodeByProductNumberExcel(groups, heading),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "Izvjestaj_po_sifri_m2_i_kolicina.xlsx");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error exporting sales product-number summary Excel report.");
                 return StatusCode(500, "An error occurred while generating the Excel file.");
             }
         }
@@ -208,18 +275,22 @@ namespace Inventar.Controllers
                     request.Keys,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportBySize,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini_prodaje.pdf"
                     : "Izvjestaj_po_velicini_prodaje.pdf";
@@ -247,18 +318,22 @@ namespace Inventar.Controllers
                     request.Keys,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportBySize,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini_prodaje.xlsx"
                     : "Izvjestaj_po_velicini_prodaje.xlsx";
@@ -289,18 +364,22 @@ namespace Inventar.Controllers
                     request.Colors,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportByColor,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji_prodaje.pdf"
                     : "Izvjestaj_po_boji_prodaje.pdf";
@@ -328,18 +407,22 @@ namespace Inventar.Controllers
                     request.Colors,
                     request.StartDate,
                     request.EndDate,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     BuildHeadingWithPeriod(
                         @Inventar.Resources.Resource.ReportByColor,
                         request.StartDate,
                         request.EndDate),
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji_prodaje.xlsx"
                     : "Izvjestaj_po_boji_prodaje.xlsx";
@@ -360,9 +443,11 @@ namespace Inventar.Controllers
             IReadOnlyCollection<string>? selectedProductNumbers = null,
             DateTime? startDate = null,
             DateTime? endDate = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter, includeUnit, includeM2);
             var selected = NormalizeSelection(selectedProductNumbers);
 
             return rows
@@ -373,11 +458,13 @@ namespace Inventar.Controllers
                 {
                     KeyLabel = group.Key,
                     ProductRows = group
-                        .GroupBy(item => BuildProductNameLabel(item.ProductName), StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
+                        .GroupBy(item => new { Name = BuildProductNameLabel(item.ProductName).ToUpperInvariant(), item.ProductDisabled })
+                        .OrderBy(nameGroup => nameGroup.Key.Name, StringComparer.CurrentCultureIgnoreCase)
+                        .ThenBy(nameGroup => nameGroup.Key.ProductDisabled)
                         .Select(nameGroup => new SalesProductSummaryViewModel
                         {
-                            ProductName = nameGroup.Key,
+                            ProductName = BuildProductNameLabel(nameGroup.First().ProductName),
+                            IsProductDisabled = nameGroup.Key.ProductDisabled,
                             TotalM2 = Math.Round(nameGroup.Sum(CalculateItemM2Total), 2),
                             TotalQuantity = nameGroup.Sum(item => item.Quantity),
                             TotalQuantityPerM2 = nameGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
@@ -396,9 +483,11 @@ namespace Inventar.Controllers
             IReadOnlyCollection<string>? selectedSizes = null,
             DateTime? startDate = null,
             DateTime? endDate = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter, includeUnit, includeM2);
             var selected = NormalizeSelection(selectedSizes);
             return rows
                 .GroupBy(item => new
@@ -415,13 +504,13 @@ namespace Inventar.Controllers
                 {
                     KeyLabel = group.Key.Label,
                     ProductRows = group
-                        .GroupBy(
-                            BuildReportProductNameLabel,
-                            StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(nameGroup => nameGroup.Key, StringComparer.CurrentCultureIgnoreCase)
+                        .GroupBy(item => new { Name = BuildReportProductNameLabel(item).ToUpperInvariant(), item.ProductDisabled })
+                        .OrderBy(nameGroup => nameGroup.Key.Name, StringComparer.CurrentCultureIgnoreCase)
+                        .ThenBy(nameGroup => nameGroup.Key.ProductDisabled)
                         .Select(nameGroup => new SalesProductSummaryViewModel
                         {
-                            ProductName = nameGroup.Key,
+                            ProductName = BuildReportProductNameLabel(nameGroup.First()),
+                            IsProductDisabled = nameGroup.Key.ProductDisabled,
                             TotalM2 = Math.Round(nameGroup.Sum(CalculateItemM2Total), 2),
                             TotalQuantity = nameGroup.Sum(item => item.Quantity),
                             TotalQuantityPerM2 = nameGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
@@ -440,9 +529,11 @@ namespace Inventar.Controllers
             IReadOnlyCollection<string>? selectedColors = null,
             DateTime? startDate = null,
             DateTime? endDate = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter);
+            var rows = await GetActiveSaleRowsAsync(startDate, endDate, warehouseFilter, includeUnit, includeM2);
             var selected = NormalizeSelection(selectedColors);
             return rows
                 .GroupBy(item => BuildColorLabel(item.Color), StringComparer.OrdinalIgnoreCase)
@@ -460,12 +551,14 @@ namespace Inventar.Controllers
                         {
                             ProductName = nameGroup.Key,
                             SizeRows = nameGroup
-                                .GroupBy(item => new { item.Width, item.Length })
+                                .GroupBy(item => new { item.Width, item.Length, item.ProductDisabled })
                                 .OrderBy(sizeGroup => sizeGroup.Key.Width ?? int.MaxValue)
                                 .ThenBy(sizeGroup => sizeGroup.Key.Length ?? int.MaxValue)
+                                .ThenBy(sizeGroup => sizeGroup.Key.ProductDisabled)
                                 .Select(sizeGroup => new SalesColorReportSizeSummaryViewModel
                                 {
                                     SizeLabel = BuildSizeLabel(sizeGroup.Key.Width, sizeGroup.Key.Length),
+                                    IsProductDisabled = sizeGroup.Key.ProductDisabled,
                                     TotalM2 = Math.Round(sizeGroup.Sum(CalculateItemM2Total), 2),
                                     TotalQuantity = sizeGroup.Sum(item => item.Quantity),
                                     TotalQuantityPerM2 = sizeGroup.Where(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri)).Sum(item => item.Quantity),
@@ -486,10 +579,20 @@ namespace Inventar.Controllers
                 .ToList();
         }
 
-        private void SetWarehouseFilterViewData(WarehouseReportFilter warehouseFilter)
+        private void SetWarehouseFilterViewData(
+            WarehouseReportFilter warehouseFilter,
+            bool? includeUnit = null,
+            bool? includeM2 = null)
         {
             ViewData["WarehouseReportIncludeKasmir"] = warehouseFilter.IncludeKasmir;
             ViewData["WarehouseReportIncludeNagrada"] = warehouseFilter.IncludeNagrada;
+
+            if (includeUnit.HasValue && includeM2.HasValue)
+            {
+                ViewData["WarehouseReportShowProductTypeFilters"] = true;
+                ViewData["WarehouseReportIncludeUnit"] = includeUnit.Value;
+                ViewData["WarehouseReportIncludeM2"] = includeM2.Value;
+            }
         }
 
         private static string BuildHeadingWithWarehouseFilter(string heading, WarehouseReportFilter warehouseFilter)
@@ -498,19 +601,68 @@ namespace Inventar.Controllers
             return ReportExportHeading.Combine(heading, warehouseFilter.ToDisplayLabel(warehouseLabel));
         }
 
+        private static string BuildHeadingWithReportFilters(
+            string heading,
+            WarehouseReportFilter warehouseFilter,
+            bool includeUnit,
+            bool includeM2)
+        {
+            if (!includeUnit && !includeM2)
+            {
+                includeUnit = true;
+                includeM2 = true;
+            }
+
+            var resourceManager = @Inventar.Resources.Resource.ResourceManager;
+            var typeLabel = resourceManager.GetString("Type") ?? "Type";
+            var unitLabel = resourceManager.GetString("Unit") ?? "unit";
+            var warehouseLabel = resourceManager.GetString("Warehouse") ?? "Warehouse";
+            var selectedTypes = new List<string>();
+
+            if (includeUnit)
+            {
+                selectedTypes.Add(unitLabel);
+            }
+
+            if (includeM2)
+            {
+                selectedTypes.Add("m²");
+            }
+
+            var productTypeSummary = string.Concat(typeLabel, ": ", string.Join(" & ", selectedTypes));
+            return ReportExportHeading.Combine(
+                heading,
+                productTypeSummary,
+                warehouseFilter.ToDisplayLabel(warehouseLabel));
+        }
+
+        private static (bool IncludeUnit, bool IncludeM2) NormalizeInventoryTypeFilter(
+            bool? includeUnit,
+            bool? includeM2)
+        {
+            var showUnit = includeUnit ?? true;
+            var showM2 = includeM2 ?? true;
+
+            return !showUnit && !showM2
+                ? (true, true)
+                : (showUnit, showM2);
+        }
+
         private async Task<List<SaleReportRow>> GetActiveSaleRowsAsync(
             DateTime? startDate = null,
             DateTime? endDate = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
             var normalizedStartDate = startDate?.Date;
             var normalizedEndDateExclusive = endDate?.Date.AddDays(1);
             var filter = warehouseFilter ?? WarehouseReportFilter.All;
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
 
             var salesQuery = from sale in _context.Prodaje.AsNoTracking()
                              join product in _context.Tepisi.AsNoTracking() on sale.TepihId equals product.Id
                              where !sale.Disabled
-                                   && !product.Disabled
                                    && !string.IsNullOrWhiteSpace(product.Name)
                                    && (!normalizedStartDate.HasValue || sale.VrijemeProdaje >= normalizedStartDate.Value)
                                    && (!normalizedEndDateExclusive.HasValue || sale.VrijemeProdaje < normalizedEndDateExclusive.Value)
@@ -529,6 +681,13 @@ namespace Inventar.Controllers
                 salesQuery = salesQuery.Where(item => item.Product.Warehouse == null || item.Product.Warehouse == string.Empty);
             }
 
+            if (!typeFilter.IncludeUnit || !typeFilter.IncludeM2)
+            {
+                salesQuery = typeFilter.IncludeM2
+                    ? salesQuery.Where(item => item.Product.PerM2 || item.Product.PoMjeri)
+                    : salesQuery.Where(item => !item.Product.PerM2 && !item.Product.PoMjeri);
+            }
+
             return await salesQuery
                 .Select(item => new SaleReportRow
                 {
@@ -539,7 +698,8 @@ namespace Inventar.Controllers
                     Color = item.Product.Color,
                     Quantity = item.Sale.Quantity,
                     PerM2 = item.Product.PerM2,
-                    PoMjeri = item.Product.PoMjeri
+                    PoMjeri = item.Product.PoMjeri,
+                    ProductDisabled = item.Product.Disabled
                 })
                 .ToListAsync();
         }
@@ -559,6 +719,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -599,6 +760,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -727,6 +889,93 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
+            workbook.SaveAs(stream);
+            return stream.ToArray();
+        }
+
+        private byte[] GenerateCodeByProductNumberExcel(
+            IReadOnlyList<SalesPrimaryReportGroupViewModel> groups,
+            string heading)
+        {
+            using var workbook = new XLWorkbook();
+            var worksheet = workbook.Worksheets.Add("Po sifri proizvoda");
+            const int m2ProductNumberColumn = 1;
+            const int m2TotalColumn = 2;
+            const int spacerColumn = 3;
+            const int unitProductNumberColumn = 4;
+            const int unitQuantityColumn = 5;
+            const int headerRow = 3;
+
+            var m2Groups = groups
+                .Where(group => group.TotalQuantityPerM2 != 0 || group.TotalM2 != 0)
+                .ToList();
+            var unitGroups = groups
+                .Where(group => group.TotalQuantityPerUnit != 0)
+                .ToList();
+
+            SetReportWorksheetHeading(worksheet, unitQuantityColumn, heading);
+            SetSheetHeaders(
+                worksheet,
+                headerRow,
+                m2ProductNumberColumn,
+                @Inventar.Resources.Resource.ProductNumber,
+                "m²");
+            SetSheetHeaders(
+                worksheet,
+                headerRow,
+                unitProductNumberColumn,
+                @Inventar.Resources.Resource.ProductNumber,
+                @Inventar.Resources.Resource.Quantity);
+            worksheet.SheetView.FreezeRows(headerRow);
+            worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
+
+            var m2FirstDataRow = headerRow + 1;
+            for (var index = 0; index < m2Groups.Count; index++)
+            {
+                var row = m2FirstDataRow + index;
+                worksheet.Cell(row, m2ProductNumberColumn).Value = m2Groups[index].KeyLabel;
+                worksheet.Cell(row, m2TotalColumn).Value = m2Groups[index].TotalM2;
+                worksheet.Cell(row, m2TotalColumn).Style.NumberFormat.Format = "0.00";
+            }
+
+            var m2TotalRow = m2FirstDataRow + m2Groups.Count;
+            worksheet.Cell(m2TotalRow, m2ProductNumberColumn).Value = @Inventar.Resources.Resource.Total;
+            worksheet.Cell(m2TotalRow, m2TotalColumn).FormulaA1 = BuildRangeSumFormula(
+                m2TotalColumn,
+                m2FirstDataRow,
+                m2TotalRow - 1);
+            worksheet.Cell(m2TotalRow, m2TotalColumn).Style.NumberFormat.Format = "0.00";
+            StyleTotalRow(worksheet.Range(m2TotalRow, m2ProductNumberColumn, m2TotalRow, m2TotalColumn));
+
+            var unitFirstDataRow = headerRow + 1;
+            for (var index = 0; index < unitGroups.Count; index++)
+            {
+                var row = unitFirstDataRow + index;
+                worksheet.Cell(row, unitProductNumberColumn).Value = unitGroups[index].KeyLabel;
+                worksheet.Cell(row, unitQuantityColumn).Value = unitGroups[index].TotalQuantityPerUnit;
+                worksheet.Cell(row, unitQuantityColumn).Style.NumberFormat.Format = "0";
+            }
+
+            var unitTotalRow = unitFirstDataRow + unitGroups.Count;
+            worksheet.Cell(unitTotalRow, unitProductNumberColumn).Value = @Inventar.Resources.Resource.Total;
+            worksheet.Cell(unitTotalRow, unitQuantityColumn).FormulaA1 = BuildRangeSumFormula(
+                unitQuantityColumn,
+                unitFirstDataRow,
+                unitTotalRow - 1);
+            worksheet.Cell(unitTotalRow, unitQuantityColumn).Style.NumberFormat.Format = "0";
+            StyleTotalRow(worksheet.Range(unitTotalRow, unitProductNumberColumn, unitTotalRow, unitQuantityColumn));
+
+            StyleWorksheetTable(worksheet.Range(headerRow, m2ProductNumberColumn, m2TotalRow, m2TotalColumn));
+            StyleWorksheetTable(worksheet.Range(headerRow, unitProductNumberColumn, unitTotalRow, unitQuantityColumn));
+            worksheet.Column(m2ProductNumberColumn).Width = 20;
+            worksheet.Column(m2TotalColumn).Width = 14;
+            worksheet.Column(spacerColumn).Width = 3;
+            worksheet.Column(unitProductNumberColumn).Width = 20;
+            worksheet.Column(unitQuantityColumn).Width = 14;
+
+            using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -859,6 +1108,7 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1396,7 +1646,7 @@ namespace Inventar.Controllers
             var exportHeading = ReportExportHeading.Parse(heading);
             IRenderer renderer;
 
-            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (!exportHeading.HasFilterSummary)
             {
                 renderer = new Paragraph(exportHeading.Title)
                     .SetFont(font)
@@ -1503,7 +1753,7 @@ namespace Inventar.Controllers
         private void AddPdfHeading(Document document, string heading)
         {
             var exportHeading = ReportExportHeading.Parse(heading);
-            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (!exportHeading.HasFilterSummary)
             {
                 document.Add(new Paragraph(exportHeading.Title)
                     .SetTextAlignment(TextAlignment.CENTER)
@@ -1523,21 +1773,27 @@ namespace Inventar.Controllers
                 .SimulateBold()
                 .SetFontSize(13)
                 .SetTextAlignment(TextAlignment.CENTER);
-            var filter = new Paragraph(heading.FilterSummary)
+            var leftFilter = new Paragraph(heading.LeftFilterSummary)
+                .SetFontSize(9)
+                .SetTextAlignment(TextAlignment.LEFT);
+            var rightFilter = new Paragraph(heading.RightFilterSummary)
                 .SetFontSize(9)
                 .SetTextAlignment(TextAlignment.RIGHT);
 
             if (font != null)
             {
                 title.SetFont(font);
-                filter.SetFont(font);
+                leftFilter.SetFont(font);
+                rightFilter.SetFont(font);
             }
 
             var table = new Table(UnitValue.CreatePercentArray(new[] { 0.25f, 0.5f, 0.25f }))
                 .UseAllAvailableWidth();
             table.AddCell(new Cell()
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
-                .SetPadding(0));
+                .SetPadding(0)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .Add(leftFilter));
             table.AddCell(new Cell()
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
                 .SetPadding(0)
@@ -1546,7 +1802,7 @@ namespace Inventar.Controllers
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
                 .SetPadding(0)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
-                .Add(filter));
+                .Add(rightFilter));
             return table;
         }
 
@@ -1557,7 +1813,7 @@ namespace Inventar.Controllers
             titleRange.Value = exportHeading.Title;
             StyleSheetHeading(titleRange);
 
-            if (!string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (exportHeading.HasFilterSummary)
             {
                 var filterRange = worksheet.Range(2, 1, 2, lastColumn).Merge();
                 filterRange.Value = exportHeading.FilterSummary;
@@ -1745,12 +2001,17 @@ namespace Inventar.Controllers
 
         private static void SetSheetHeaders(IXLWorksheet worksheet, int row, params string[] headers)
         {
+            SetSheetHeaders(worksheet, row, 1, headers);
+        }
+
+        private static void SetSheetHeaders(IXLWorksheet worksheet, int row, int firstColumn, params string[] headers)
+        {
             for (var index = 0; index < headers.Length; index++)
             {
-                worksheet.Cell(row, index + 1).Value = headers[index];
+                worksheet.Cell(row, firstColumn + index).Value = headers[index];
             }
 
-            var headerRange = worksheet.Range(row, 1, row, headers.Length);
+            var headerRange = worksheet.Range(row, firstColumn, row, firstColumn + headers.Length - 1);
             headerRange.Style.Font.Bold = true;
             headerRange.Style.Fill.BackgroundColor = XLColor.LightGray;
             headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -1792,6 +2053,14 @@ namespace Inventar.Controllers
         {
             range.Style.Font.Bold = true;
             range.Style.Fill.BackgroundColor = XLColor.FromHtml("#d7efc6");
+            range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        }
+
+        private static void StyleWorksheetTable(IXLRange range)
+        {
+            range.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
             range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         }
@@ -2100,6 +2369,7 @@ namespace Inventar.Controllers
             public int Quantity { get; set; }
             public bool PerM2 { get; set; }
             public bool PoMjeri { get; set; }
+            public bool ProductDisabled { get; set; }
         }
     }
 }

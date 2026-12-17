@@ -568,7 +568,8 @@ namespace Inventar.Controllers
 
             var soldLengths = await _context.Prodaje
                 .AsNoTracking()
-                .Where(sale => ids.Contains(sale.TepihId) && !sale.Disabled)
+            // Archived completed sales still consume per-measure stock.
+            .Where(sale => ids.Contains(sale.TepihId))
                 .GroupBy(sale => sale.TepihId)
                 .Select(group => new
                 {

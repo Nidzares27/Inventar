@@ -12,10 +12,15 @@ html {
   position: relative;
   min-height: 100%;
   display:grid;
+  background-color: #ece5d8;
 }
 
 body {
   margin-bottom: 60px;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(207 179 122 / 0.23), transparent 26rem),
+    radial-gradient(circle at 86% 86%, rgb(183 150 91 / 0.18), transparent 28rem),
+    linear-gradient(135deg, #f8f5ee, #ece5d8);
 }
 
 .form-group{
@@ -56,6 +61,117 @@ body {
     height:100%;
 /*    padding-left:0.25rem !important;
     padding-right:0.25rem !important;*/
+}
+
+/* Kašmir Home navigation: use the same charcoal, ivory and gold palette as the login page. */
+.admin-layout-nav {
+    border-color: rgb(177 143 79 / 0.36) !important;
+    background: linear-gradient(100deg, #fffaf0, #f3e8d3) !important;
+    box-shadow: 0 0.35rem 1rem rgb(48 39 23 / 0.1) !important;
+    color: #292622;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.012em;
+}
+
+.admin-layout-nav__tabs {
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.admin-layout-nav .nav-link,
+.admin-layout-nav .nav-item > form .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.35rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    color: #302a20 !important;
+    font-family: inherit;
+    font-weight: 750;
+    letter-spacing: 0.015em;
+    text-decoration: none;
+    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.admin-layout-nav .nav-link:hover,
+.admin-layout-nav .nav-link:focus-visible,
+.admin-layout-nav .nav-item > form .btn:hover,
+.admin-layout-nav .nav-item > form .btn:focus-visible {
+    border-color: rgb(177 143 79 / 0.52);
+    background: rgb(255 255 255 / 0.58);
+    box-shadow: 0 0.2rem 0.5rem rgb(48 39 23 / 0.1);
+    color: #171411 !important;
+    transform: translateY(-1px);
+}
+
+.admin-layout-nav .nav-link.active,
+.admin-layout-nav .nav-link[aria-expanded="true"] {
+    border-color: #b18f4f;
+    background: linear-gradient(135deg, #3a3328, #171411);
+    box-shadow: 0 0.28rem 0.6rem rgb(48 39 23 / 0.18);
+    color: #f8e8c5 !important;
+}
+
+.admin-layout-nav .nav-link.btn-primary {
+    border-color: #302a20;
+    background: linear-gradient(135deg, #3a3328, #171411);
+    box-shadow: 0 0.22rem 0.52rem rgb(48 39 23 / 0.16);
+    color: #f8e8c5 !important;
+}
+
+.admin-layout-nav .nav-link.btn-primary:hover,
+.admin-layout-nav .nav-link.btn-primary:focus-visible {
+    border-color: #a9833f;
+    background: linear-gradient(135deg, #4a3d27, #211b14);
+    color: #fff1d1 !important;
+}
+
+.admin-layout-nav .nav-item > form .btn.btn-outline-danger {
+    border-color: #a33b32;
+    background: #fff6f4;
+    color: #9a3029 !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.82);
+}
+
+.admin-layout-nav .nav-item > form .btn.btn-outline-danger:hover,
+.admin-layout-nav .nav-item > form .btn.btn-outline-danger:focus-visible {
+    border-color: #7e251f;
+    background: #9a3029;
+    box-shadow: 0 0.25rem 0.55rem rgb(126 37 31 / 0.22);
+    color: #fff7f5 !important;
+}
+
+.admin-layout-nav .dropdown-toggle::after {
+    display: none;
+}
+
+.admin-layout-nav .dropdown-menu {
+    overflow: hidden;
+    padding: 0.35rem;
+    border: 1px solid rgb(177 143 79 / 0.46);
+    border-radius: 0.75rem;
+    background: linear-gradient(145deg, #fffefb, #f6eddd);
+    box-shadow: 0 0.8rem 1.8rem rgb(48 39 23 / 0.18);
+    font-family: inherit;
+}
+
+.admin-layout-nav .dropdown-item {
+    border-radius: 0.5rem;
+    color: #302a20;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+}
+
+.admin-layout-nav .dropdown-item:hover,
+.admin-layout-nav .dropdown-item:focus {
+    background: #ead8b5;
+    color: #171411;
+}
+
+.admin-layout-nav .dropdown-divider {
+    border-color: rgb(177 143 79 / 0.3);
 }
 
 .dataTables_wrapper .dataTables_paginate {
@@ -111,6 +227,13 @@ body {
     background-color: #e4f7e7 !important;
 }
 
+/* Keep text entry consistent across the admin app without changing non-text input types. */
+body:not([data-controller="home"]) input:not([type]),
+body:not([data-controller="home"]) input[type="text"],
+body:not([data-controller="home"]) input[type="search"] {
+    text-transform: uppercase;
+}
+
 /* Matches the enlarged inventory table used by the user role on the main inventory view. */
 table.inventory-table--role-large-text,
 table.inventory-table--role-large-text th,
@@ -133,6 +256,12 @@ table.inventory-table--role-larger-text button {
 }
 
 @media (max-width: 768px) {
+    /* These dense inventory tables intentionally use the entire mobile viewport. */
+    body:has(.inventory-mobile-full-bleed) > .container-fluid {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
     table.inventory-table--role-larger-text-mobile,
     table.inventory-table--role-larger-text-mobile th,
     table.inventory-table--role-larger-text-mobile td,
@@ -172,6 +301,218 @@ table.inventory-table--role-larger-text button {
     }
 }
 
+/* Admin-only bulk deletion controls used by inventory DataTables. */
+.inventory-bulk-delete__toolbar {
+    display: contents;
+}
+
+.inventory-bulk-delete__selection-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.inventory-bulk-delete__selection-actions .btn {
+    border: 1px solid #9db7b2;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #f7fbfa, #dfeeea);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.14rem 0.32rem rgb(15 23 42 / 0.12);
+    color: #1d5d50;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.inventory-bulk-delete__selection-actions .btn:hover:not(:disabled) {
+    border-color: #087f5b;
+    background: linear-gradient(135deg, #edf8f4, #cae9de);
+    color: #075e45;
+    filter: saturate(1.08);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.24rem 0.5rem rgb(15 23 42 / 0.17);
+}
+
+.inventory-bulk-delete__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.15rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid #d7e0e3;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f8fafc, #eef5f6);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.18rem 0.42rem rgb(15 23 42 / 0.1);
+    color: #344054;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.inventory-bulk-delete__toggle:hover {
+    border-color: #d9480f;
+}
+
+.inventory-bulk-delete__toggle--active {
+    border-color: #c92a2a;
+    background: linear-gradient(135deg, #fff5f5, #ffe3e3);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.2rem 0.48rem rgb(201 42 42 / 0.18);
+    color: #a61e1e;
+}
+
+.inventory-bulk-delete__toggle-track {
+    position: relative;
+    display: inline-flex;
+    width: 2.15rem;
+    height: 1.2rem;
+    padding: 0.13rem;
+    border-radius: 999px;
+    background: #94a3b8;
+    transition: background 160ms ease;
+}
+
+.inventory-bulk-delete__toggle-track::after {
+    width: 0.94rem;
+    height: 0.94rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0.08rem 0.16rem rgb(15 23 42 / 0.28);
+    content: "";
+    transition: transform 160ms ease;
+}
+
+.inventory-bulk-delete__toggle--active .inventory-bulk-delete__toggle-track {
+    background: #c92a2a;
+}
+
+.inventory-bulk-delete__toggle--active .inventory-bulk-delete__toggle-track::after {
+    transform: translateX(0.95rem);
+}
+
+.inventory-table .inventory-bulk-delete__selector-wrap {
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.inventory-table--deletion-mode .inventory-bulk-delete__normal-action {
+    display: none !important;
+}
+
+.inventory-table--deletion-mode .inventory-bulk-delete__selector-wrap {
+    display: inline-flex;
+}
+
+.inventory-bulk-delete__selector {
+    width: 1.15rem;
+    height: 1.15rem;
+    cursor: pointer;
+}
+
+.inventory-bulk-delete__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+.inventory-bulk-delete__actions .inventory-bulk-delete__delete-button {
+    margin-left: auto;
+    border: 1px solid #a61e1e;
+    border-radius: 0.78rem;
+    background: linear-gradient(135deg, #e03131, #b42318);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0.2rem 0.45rem rgb(166 30 30 / 0.24);
+    color: #fff;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.inventory-bulk-delete__actions .inventory-bulk-delete__delete-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #f03e3e, #c92a2a);
+    color: #fff;
+    filter: saturate(1.1);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0.3rem 0.68rem rgb(166 30 30 / 0.3);
+}
+
+.inventory-bulk-delete__datatable-row {
+    display: grid !important;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.inventory-bulk-delete__datatable-row .dt-layout-start,
+.inventory-bulk-delete__datatable-row .dataTables_length {
+    grid-column: 1;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    justify-self: start;
+    text-align: left !important;
+}
+
+.inventory-bulk-delete__datatable-row .dt-length,
+.inventory-bulk-delete__datatable-row .dataTables_length,
+.inventory-bulk-delete__datatable-row .dt-length label,
+.inventory-bulk-delete__datatable-row .dataTables_length label {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
+
+.inventory-bulk-delete__datatable-row .inventory-bulk-delete__selection-actions {
+    grid-column: 2;
+    justify-self: center;
+}
+
+.inventory-bulk-delete__datatable-row .inventory-bulk-delete__toggle {
+    grid-column: 3;
+    justify-self: end;
+}
+
+@media (max-width: 768px) {
+    .inventory-bulk-delete__datatable-row {
+        gap: 0.45rem;
+    }
+
+    .inventory-bulk-delete__selection-actions {
+        gap: 0.32rem;
+    }
+
+    .inventory-bulk-delete__selection-actions .btn {
+        min-height: 3.05rem;
+        padding: 0.48rem 0.72rem;
+        font-size: 1.08rem;
+    }
+
+    .inventory-bulk-delete__toggle {
+        gap: 0.32rem;
+        min-height: 3.05rem;
+        padding: 0.4rem 0.62rem;
+        font-size: 1.08rem;
+    }
+
+    .inventory-bulk-delete__toggle-track {
+        width: 2.25rem;
+        height: 1.3rem;
+        padding: 0.13rem;
+    }
+
+    .inventory-bulk-delete__toggle-track::after {
+        width: 1.04rem;
+        height: 1.04rem;
+    }
+
+    .inventory-bulk-delete__toggle--active .inventory-bulk-delete__toggle-track::after {
+        transform: translateX(0.95rem);
+    }
+}
+
 .inventory-page-header {
     display: flex;
     align-items: center;
@@ -199,17 +540,11 @@ table.inventory-table--role-larger-text button {
     margin-left: auto;
 }
 
-.inventory-table__warehouse-filters {
+.inventory-table__warehouse-filters,
+.inventory-table__type-filters {
     border: 2px outset;
     margin: 0;
     padding: 0.2rem;
-    background-color: whitesmoke;
-}
-
-.inventory-table__type-filters {
-    border: 2px outset;
-    padding: 0.5rem;
-    margin-right: 0.2rem;
     background-color: whitesmoke;
 }
 
@@ -343,6 +678,12 @@ table thead tr.filters select,
     background-color: #fff4d6 !important;
 }
 
+.sale-row--disabled > td:not([rowspan]),
+.sale-row--disabled > td:not([rowspan]) *,
+.sale-product--disabled {
+    color: gray !important;
+}
+
 #StorefrontOrdersTable tbody tr.storefront-order-row--pending > td {
     background-color: #fff6cc !important;
 }
@@ -391,6 +732,13 @@ table thead tr.filters select,
     background-color: #dfeaff;
 }
 
+/* The full-screen branded loader owns page-load feedback. Avoid a second,
+   smaller DataTables indicator briefly appearing before or after it. */
+div.dt-processing,
+div.dataTables_processing {
+    display: none !important;
+}
+
 .storefront-order-legend__swatch--shipped {
     background-color: #ece4ff;
 }
@@ -427,6 +775,50 @@ table thead tr.filters select,
         padding-right: 0.25rem !important;
     }
 
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs {
+        column-gap: 0.6rem;
+        row-gap: 0.7rem;
+    }
+
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs > .nav-item > .nav-link,
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs > .nav-item > .dropdown > .nav-link,
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs > .nav-item > form .btn {
+        font-size: 1.5rem;
+    }
+
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__brand-logoo {
+        width: 63px;
+        height: 63px;
+    }
+
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs > .nav-item > form .btn,
+    .admin-layout-nav--expanded-mobile .admin-layout-nav__tabs > .nav-item > .dropdown > .btn {
+        min-height: 44px;
+        padding: 0.35rem 0.6rem !important;
+    }
+
+    /* The employee navigation has one additional Sales tab; keep every tab readable without horizontal scrolling. */
+    .admin-layout-nav--expanded-mobile.admin-layout-nav--employee .admin-layout-nav__tabs {
+        column-gap: 0.4rem;
+        row-gap: 0.55rem;
+    }
+
+    .admin-layout-nav--expanded-mobile.admin-layout-nav--employee .admin-layout-nav__tabs > .nav-item > .nav-link,
+    .admin-layout-nav--expanded-mobile.admin-layout-nav--employee .admin-layout-nav__tabs > .nav-item > .dropdown > .nav-link,
+    .admin-layout-nav--expanded-mobile.admin-layout-nav--employee .admin-layout-nav__tabs > .nav-item > form .btn {
+        font-size: 1.32rem;
+    }
+
+    .admin-layout-nav--expanded-mobile.admin-layout-nav--employee .admin-layout-nav__brand-logoo {
+        width: 56px;
+        height: 56px;
+    }
+
+    .admin-layout-nav--expanded-mobile .dropdown-menu .dropdown-item {
+        padding: 0.5rem 0.9rem;
+        font-size: 1.2rem;
+    }
+
     .inventory-legend {
         justify-content: flex-start;
         font-size: 0.82rem;
@@ -441,6 +833,10 @@ table thead tr.filters select,
     display: grid;
     gap: 1rem;
     padding: 0 0.75rem 1rem;
+    color: #263238;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .inventory-report-toolbar {
@@ -465,7 +861,9 @@ table thead tr.filters select,
 }
 
 .inventory-report-date-filter__field label {
-    font-weight: 600;
+    color: #075f46;
+    font-weight: 750;
+    letter-spacing: 0.015em;
 }
 
 .inventory-report-date-filter__active-period {
@@ -474,15 +872,15 @@ table thead tr.filters select,
     gap: 0.4rem;
     min-height: 38px;
     padding: 0.45rem 0.85rem;
-    border: 1px solid #c8d6ea;
+    border: 1px solid #b7d5d0;
     border-radius: 999px;
-    background: #f5f8ff;
-    color: #244a7b;
+    background: linear-gradient(135deg, #f6fffc, #e6f5f1);
+    color: #075f46;
     font-size: 0.95rem;
 }
 
 .inventory-report-date-filter__active-period strong {
-    color: #163963;
+    color: #064d3a;
 }
 
 .inventory-report-date-filter__clear {
@@ -502,11 +900,11 @@ table thead tr.filters select,
 }
 
 .inventory-report-card {
-    background: #fff;
-    border: 1px solid #dfe3e8;
+    background: linear-gradient(135deg, #fbfefd, #edf7f4);
+    border: 1px solid #d4e4e1;
     border-radius: 0.75rem;
     padding: 1rem;
-    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.04);
+    box-shadow: 0 0.35rem 0.9rem rgba(15, 71, 61, 0.08);
 }
 
 .inventory-report-card__header {
@@ -520,20 +918,31 @@ table thead tr.filters select,
 
 .inventory-report-card__title {
     margin: 0;
+    color: #075f46;
+    font-weight: 800;
+    letter-spacing: 0.02em;
 }
 
-.inventory-report-warehouse-filters {
-    display: flex;
+.inventory-report-filters {
+    display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.75rem 1rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
+    flex-wrap: wrap;
+    gap: 0.35rem;
 }
 
-.inventory-report-warehouse-filters .form-check {
+.inventory-report-warehouse-filters,
+.inventory-report-type-filters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.85rem;
     margin: 0;
+    padding: 0.2rem;
+    border: 2px outset #d3e5e1;
+    border-radius: 0.55rem;
+    background: linear-gradient(135deg, #fff, #eef8f5);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
 }
 
 .inventory-report-new-table-warehouse-filters {
@@ -542,15 +951,69 @@ table thead tr.filters select,
 
 .inventory-report-table {
     margin-bottom: 0;
+    border-color: #cfe0dd;
+    color: #263238;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .inventory-report-table thead th {
-    background: #f1f3f5;
-    font-weight: 700;
+    border-color: #c8dfda;
+    background: linear-gradient(135deg, #dff4ed, #edf5f6);
+    color: #075f46;
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    vertical-align: middle;
+}
+
+.inventory-report-table td {
+    border-color: #d4e4e1;
+    background-color: rgb(255 255 255 / 0.82);
+    vertical-align: middle;
+}
+
+.inventory-report-page .form-control,
+.inventory-report-page .form-select {
+    border-color: #c9d9dc;
+    border-radius: 0.55rem;
+    background: linear-gradient(135deg, #fff, #f1f8f7);
+    color: #1f2937;
+    font-family: inherit;
+    font-weight: 650;
+}
+
+.inventory-report-page .form-control:focus,
+.inventory-report-page .form-select:focus {
+    border-color: #12b886;
+    box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 0.16);
+}
+
+.inventory-report-page .btn {
+    border-radius: 0.6rem;
+    font-family: inherit;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.inventory-report-page .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0.25rem 0.55rem rgb(15 71 61 / 0.14);
+}
+
+.inventory-report-page .btn-primary {
+    border-color: #08795a;
+    background: linear-gradient(135deg, #0b8b67, #07674d);
+}
+
+.inventory-report-page .btn-success {
+    border-color: #16895e;
+    background: linear-gradient(135deg, #29a874, #14764e);
 }
 
 .inventory-report-table__filters th {
-    background: #fff8d8 !important;
+    background: #f8fcfb !important;
 }
 
 .inventory-report-filter-stack {
@@ -591,11 +1054,11 @@ table thead tr.filters select,
 }
 
 .inventory-report-row--subtotal td {
-    background: #d8ecff !important;
+    background: #d9f0eb !important;
 }
 
 .inventory-report-row--total td {
-    background: #fff3b0 !important;
+    background: #fff2bc !important;
 }
 
 .inventory-report-row--grand-total td {
@@ -613,6 +1076,21 @@ table thead tr.filters select,
     gap: 0.75rem;
     flex-wrap: wrap;
     margin-top: 1rem;
+}
+
+/* PDF actions share the warm orange treatment used by the inventory index. */
+.inventory-report-actions .btn.btn-primary {
+    border-color: #d9480f;
+    background: linear-gradient(135deg, #f08c00, #e8590c);
+    color: #fff;
+    box-shadow: 0 0.25rem 0.55rem rgb(217 72 15 / 0.22);
+}
+
+.inventory-report-actions .btn.btn-primary:hover:not(:disabled),
+.inventory-report-actions .btn.btn-primary:focus-visible:not(:disabled) {
+    border-color: #c2410c;
+    background: linear-gradient(135deg, #e67700, #d9480f);
+    color: #fff;
 }
 
 .inventory-report-load-more,
@@ -633,7 +1111,7 @@ table thead tr.filters select,
 }
 
 .inventory-error-report-group {
-    border: 1px solid #e5e7eb;
+    border: 1px solid #d4e4e1;
     border-radius: 0.6rem;
     overflow: hidden;
 }
@@ -643,8 +1121,54 @@ table thead tr.filters select,
 }
 
 .inventory-error-report-table__title {
-    background: #eef2f6 !important;
+    background: linear-gradient(135deg, #dff4ed, #edf5f6) !important;
+    color: #075f46;
     text-align: center;
+}
+
+.inventory-report-modal .modal-content {
+    overflow: hidden;
+    border: 1px solid #c9ded9;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, #fbfefd, #eef8f5);
+    box-shadow: 0 1rem 2.75rem rgb(15 71 61 / 0.22);
+    color: #263238;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.inventory-report-modal .modal-header,
+.inventory-report-modal .modal-footer {
+    border-color: #d3e4e0;
+}
+
+.inventory-report-modal .modal-header {
+    background: linear-gradient(135deg, #e1f4ee, #f4fbfa);
+}
+
+.inventory-report-modal .modal-title {
+    color: #075f46;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.inventory-report-modal .alert-warning {
+    border-color: #ead99a;
+    background: #fff8dc;
+    color: #70530a;
+}
+
+.inventory-report-modal .btn {
+    border-radius: 0.6rem;
+    font-family: inherit;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+}
+
+.inventory-report-modal .btn-primary {
+    border-color: #08795a;
+    background: linear-gradient(135deg, #0b8b67, #07674d);
 }
 
 .web-customer-table {
@@ -694,6 +1218,28 @@ table thead tr.filters select,
 .inventar-filter-combobox {
     position: relative;
     width: 100%;
+}
+
+.inventar-table-filter-menu {
+    position: fixed;
+    z-index: 1100;
+    max-height: min(15rem, 45vh);
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 0.25rem;
+}
+
+input.inventar-table-filter-search {
+    padding-right: 1rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.2rem center;
+    background-size: 0.65rem;
+}
+
+.inventar-table-filter-menu[hidden] {
+    display: none;
 }
 
 .inventar-filter-combobox::after {
@@ -766,9 +1312,93 @@ table thead tr.filters select,
 }
 
 @media (max-width: 768px) {
+    body:has(.inventory-report-page) > .container-fluid {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
     .inventory-report-page {
-        padding-left: 0.4rem;
-        padding-right: 0.4rem;
+        gap: 0.7rem;
+        padding-right: 0;
+        padding-bottom: 0.8rem;
+        padding-left: 0;
+    }
+
+    .inventory-report-card {
+        width: 100%;
+        margin-right: 0;
+        margin-left: 0;
+        padding: 0.65rem 0.4rem;
+        border-right-width: 0;
+        border-left-width: 0;
+        border-radius: 0;
+    }
+
+    .inventory-report-card__header {
+        gap: 0.6rem;
+        padding-right: 0.2rem;
+        padding-left: 0.2rem;
+    }
+
+    .inventory-report-filters {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        width: 100%;
+        gap: 0.35rem;
+    }
+
+    .inventory-report-warehouse-filters {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .inventory-report-type-filters {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .inventory-report-date-filter {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: end;
+        width: 100%;
+        gap: 0.6rem;
+        padding-right: 0.45rem;
+        padding-left: 0.45rem;
+    }
+
+    .inventory-report-date-filter__field {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .inventory-report-date-filter__field .form-control {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .inventory-report-date-filter__active-period,
+    .inventory-report-date-filter__clear {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+
+    .inventory-report-table {
+        font-size: 0.96rem;
+    }
+
+    .inventory-report-table th,
+    .inventory-report-table td {
+        padding: 0.42rem 0.35rem;
+    }
+
+    .inventory-report-modal .modal-dialog {
+        margin-right: 0.65rem;
+        margin-left: 0.65rem;
+    }
+
+    .inventory-report-modal .modal-body {
+        padding: 0.85rem;
     }
 
     .inventory-summary-bar {

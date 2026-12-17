@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Inventar.ViewModels.Inventory
 {
@@ -7,10 +7,16 @@ namespace Inventar.ViewModels.Inventory
         public string LineId { get; set; } = Guid.NewGuid().ToString("N");
         public long ActivityOrder { get; set; }
         public int? ExistingSaleId { get; set; }
+        // Return carts keep the exact sale line that stock must be restored from.
+        public int? ReturnSourceSaleId { get; set; }
+        public DateTime? ReturnSourceSaleTime { get; set; }
+        // This return restores stock and creates a customer refund without altering a sale.
+        public bool IsInventoryRefundReturn { get; set; }
         public int Id { get; set; }
         public string Name { get; set; }
         public string ProductNumber { get; set; }
         public string Model { get; set; }
+        public string? Warehouse { get; set; }
 
         [DisplayFormat(DataFormatString = "{0:dd-MM-yyyy HH:mm:ss}", ApplyFormatInEditMode = true)]
         public string? DateTime { get; set; }
@@ -33,7 +39,9 @@ namespace Inventar.ViewModels.Inventory
         public int? ConsumedLengthPerUnit { get; set; }
         [Range(0, int.MaxValue)]
         public int MaxAvailableQuantity { get; set; }
-        public int? Rabat { get; set; }
+        public decimal? Rabat { get; set; }
+        // Keeps the General Prices discount available before a buyer-specific Rabat is chosen.
+        public decimal GeneralRabat { get; set; }
         public decimal? M2PerUnit { get; set; }
         public decimal? M2Total { get; set; }
         public string Color { get; set; }
@@ -45,6 +53,8 @@ namespace Inventar.ViewModels.Inventory
         public bool IsDzakSale { get; set; }
         public List<DzakAllocationItemViewModel> DzakAllocations { get; set; } = new();
         public bool IsDirectSaleProduct { get; set; }
+        public bool IsLaterProduct { get; set; }
+        public bool IsNonInventoryDirectSaleProduct => IsDirectSaleProduct || IsLaterProduct;
         public decimal? DirectSaleOriginalTotal { get; set; }
         public string? UnID { get; set; }
         public decimal PriceTotal { get; set; }

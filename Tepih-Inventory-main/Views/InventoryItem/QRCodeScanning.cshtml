@@ -1,17 +1,83 @@
 ﻿@using Inventar.ViewModels.Inventory
 @model IEnumerable<ScannedProductViewModel>
 @{
-    ViewData["Title"] = Inventar.Resources.Resource.ScanQRCode;
     var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var isReturnMode = (bool?)ViewBag.IsReturnMode ?? false;
+    var returnCustomerFullName = (string?)ViewBag.ReturnCustomerFullName ?? string.Empty;
+    var returnCustomers = ViewBag.ReturnCustomers as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var hasSelectedReturnCustomer = !string.IsNullOrWhiteSpace(returnCustomerFullName);
+    var returnCustomerOptionRowsJson = System.Text.Json.JsonSerializer.Serialize(
+        returnCustomers.Select(customer => new { fullName = customer }));
+    ViewData["Title"] = isReturnMode
+        ? (resourceManager.GetString("ReturnOfProducts") ?? "Return of products")
+        : Inventar.Resources.Resource.ScanQRCode;
     var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
     var clearCartConfirmationText = resourceManager.GetString("ConfirmClearCart") ?? "Are you sure you want to clear the cart?";
+    var confirmSubtractionModeText = resourceManager.GetString("ConfirmSubtractionMode") ?? "Do you want to go to Subtraction Mode?";
+    var productAddedSuccessfullyText = resourceManager.GetString("ProductAddedSuccessfully") ?? "Product successfully added.";
+    var productQuantitySubtractedSuccessfullyText = resourceManager.GetString("ProductQuantitySubtractedSuccessfully") ?? "Product quantity successfully subtracted.";
+    var subtractionModeText = resourceManager.GetString("SubtractionMode") ?? "Subtraction Mode";
+    var regularModeText = resourceManager.GetString("RegularMode") ?? "Regular Mode";
+    var addMultipleProductsText = resourceManager.GetString("AddMultipleProducts") ?? "Add multiple products";
+    var addSingleProductText = resourceManager.GetString("AddSingleProduct") ?? "Add single product";
+    var addProductsText = resourceManager.GetString("AddProducts") ?? "Add Products";
+    var addProductOrProductsText = resourceManager.GetString("AddProductOrProducts") ?? "Add Product/s";
+    var laterProductText = resourceManager.GetString("LaterProduct") ?? "Later product";
+    var selectAtLeastOneProductText = resourceManager.GetString("SelectAtLeastOneProduct") ?? "Select at least one product.";
+    var bulkProductIndividualSelectionText = resourceManager.GetString("BulkProductRequiresIndividualSelection") ?? "This product must be added individually.";
+    var multipleMatchingProductsText = resourceManager.GetString("MultipleMatchingProducts") ?? "Choose product";
+    var multipleMatchingProductsMessageText = resourceManager.GetString("MultipleMatchingProductsMessage") ?? "More than one product matches this QR code. Choose the correct product.";
+    var chooseText = resourceManager.GetString("Choose") ?? "Choose";
+    var noWarehouseText = resourceManager.GetString("NoWarehouse") ?? "No warehouse";
     var canSearchByProductNumber = User.Identity?.IsAuthenticated == true &&
         (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var showFinancialColumns = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var isEditingReservation = (bool?)ViewBag.IsEditingReservation ?? false;
+    var returnAddProductText = Inventar.Resources.Resource.AddProduct;
+    var completeReturnText = resourceManager.GetString("CompleteReturn") ?? "Complete return";
+    var clearAllText = resourceManager.GetString("ClearAll") ?? "Clear all";
+    var chooseReturnSaleText = resourceManager.GetString("ChooseReturnSale") ?? "Choose sale";
+    var viewSaleText = resourceManager.GetString("ViewSale") ?? "View sale";
+    var returnCustomerRequiredText = resourceManager.GetString("ReturnCustomerRequired") ?? "Choose a customer before returning products.";
+    var liveCartDisplayCode = (string?)ViewBag.LiveCartDisplayCode ?? string.Empty;
+    var liveCartDisplayName = (string?)ViewBag.LiveCartDisplayName ?? string.Empty;
+    var showCartOnTvText = resourceManager.GetString("ShowOnTV") ?? "Show on TV";
+    var stopTvText = resourceManager.GetString("StopTV") ?? "Stop TV";
+    var selectTvDisplayText = resourceManager.GetString("SelectTVDisplay") ?? "Select TV display";
+    var selectTvDisplayInstructionsText = resourceManager.GetString("SelectTVDisplayInstructions") ?? "Choose a ready TV to show the current cart.";
+    var noAvailableTvDisplaysText = resourceManager.GetString("NoAvailableTVDisplays") ?? "No ready TV displays found. Open the customer display on the TV and pair it by scanning its QR code.";
+    var liveCartDisplayLoadErrorText = resourceManager.GetString("LiveCartDisplayLoadError") ?? "Unable to load TV displays. Please try again.";
+    var liveCartDisplayStopConfirmationText = resourceManager.GetString("LiveCartDisplayStopConfirmation") ?? "Do you want to stop the TV display?";
+    var liveCartDisplayStartErrorText = resourceManager.GetString("LiveCartDisplayStartError") ?? "Unable to start the customer display. Please try again.";
+    var showLiveCartDisplayButton = !isReturnMode;
 }
 <head>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="~/css/QRCodeScanning.css" asp-append-version="true" />
 </head>
+
+<script>
+    // Browser back navigation can restore this page from its cache with stale Price/Rabat values.
+    // Reload it in that case so the current scanned-products session is rendered by the server.
+    window.addEventListener("pageshow", function (event) {
+        const navigationEntry = performance.getEntriesByType("navigation")[0];
+        if (event.persisted || navigationEntry?.type === "back_forward") {
+            window.InventarPageLoader?.showForNavigation();
+            window.location.reload();
+        }
+    });
+
+    window.qrNavigateWithLoader = function (url) {
+        window.InventarPageLoader?.showForNavigation();
+        window.location.assign(url);
+    };
+
+    window.qrReloadWithLoader = function () {
+        window.InventarPageLoader?.showForNavigation();
+        window.location.reload();
+    };
+</script>
 
 @* <h2>@Inventar.Resources.Resource.ScanQRCode</h2> *@
 @if (TempData["ProductNotFound"] != null)
@@ -21,8 +87,22 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
+@if (TempData["ReturnSuccess"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["ReturnSuccess"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
+    </div>
+}
+@if (TempData["ReturnError"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @TempData["ReturnError"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
+    </div>
+}
 
-<div id="outterDiv" class="scan-layout">
+<div id="outterDiv" class="scan-layout qr-scanning-page inventory-mobile-full-bleed">
     <!-- LEFT DIV -->
     <div id="leftDiv">
         <div id="cameraControls" class="scan-camera-controls" hidden>
@@ -42,6 +122,13 @@
     <div id="productSection">
         @if (Model != null)
         {
+            @if (isReturnMode && !hasSelectedReturnCustomer)
+            {
+                <div id="returnCustomerGuidance" class="return-customer-guidance" role="status">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    <span>@returnCustomerRequiredText</span>
+                </div>
+            }
             <table id="productTable" class="table table-hover table-striped">
                 <thead>
                     <tr>
@@ -49,7 +136,7 @@
                         <th scope="col" class="product-table__model-col">@Inventar.Resources.Resource.Model</th>
                         <th scope="col" class="product-table__size-col">@Inventar.Resources.Resource.Size</th>
                         <th scope="col">@Inventar.Resources.Resource.Color</th>
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+                        @if (showFinancialColumns)
                         {
                             <th scope="col" class="product-table__price-col">@Inventar.Resources.Resource.Price</th>
                         }
@@ -104,6 +191,14 @@
                                 {
                                     <div class="small text-muted">@item.UnID</div>
                                 }
+                                @if (isReturnMode && item.ReturnSourceSaleTime.HasValue)
+                                {
+                                    <div class="small text-muted">@item.ReturnSourceSaleTime.Value.ToString("dd-MM-yyyy HH:mm:ss")</div>
+                                }
+                                @if (isReturnMode && item.IsInventoryRefundReturn && showFinancialColumns)
+                                {
+                                    <div class="small text-success-emphasis">@(resourceManager.GetString("Refund") ?? "Refund")</div>
+                                }
                             </td>
                             <td class="product-table__model-cell">
                                 @item.Model
@@ -121,10 +216,22 @@
                             <td>
                                 @item.Color
                             </td>
-                            @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+                            @if (showFinancialColumns)
                             {
-                                <td class="product-table__price-cell">
-                                    @item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €
+                                var rabat = item.Rabat ?? item.GeneralRabat;
+                                var priceWithRabat = Inventar.Utils.DecimalPrecision.Round(item.Price * (1m - rabat / 100m));
+                                <td class="product-table__price-cell"
+                                    data-original-price="@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                    data-rabat="@rabat.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                    data-price-with-rabat="@priceWithRabat.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
+                                    <div class="product-table__price-summary">
+                                        <span class="product-table__original-price">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €</span>
+                                        @if (rabat > 0)
+                                        {
+                                            <span class="product-table__rabat-value">-@Inventar.Utils.DecimalPrecision.Format(rabat) %</span>
+                                            <span class="product-table__discounted-price-value">@Inventar.Utils.DecimalPrecision.Format(priceWithRabat) €</span>
+                                        }
+                                    </div>
                                 </td>
                             }
                             else
@@ -134,7 +241,26 @@
                                 </td>
                             }
                             <td class="quantity-cell product-table__quantity-cell">
-                                @if (item.IsDirectSaleProduct || item.IsDzakSale || item.ExistingSaleId.HasValue)
+                                @if (isReturnMode)
+                                {
+                                    <div class="quantity-stepper">
+                                        <input id="quantity-@item.LineId"
+                                               type="number"
+                                               class="form-control form-control-sm quantity-stepper__input return-quantity-input"
+                                               data-line-id="@item.LineId"
+                                               data-last-quantity="@item.Quantity"
+                                               value="@item.Quantity"
+                                               min="1"
+                                               max="@(item.MaxAvailableQuantity > 0 ? item.MaxAvailableQuantity : null)"
+                                               step="1"
+                                               aria-label="@Inventar.Resources.Resource.Quantity" />
+                                    </div>
+                                    @if (item.MaxAvailableQuantity > 0)
+                                    {
+                                        <div class="small text-muted">@Inventar.Resources.Resource.MaxShort @item.MaxAvailableQuantity</div>
+                                    }
+                                }
+                                else if (item.IsDirectSaleProduct || item.IsDzakSale)
                                 {
                                     <div class="quantity-stepper quantity-stepper--locked">
                                         <span id="quantity-@item.LineId" class="quantity-stepper__value">@item.Quantity</span>
@@ -144,6 +270,25 @@
                                             ? (Inventar.Resources.Resource.ResourceManager.GetString("FixedQuantityForSackSale") ?? "Quantity for the sack sale is fixed.")
                                             : Inventar.Resources.Resource.FixedQuantity)
                                     </div>
+                                }
+                                else if (item.ExistingSaleId.HasValue)
+                                {
+                                    <div class="quantity-stepper">
+                                        <input id="quantity-@item.LineId"
+                                               type="number"
+                                               class="form-control form-control-sm quantity-stepper__input quantity-stepper__input--existing-sale update-quantity-input"
+                                               data-line-id="@item.LineId"
+                                               data-last-quantity="@item.Quantity"
+                                               value="@item.Quantity"
+                                               min="0"
+                                               step="1"
+                                               @(isEditingReservation ? null : "readonly")
+                                               aria-label="@Inventar.Resources.Resource.Quantity" />
+                                    </div>
+                                    @if (!isEditingReservation)
+                                    {
+                                        <div class="small text-muted existing-sale-quantity-note">@Inventar.Resources.Resource.FixedQuantity</div>
+                                    }
                                 }
                                 else
                                 {
@@ -166,7 +311,16 @@
                                 }
                             </td>
                             <td class="product-table__actions-cell">
-                                @if (!item.ExistingSaleId.HasValue)
+                                @if (isReturnMode)
+                                {
+                                    <form asp-action="DeleteReturnProduct" method="post">
+                                        <input type="hidden" name="lineId" value="@item.LineId" />
+                                        <button type="submit" class="btn btn-danger product-table__delete-button" aria-label="@Inventar.Resources.Resource.DeleteProduct">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else if (!item.ExistingSaleId.HasValue || isEditingReservation)
                                 {
                                     <form asp-action="DeleteScannedProduct" method="post">
                                         <input type="hidden" name="lineId" value="@item.LineId" />
@@ -180,37 +334,136 @@
                     }
                 </tbody>
             </table>
+            <div class="mt-2 text-end"><strong>@Inventar.Resources.Resource.TotalQuantity: <span id="scanTotalQuantity">@Model.Sum(item => item.Quantity)</span></strong></div>
             <div class="d-flex flex-wrap gap-2 mt-2 qr-product-actions">
-                <a class="btn btn-secondary @(Model.Any() ? "" : "disabled-link")" href="/InventoryItem/ScannedProductsToBePurchased">@Inventar.Resources.Resource.Complete</a>
-                @if (Model.Any())
+                @if (isReturnMode)
                 {
-                    <button id="printQrScanPdfButton" type="button" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
-                    <button id="exportQrScanExcelButton" type="button" class="btn btn-success">@Inventar.Resources.Resource.Excel</button>
+                    <form asp-action="CompleteProductReturn" method="post">
+                        <button type="submit" class="btn btn-success" @(Model.Any() ? null : "disabled")>@completeReturnText</button>
+                    </form>
                 }
                 else
                 {
-                    <button type="button" class="btn btn-primary" disabled>@Inventar.Resources.Resource.PrintPDF</button>
-                    <button type="button" class="btn btn-success" disabled>@Inventar.Resources.Resource.Excel</button>
+                    <a class="btn btn-secondary @(Model.Any() ? "" : "disabled-link")"
+                       asp-action="ScannedProductsToBePurchased"
+                       asp-route-preservePrices="true"
+                       data-loading="true">@Inventar.Resources.Resource.Complete</a>
+                    @if (Model.Any())
+                    {
+                        <button id="printQrScanPdfButton" type="button" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
+                        <button id="exportQrScanExcelButton" type="button" class="btn btn-success">@Inventar.Resources.Resource.Excel</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-primary" disabled>@Inventar.Resources.Resource.PrintPDF</button>
+                        <button type="button" class="btn btn-success" disabled>@Inventar.Resources.Resource.Excel</button>
+                    }
+                    @if (showLiveCartDisplayButton)
+                    {
+                        <button id="showLiveCartDisplayButton" type="button" class="btn btn-outline-info ms-auto">
+                            <i class="fa-solid fa-tv" aria-hidden="true"></i>
+                            @showCartOnTvText
+                        </button>
+                        <button id="stopLiveCartDisplayButton"
+                                type="button"
+                                class="btn btn-danger"
+                                @(string.IsNullOrWhiteSpace(liveCartDisplayCode) ? "hidden" : null)>
+                            <i class="fa-solid fa-tv" aria-hidden="true"></i>
+                            @stopTvText
+                        </button>
+                    }
                 }
             </div>
         }
     </div>
 
-    <div class="scan-toolbar" id="scanToolbar">
-        <button id="openProductPickerModal" type="button" class="btn btn-primary manual-entry-button scan-toolbar__button scan-toolbar__button--left">
-            @Inventar.Resources.Resource.AddProduct
+    @if (!isReturnMode)
+    {
+        <div class="modal fade" id="liveCartDisplayModal" tabindex="-1" aria-labelledby="liveCartDisplayModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="liveCartDisplayModalLabel">@selectTvDisplayText</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">@selectTvDisplayInstructionsText</p>
+                        <div id="liveCartDisplayList" class="list-group" aria-live="polite"></div>
+                        <p id="liveCartDisplayEmpty" class="small text-muted mb-0 mt-3" hidden></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="scan-toolbar @(isReturnMode ? "scan-toolbar--return" : string.Empty)" id="scanToolbar">
+        <button id="openProductPickerModal" type="button" class="btn btn-primary manual-entry-button scan-toolbar__button">
+            @(isReturnMode ? returnAddProductText : addProductOrProductsText)
         </button>
-        <button id="clearSessionBtn" class="btn btn-sm btn-danger clear-session-button scan-toolbar__button scan-toolbar__button--center">@Inventar.Resources.Resource.ClearCart</button>
-        <button id="openCreateProductModal" type="button" class="btn btn-success manual-entry-button scan-toolbar__button scan-toolbar__button--right">
-            @Inventar.Resources.Resource.CreateProduct
-        </button>
+        @if (isReturnMode)
+        {
+            <form id="returnCustomerForm" asp-action="SelectReturnCustomer" method="post" class="return-customer-picker">
+                @Html.AntiForgeryToken()
+                <div class="inventar-filter-combobox return-customer-picker__combobox" data-return-customer-combobox="fullName">
+                    <input type="hidden" id="returnCustomerFullName" name="customerFullName" value="@returnCustomerFullName" />
+                    <input id="returnCustomerSearch"
+                           type="text"
+                           value="@returnCustomerFullName"
+                           class="form-control inventar-filter-combobox__input"
+                           placeholder="@Inventar.Resources.Resource.CustomerFullName"
+                           autocomplete="off"
+                           aria-label="@Inventar.Resources.Resource.CustomerFullName" />
+                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                    </div>
+                </div>
+            </form>
+            <button id="clearSessionBtn" type="button" class="btn btn-danger clear-session-button scan-toolbar__button">@clearAllText</button>
+        }
+        else
+        {
+            <button id="subtractionModeButton" type="button" class="btn btn-warning scan-toolbar__button">
+                @subtractionModeText
+            </button>
+            <button id="clearSessionBtn" type="button" class="btn btn-danger clear-session-button scan-toolbar__button">@Inventar.Resources.Resource.ClearCart</button>
+            <button id="openCreateProductModal" type="button" class="btn btn-success manual-entry-button scan-toolbar__button">
+                @Inventar.Resources.Resource.Create
+            </button>
+        }
     </div>
+    @if (!isReturnMode)
+    {
+        <div id="subtractionModeIndicator" class="subtraction-mode-indicator" role="status" hidden>
+            <i class="fa-solid fa-minus" aria-hidden="true"></i>
+            <span>@subtractionModeText</span>
+        </div>
+    }
 </div>
 <div id="productPickerModal" class="product-picker-modal" hidden>
     <div id="productPickerModalBackdrop" class="product-picker-modal__backdrop"></div>
     <div class="product-picker-modal__panel">
         <button type="button" id="closeProductPickerModal" class="product-picker-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
-        <h5 class="product-picker-modal__title">@Inventar.Resources.Resource.AddProduct</h5>
+        <div class="product-picker-modal__heading">
+            @if (canSearchByProductNumber && !isReturnMode)
+            {
+                <div class="product-picker-modal__mode-selector">
+                    <span class="product-picker-modal__mode-label product-picker-modal__mode-label--single">@addSingleProductText</span>
+                    <button type="button"
+                            id="toggleBulkAddMode"
+                            class="product-picker-modal__mode-switch"
+                            role="switch"
+                            aria-checked="false"
+                            aria-label="@Inventar.Resources.Resource.AddProduct">
+                        <span class="product-picker-modal__mode-switch-thumb"></span>
+                    </button>
+                    <span class="product-picker-modal__mode-label product-picker-modal__mode-label--bulk">@addMultipleProductsText</span>
+                </div>
+            }
+            else
+            {
+                <h5 class="product-picker-modal__employee-title">@(isReturnMode ? returnAddProductText : Inventar.Resources.Resource.AddProduct)</h5>
+            }
+        </div>
 
         <div class="scan-search-layout scan-search-layout--modal">
             <div id="midDiv">
@@ -219,41 +472,95 @@
                         @if (canSearchByProductNumber)
                         {
                             <div>
-                                <input id="searchProductNumber" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.ProductNumber" />
+                                <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="productNumber">
+                                    <input type="hidden" id="searchProductNumberValue" />
+                                    <input id="searchProductNumber" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.ProductNumber" autocomplete="off" />
+                                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>
-                                <input id="searchModel" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Model" />
+                                <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="model">
+                                    <input type="hidden" id="searchModelValue" />
+                                    <input id="searchModel" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Model" autocomplete="off" />
+                                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="parameter-grid__full-width">
-                                <input id="searchName" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Name" />
+                                <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="name">
+                                    <input type="hidden" id="searchNameValue" />
+                                    <input id="searchName" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Name" autocomplete="off" />
+                                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>
-                                <input id="searchColor" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Color" />
+                                <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="color">
+                                    <input type="hidden" id="searchColorValue" />
+                                    <input id="searchColor" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Color" autocomplete="off" />
+                                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>
-                                <input id="searchSize" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Size" />
+                                <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="size">
+                                    <input type="hidden" id="searchSizeValue" />
+                                    <input id="searchSize" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Size" autocomplete="off" />
+                                    <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                        <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                    </div>
+                                </div>
                             </div>
                         }
                         else
                         {
                         <div>
-                            <input id="searchName" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Name" />
+                            <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="name">
+                                <input type="hidden" id="searchNameValue" />
+                                <input id="searchName" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Name" autocomplete="off" />
+                                <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                    <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
-                            <input id="searchModel" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Model" />
+                            <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="model">
+                                <input type="hidden" id="searchModelValue" />
+                                <input id="searchModel" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Model" autocomplete="off" />
+                                <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                    <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
-                            <input id="searchColor" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Color" />
+                            <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="color">
+                                <input type="hidden" id="searchColorValue" />
+                                <input id="searchColor" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Color" autocomplete="off" />
+                                <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                    <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
-                            <input id="searchSize" type="text" class="form-control parameter-input" placeholder="@Inventar.Resources.Resource.Size" />
+                            <div class="inventar-filter-combobox product-picker-combobox" data-product-picker-combobox="size">
+                                <input type="hidden" id="searchSizeValue" />
+                                <input id="searchSize" type="text" class="form-control parameter-input inventar-filter-combobox__input" placeholder="@Inventar.Resources.Resource.Size" autocomplete="off" />
+                                <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                    <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                </div>
+                            </div>
                         </div>
                         }
                     </div>
@@ -262,10 +569,16 @@
                         <button id="clearInputs" type="button" class="btn btn-warning btn-sm parameter-clear-button">
                             @Inventar.Resources.Resource.ClearInputs
                         </button>
+                        @if (canSearchByProductNumber && !isReturnMode)
+                        {
+                            <button id="addSelectedProducts" type="button" class="btn btn-primary btn-sm parameter-add-products-button" hidden>
+                                @addProductsText
+                            </button>
+                        }
                     </div>
                 </form>
 
-                <div class="product-picker-modal__manual">
+                <div id="productPickerManualEntry" class="product-picker-modal__manual">
                     <div class="product-picker-modal__manual-title">@Inventar.Resources.Resource.ManuallyEnterId</div>
                     <form id="myForm" asp-action="ManuallyAddProduct" method="post" class="manual-entry-form">
                         <input type="number" id="manualId" name="id" class="form-control manual-entry-input" />
@@ -282,13 +595,30 @@
     <div id="createProductModalBackdrop" class="product-picker-modal__backdrop"></div>
     <div class="product-picker-modal__panel product-picker-modal__panel--compact">
         <button type="button" id="closeCreateProductModal" class="product-picker-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
-        <h5 class="product-picker-modal__title">@Inventar.Resources.Resource.CreateProductForSelling</h5>
+        <div class="product-picker-modal__heading">
+            <div class="product-picker-modal__mode-selector">
+                <span class="product-picker-modal__mode-label product-picker-modal__mode-label--single">@Inventar.Resources.Resource.TemporaryProduct</span>
+                <button type="button"
+                        id="toggleDirectSaleProductMode"
+                        class="product-picker-modal__mode-switch"
+                        role="switch"
+                        aria-checked="false"
+                        aria-label="@Inventar.Resources.Resource.CreateProductForSelling">
+                    <span class="product-picker-modal__mode-switch-thumb"></span>
+                </button>
+                <span class="product-picker-modal__mode-label product-picker-modal__mode-label--bulk">@laterProductText</span>
+            </div>
+        </div>
 
         <div class="product-picker-modal__manual product-picker-modal__manual--standalone product-picker-modal__direct-sale">
             <form id="directSaleForm" class="direct-sale-form">
                 <div class="direct-sale-form__row direct-sale-form__row--wide">
                     <label for="directSaleName" class="direct-sale-form__label">@Inventar.Resources.Resource.Name</label>
                     <input type="text" id="directSaleName" class="form-control manual-entry-input direct-sale-form__input" required />
+                </div>
+                <div id="directSaleProductNumberRow" class="direct-sale-form__row direct-sale-form__row--wide" hidden>
+                    <label for="directSaleProductNumber" class="direct-sale-form__label">@Inventar.Resources.Resource.ProductNumber</label>
+                    <input type="text" id="directSaleProductNumber" class="form-control manual-entry-input direct-sale-form__input" maxlength="20" />
                 </div>
                 <div class="direct-sale-form__row direct-sale-form__row--split">
                     <div class="direct-sale-form__pair">
@@ -321,7 +651,7 @@
                             <input type="radio" name="directSaleProductType" value="perM2" />
                             <span>@Inventar.Resources.Resource.PerM2</span>
                         </label>
-                        <label class="direct-sale-form__type">
+                        <label id="directSalePerMeasureOption" class="direct-sale-form__type">
                             <input type="radio" name="directSaleProductType" value="perMeasure" />
                             <span>@Inventar.Resources.Resource.PerMeasure</span>
                         </label>
@@ -381,6 +711,26 @@
         </div>
     </div>
 </div>
+<div id="qrCandidateSelectionModal" class="po-mjeri-modal qr-candidate-modal" hidden>
+    <div class="po-mjeri-modal__backdrop"></div>
+    <div class="po-mjeri-modal__panel qr-candidate-modal__panel">
+        <button type="button" id="closeQrCandidateSelectionModal" class="po-mjeri-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
+        <h5>@multipleMatchingProductsText</h5>
+        <p class="qr-candidate-modal__message">@multipleMatchingProductsMessageText</p>
+        <div id="qrCandidateSelectionRows" class="qr-candidate-modal__rows"></div>
+    </div>
+</div>
+@if (isReturnMode)
+{
+    <div id="returnSaleSelectionModal" class="po-mjeri-modal qr-candidate-modal" hidden>
+        <div class="po-mjeri-modal__backdrop"></div>
+        <div class="po-mjeri-modal__panel qr-candidate-modal__panel">
+            <button type="button" id="closeReturnSaleSelectionModal" class="po-mjeri-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
+            <h5>@(resourceManager.GetString("ChooseReturnOption") ?? "Choose return option")</h5>
+            <div id="returnSaleSelectionRows" class="qr-candidate-modal__rows"></div>
+        </div>
+    </div>
+}
 <script>
     const qrScanResources = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -393,6 +743,7 @@
         rearCamera = Inventar.Resources.Resource.RearCamera,
         unableToSwitchCamera = Inventar.Resources.Resource.UnableToSwitchCamera,
         unableToChangeScannerState = Inventar.Resources.Resource.UnableToChangeScannerState,
+        scannerStoppedAfterInactivity = resourceManager.GetString("ScannerStoppedAfterInactivity") ?? "Scanning stopped after 30 seconds without detecting a QR code. Tap Start scanning to continue.",
         errorUpdatingQuantity = Inventar.Resources.Resource.ErrorUpdatingQuantity,
         enterProductId = Inventar.Resources.Resource.EnterProductId,
         errorPreparingProduct = Inventar.Resources.Resource.ErrorPreparingProduct,
@@ -414,8 +765,46 @@
         noProductsToExport = Inventar.Resources.Resource.ResourceManager.GetString("NoProductsToExport") ?? "No products to export.",
         errorExportingPdf = Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.",
         errorExportingExcel = Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingExcel") ?? "An error occurred while exporting Excel.",
-        confirmClearCart = clearCartConfirmationText
+        confirmClearCart = clearCartConfirmationText,
+        confirmSubtractionMode = confirmSubtractionModeText,
+        productAddedSuccessfully = productAddedSuccessfullyText,
+        productQuantitySubtractedSuccessfully = productQuantitySubtractedSuccessfullyText,
+        subtractionMode = subtractionModeText,
+        regularMode = regularModeText,
+        addMultipleProducts = addMultipleProductsText,
+        addSingleProduct = addSingleProductText,
+        selectAtLeastOneProduct = selectAtLeastOneProductText,
+        bulkProductIndividualSelection = bulkProductIndividualSelectionText,
+        choose = chooseText,
+        noWarehouse = noWarehouseText,
+        productNumber = Inventar.Resources.Resource.ProductNumber,
+        model = Inventar.Resources.Resource.Model,
+        color = Inventar.Resources.Resource.Color,
+        size = Inventar.Resources.Resource.Size,
+        quantity = Inventar.Resources.Resource.Quantity
     }));
+
+    const isReturnMode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(isReturnMode));
+    const returnCustomerOptionRows = @Html.Raw(returnCustomerOptionRowsJson);
+    let activeReturnCustomer = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnCustomerFullName));
+    const returnPageUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ReturnOfProducts", new { resume = true }) ?? "/InventoryItem/ReturnOfProducts?resume=true"));
+    const returnModeResources = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+    {
+        choose = chooseReturnSaleText,
+        view = viewSaleText,
+        quantity = Inventar.Resources.Resource.Quantity,
+        refund = resourceManager.GetString("Refund") ?? "Refund",
+        returnWithoutSale = resourceManager.GetString("ReturnWithoutSale") ?? "Return without selecting a sale",
+        returnWithoutSaleMessage = resourceManager.GetString("ReturnWithoutSaleMessage") ?? "Return the product to inventory and record its discounted amount as a refund for this customer.",
+        addRefundReturn = resourceManager.GetString("AddRefundReturn") ?? "Return to inventory",
+        chooseSaleHeading = resourceManager.GetString("ChooseReturnSale") ?? "Choose a sale",
+        chooseSaleMessage = resourceManager.GetString("ChooseReturnSaleMessage") ?? "Choose the completed sale that this product is being returned from.",
+        noSales = resourceManager.GetString("NoEligibleSalesForReturn") ?? "No matching completed sales were found.",
+        customerRequired = returnCustomerRequiredText
+    }));
+
+    let isQrCandidateSelectionOpen = false;
+    let isReturnSaleSelectionOpen = false;
 </script>
 @* <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
  *@<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -427,7 +816,7 @@
             return null;
         }
 
-        const visibleHeaderIndexes = [];
+        const visibleColumns = [];
         const columnHeaders = [];
 
         table.querySelectorAll("thead th").forEach((headerCell, index) => {
@@ -435,33 +824,50 @@
             const headerText = headerCell.textContent.trim();
 
             if (isVisible && headerText.length > 0) {
-                visibleHeaderIndexes.push(index);
-                columnHeaders.push(headerText);
+                const includesFinancialDetails = headerCell.classList.contains("product-table__price-col");
+                visibleColumns.push({ index, includesFinancialDetails });
+
+                if (includesFinancialDetails) {
+                    columnHeaders.push(headerText, "Rabat %", "€ - %");
+                } else {
+                    columnHeaders.push(headerText);
+                }
             }
         });
 
         const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
         const rows = bodyRows.map((row) => {
-            return visibleHeaderIndexes.map((columnIndex) => {
-                const cell = row.children[columnIndex];
+            return visibleColumns.flatMap(({ index, includesFinancialDetails }) => {
+                const cell = row.children[index];
                 if (!cell) {
-                    return "";
+                    return includesFinancialDetails ? ["", "", ""] : [""];
+                }
+
+                if (includesFinancialDetails) {
+                    const originalPrice = cell.dataset.originalPrice || "";
+                    const rabat = cell.dataset.rabat || "0.00";
+                    const priceWithRabat = cell.dataset.priceWithRabat || originalPrice;
+                    return [
+                        originalPrice ? originalPrice + " €" : "",
+                        rabat,
+                        priceWithRabat ? priceWithRabat + " €" : ""
+                    ];
                 }
 
                 if (cell.classList.contains("product-table__quantity-cell")) {
                     const quantityInput = cell.querySelector(".quantity-stepper__input");
                     if (quantityInput) {
-                        return quantityInput.value.trim();
+                        return [quantityInput.value.trim()];
                     }
 
-                    return cell.querySelector(".quantity-stepper__value")?.textContent.trim() ?? "";
+                    return [cell.querySelector(".quantity-stepper__value")?.textContent.trim() ?? ""];
                 }
 
-                return cell.innerText
+                return [cell.innerText
                     .split("\n")
                     .map(value => value.trim())
                     .filter(Boolean)
-                    .join(" / ");
+                    .join(" / ")];
             });
         });
         const rowBackgroundColors = bodyRows.map((row) =>
@@ -531,12 +937,48 @@
     }
 
     document.getElementById("printQrScanPdfButton")?.addEventListener("click", function () {
-        exportQrScanTable("/InventoryItem/ExportScannedProductsTableToPdf", "qr-scan.pdf", qrScanResources.errorExportingPdf);
+        exportQrScanReceiptPdf();
     });
 
     document.getElementById("exportQrScanExcelButton")?.addEventListener("click", function () {
         exportQrScanTable("/InventoryItem/ExportScannedProductsTableToExcel", "qr-scan.xlsx", qrScanResources.errorExportingExcel);
     });
+
+    async function exportQrScanReceiptPdf() {
+        try {
+            const response = await fetch("/InventoryItem/ExportQrScanningReceiptPdf", {
+                method: "POST"
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                alert(message || qrScanResources.errorExportingPdf);
+                return;
+            }
+
+            let fileName = "qr-scan.pdf";
+            const contentDisposition = response.headers.get("content-disposition");
+            if (contentDisposition && contentDisposition.includes("filename=")) {
+                const match = /filename\*?=(?:UTF-8'')?[\"']?([^;\"']+)[\"']?/i.exec(contentDisposition);
+                if (match && match[1]) {
+                    fileName = decodeURIComponent(match[1]);
+                }
+            }
+
+            const blob = await response.blob();
+            const objectUrl = window.URL.createObjectURL(blob);
+            const downloadLink = document.createElement("a");
+            downloadLink.href = objectUrl;
+            downloadLink.download = fileName;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            window.URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+            console.error(error);
+            alert(qrScanResources.errorExportingPdf);
+        }
+    }
 
     let audioUnlocked = false;
 
@@ -560,10 +1002,122 @@
 
     let lastScan = "";
     let lastScanTime = 0;
+    let isProductAddedConfirmationVisible = false;
     let currentPoMjeriSelection = null;
     let currentDzakSelection = null;
+    let isBulkAddMode = false;
+    let isLaterDirectSaleProduct = false;
     const productPickerModal = document.getElementById("productPickerModal");
     const createProductModal = document.getElementById("createProductModal");
+    const scanLayout = document.getElementById("outterDiv");
+    const scanToolbar = document.getElementById("scanToolbar");
+    const subtractionModeIndicator = document.getElementById("subtractionModeIndicator");
+    const subtractionModeButton = document.getElementById("subtractionModeButton");
+    const createProductButton = document.getElementById("openCreateProductModal");
+    const directSaleModeButton = document.getElementById("toggleDirectSaleProductMode");
+    const directSaleProductNumberRow = document.getElementById("directSaleProductNumberRow");
+    const directSaleProductNumberInput = document.getElementById("directSaleProductNumber");
+    const directSalePerMeasureOption = document.getElementById("directSalePerMeasureOption");
+    const bulkAddModeButton = document.getElementById("toggleBulkAddMode");
+    const addSelectedProductsButton = document.getElementById("addSelectedProducts");
+    const productPickerManualEntry = document.getElementById("productPickerManualEntry");
+    const subtractionModeStorageKey = "qrCodeScanning.subtractionMode";
+    const subtractionHighlightStorageKey = "qrCodeScanning.subtractionHighlightLineId";
+    const productAddedConfirmationStorageKey = "qrCodeScanning.productAddedConfirmation";
+    const productPickerSelectionStoragePrefix = "qrCodeScanning.productPickerSelection.";
+    const isEditingReservationSession = @Html.Raw(isEditingReservation.ToString().ToLowerInvariant());
+    const productPickerDropdownFields = [
+        @if (canSearchByProductNumber)
+        {
+            <text>{ key: "productNumber", inputId: "searchProductNumber", wrapperSelector: "[data-product-picker-combobox='productNumber']" },</text>
+        }
+        { key: "name", inputId: "searchName", wrapperSelector: "[data-product-picker-combobox='name']" },
+        { key: "model", inputId: "searchModel", wrapperSelector: "[data-product-picker-combobox='model']" },
+        { key: "color", inputId: "searchColor", wrapperSelector: "[data-product-picker-combobox='color']" },
+        { key: "size", inputId: "searchSize", wrapperSelector: "[data-product-picker-combobox='size']" }
+    ];
+    let isSubtractionMode = !isReturnMode && sessionStorage.getItem(subtractionModeStorageKey) === "true";
+    let productPickerDropdownsInitialized = false;
+    let productPickerOptionsLoadPromise = null;
+
+    function clearSubtractionHighlight() {
+        document.querySelectorAll("#productTable .product-row--subtracted")
+            .forEach((row) => row.classList.remove("product-row--subtracted"));
+        sessionStorage.removeItem(subtractionHighlightStorageKey);
+    }
+
+    function restoreSubtractionHighlight() {
+        const highlightedLineId = sessionStorage.getItem(subtractionHighlightStorageKey);
+        if (!highlightedLineId) {
+            return;
+        }
+
+        const highlightedRow = document.querySelector(`#productTable tr[data-line-id="${highlightedLineId}"]`);
+        if (highlightedRow) {
+            highlightedRow.classList.add("product-row--subtracted");
+            return;
+        }
+
+        sessionStorage.removeItem(subtractionHighlightStorageKey);
+    }
+
+    function updateSubtractionModeUi() {
+        scanLayout?.classList.toggle("scan-layout--subtraction", isSubtractionMode);
+        scanToolbar?.classList.toggle("scan-toolbar--subtraction", isSubtractionMode);
+        if (subtractionModeIndicator) {
+            subtractionModeIndicator.hidden = !isSubtractionMode;
+        }
+
+        const productTable = document.getElementById("productTable");
+        productTable?.classList.toggle("product-table--subtraction-mode", isSubtractionMode);
+        document.querySelectorAll(".quantity-stepper__input--existing-sale").forEach((input) => {
+            input.readOnly = !(isSubtractionMode || isEditingReservationSession);
+        });
+
+        if (createProductButton) {
+            createProductButton.hidden = isSubtractionMode;
+        }
+
+        if (!subtractionModeButton) {
+            return;
+        }
+
+        subtractionModeButton.textContent = isSubtractionMode
+            ? qrScanResources.regularMode
+            : qrScanResources.subtractionMode;
+        subtractionModeButton.classList.toggle("btn-warning", !isSubtractionMode);
+        subtractionModeButton.classList.toggle("btn-outline-warning", isSubtractionMode);
+    }
+
+    function setSubtractionMode(enabled) {
+        isSubtractionMode = enabled;
+        sessionStorage.setItem(subtractionModeStorageKey, `${enabled}`);
+
+        if (enabled) {
+            isBulkAddMode = false;
+        }
+
+        if (!enabled) {
+            clearSubtractionHighlight();
+        } else {
+            closeCreateProductModal();
+        }
+
+        updateSubtractionModeUi();
+        updateBulkAddModeUi();
+    }
+
+    subtractionModeButton?.addEventListener("click", function () {
+        if (!isSubtractionMode && !confirm(qrScanResources.confirmSubtractionMode)) {
+            return;
+        }
+
+        setSubtractionMode(!isSubtractionMode);
+    });
+
+    updateSubtractionModeUi();
+    restoreSubtractionHighlight();
+    showQueuedProductAddedConfirmation();
 
     function openProductPickerModal() {
         if (!productPickerModal) {
@@ -571,8 +1125,9 @@
         }
 
         closeCreateProductModal();
+        clearProductPickerInputs();
         productPickerModal.hidden = false;
-        document.getElementById("searchName")?.focus();
+        ensureProductPickerFilterOptions();
     }
 
     function closeProductPickerModal() {
@@ -583,12 +1138,68 @@
         productPickerModal.hidden = true;
     }
 
+    function updateBulkAddModeUi() {
+        productPickerModal?.classList.toggle("product-picker-modal--bulk", isBulkAddMode);
+        bulkAddModeButton?.setAttribute("aria-checked", `${isBulkAddMode}`);
+        if (bulkAddModeButton) {
+            bulkAddModeButton.disabled = isSubtractionMode;
+            bulkAddModeButton.classList.toggle("product-picker-modal__mode-switch--bulk", isBulkAddMode);
+        }
+
+        if (addSelectedProductsButton) {
+            addSelectedProductsButton.hidden = !isBulkAddMode;
+        }
+
+        if (productPickerManualEntry) {
+            productPickerManualEntry.hidden = isBulkAddMode;
+        }
+    }
+
+    bulkAddModeButton?.addEventListener("click", function () {
+        isBulkAddMode = !isBulkAddMode;
+        updateBulkAddModeUi();
+        searchTepisi();
+    });
+
+    updateBulkAddModeUi();
+
+    function updateDirectSaleProductModeUi() {
+        createProductModal?.classList.toggle("product-picker-modal--bulk", isLaterDirectSaleProduct);
+        directSaleModeButton?.setAttribute("aria-checked", `${isLaterDirectSaleProduct}`);
+        directSaleModeButton?.classList.toggle("product-picker-modal__mode-switch--bulk", isLaterDirectSaleProduct);
+        if (directSaleProductNumberRow) {
+            directSaleProductNumberRow.hidden = !isLaterDirectSaleProduct;
+        }
+
+        if (directSalePerMeasureOption) {
+            const perMeasureInput = directSalePerMeasureOption.querySelector("input");
+            if (isLaterDirectSaleProduct && perMeasureInput?.checked) {
+                document.querySelector("input[name='directSaleProductType'][value='perM2']")?.click();
+            }
+
+            directSalePerMeasureOption.hidden = isLaterDirectSaleProduct;
+        }
+
+        if (!isLaterDirectSaleProduct && directSaleProductNumberInput) {
+            directSaleProductNumberInput.value = "";
+        }
+    }
+
+    directSaleModeButton?.addEventListener("click", function () {
+        isLaterDirectSaleProduct = !isLaterDirectSaleProduct;
+        updateDirectSaleProductModeUi();
+    });
+
+    updateDirectSaleProductModeUi();
+
     function openCreateProductModal() {
         if (!createProductModal) {
             return;
         }
 
         closeProductPickerModal();
+        isLaterDirectSaleProduct = false;
+        updateDirectSaleProductModeUi();
         createProductModal.hidden = false;
         document.getElementById("directSaleName")?.focus();
     }
@@ -616,6 +1227,47 @@
 
         oscillator.start();
         oscillator.stop(ctx.currentTime + 0.07); // VERY short (70ms)
+    }
+
+    function queueProductAddedConfirmation() {
+        const confirmationType = isSubtractionMode ? "subtracted" : "added";
+        sessionStorage.setItem(productAddedConfirmationStorageKey, confirmationType);
+        isProductAddedConfirmationVisible = true;
+    }
+
+    function showProductAddedConfirmation(confirmationType) {
+        const resultElement = document.getElementById("result");
+        if (!resultElement) {
+            return;
+        }
+
+        const confirmation = document.createElement("div");
+        confirmation.className = "scan-success-feedback";
+        confirmation.setAttribute("role", "status");
+        confirmation.setAttribute("aria-live", "polite");
+
+        const icon = document.createElement("i");
+        icon.className = "fa-solid fa-circle-check";
+        icon.setAttribute("aria-hidden", "true");
+
+        const message = document.createElement("span");
+        message.textContent = confirmationType === "subtracted"
+            ? qrScanResources.productQuantitySubtractedSuccessfully
+            : qrScanResources.productAddedSuccessfully;
+
+        confirmation.append(icon, message);
+        resultElement.replaceChildren(confirmation);
+        window.setTimeout(() => confirmation.remove(), 3000);
+    }
+
+    function showQueuedProductAddedConfirmation() {
+        const confirmationType = sessionStorage.getItem(productAddedConfirmationStorageKey);
+        if (!confirmationType) {
+            return;
+        }
+
+        sessionStorage.removeItem(productAddedConfirmationStorageKey);
+        showProductAddedConfirmation(confirmationType);
     }
 
     function closePoMjeriModal() {
@@ -750,7 +1402,149 @@
         updatePoMjeriPreview();
     }
 
+    function closeQrCandidateSelectionModal() {
+        isQrCandidateSelectionOpen = false;
+        document.getElementById("qrCandidateSelectionModal").hidden = true;
+        document.getElementById("qrCandidateSelectionRows").innerHTML = "";
+    }
+
+    function openQrCandidateSelectionModal(selection) {
+        const rowsHost = document.getElementById("qrCandidateSelectionRows");
+        const escapeHtml = (value) => $("<span>").text(value ?? "").html();
+        const candidateGroups = new Map();
+
+        (selection.candidates || []).forEach((candidate) => {
+            const warehouse = (candidate.warehouse || "").trim() || qrScanResources.noWarehouse;
+            if (!candidateGroups.has(warehouse)) {
+                candidateGroups.set(warehouse, []);
+            }
+
+            candidateGroups.get(warehouse).push(candidate);
+        });
+
+        rowsHost.innerHTML = Array.from(candidateGroups.entries())
+            .map(([warehouse, candidates]) => `
+                <section class="qr-candidate-modal__warehouse">
+                    <h6>${escapeHtml(warehouse)}</h6>
+                    <div class="qr-candidate-modal__choices">
+                        ${candidates.map((candidate) => {
+                            const details = [
+                                `${qrScanResources.productNumber}: ${candidate.productNumber || "-"}`,
+                                candidate.name || "-",
+                                `${qrScanResources.model}: ${candidate.model || "-"}`,
+                                `${qrScanResources.color}: ${candidate.color || "-"}`,
+                                `${qrScanResources.size}: ${candidate.size || "-"}`,
+                                `${qrScanResources.quantity}: ${candidate.availableQuantity ?? 0}`
+                            ];
+
+                            return `
+                                <button type="button" class="qr-candidate-modal__choice" data-qr-candidate-product-id="${candidate.id}">
+                                    <span>${details.map(escapeHtml).join("<br />")}</span>
+                                    <span class="qr-candidate-modal__choose">${escapeHtml(qrScanResources.choose)}</span>
+                                </button>`;
+                        }).join("")}
+                    </div>
+                </section>`)
+            .join("");
+
+        isQrCandidateSelectionOpen = true;
+        document.getElementById("qrCandidateSelectionModal").hidden = false;
+        document.querySelector("[data-qr-candidate-product-id]")?.focus();
+    }
+
+    function closeReturnSaleSelectionModal() {
+        isReturnSaleSelectionOpen = false;
+        const modal = document.getElementById("returnSaleSelectionModal");
+        if (modal) {
+            modal.hidden = true;
+        }
+
+        const rowsHost = document.getElementById("returnSaleSelectionRows");
+        if (rowsHost) {
+            rowsHost.innerHTML = "";
+        }
+    }
+
+    function openReturnSaleSelectionModal(selection) {
+        const rowsHost = document.getElementById("returnSaleSelectionRows");
+        if (!rowsHost) {
+            return;
+        }
+
+        const escapeHtml = (value) => $("<span>").text(value ?? "").html();
+        const productId = Number(selection.productId);
+        const canViewRefundAmounts = selection.canViewRefundAmounts === true;
+        const refundUnitAmount = Number(selection.refundUnitAmount || 0);
+        const formatRefund = (quantity) => `-${(refundUnitAmount * quantity).toFixed(2)} €`;
+        const saleChoices = (selection.candidates || []).map((candidate) =>
+            '<div class="qr-candidate-modal__choice return-sale-choice">' +
+                '<span class="return-sale-choice__details">' +
+                    '<strong>' + escapeHtml(candidate.saleTimeDisplay || "") + '</strong>' +
+                    '<span>' + escapeHtml(returnModeResources.quantity) + ': ' + escapeHtml(candidate.availableQuantity ?? 0) + '</span>' +
+                '</span>' +
+                '<span class="return-sale-choice__actions">' +
+                    '<button type="button" class="btn btn-primary btn-sm" ' +
+                        'data-return-product-id="' + productId + '" ' +
+                        'data-return-sale-time="' + escapeHtml(candidate.saleTime || "") + '">' +
+                        escapeHtml(returnModeResources.choose) +
+                    '</button>' +
+                    (candidate.canViewSale && candidate.viewUrl
+                        ? '<a class="btn btn-outline-secondary btn-sm" href="' + escapeHtml(candidate.viewUrl) + '" ' +
+                            'target="_blank" rel="noopener">' + escapeHtml(returnModeResources.view) + '</a>'
+                        : '') +
+                '</span>' +
+            '</div>').join("");
+
+        rowsHost.innerHTML =
+            '<section class="return-sale-selection__section return-sale-selection__section--refund">' +
+                '<h6>' + escapeHtml(returnModeResources.returnWithoutSale) + '</h6>' +
+                '<p>' + escapeHtml(returnModeResources.returnWithoutSaleMessage) + '</p>' +
+                '<div class="return-sale-selection__refund-controls">' +
+                    '<label for="returnRefundQuantity">' + escapeHtml(returnModeResources.quantity) + '</label>' +
+                    '<input id="returnRefundQuantity" type="number" class="form-control form-control-sm" min="1" step="1" value="1" />' +
+                    (canViewRefundAmounts
+                        ? '<span class="return-sale-selection__refund-total" data-return-refund-total>' +
+                            escapeHtml(returnModeResources.refund) + ': ' + formatRefund(1) +
+                        '</span>'
+                        : '') +
+                    '<button type="button" class="btn btn-success btn-sm" data-return-refund-product-id="' + productId + '">' +
+                        escapeHtml(returnModeResources.addRefundReturn) +
+                    '</button>' +
+                '</div>' +
+            '</section>' +
+            '<section class="return-sale-selection__section">' +
+                '<h6>' + escapeHtml(returnModeResources.chooseSaleHeading) + '</h6>' +
+                '<p>' + escapeHtml(returnModeResources.chooseSaleMessage) + '</p>' +
+                (saleChoices || '<p class="return-sale-selection__empty">' + escapeHtml(returnModeResources.noSales) + '</p>') +
+            '</section>';
+
+        const refundQuantityInput = rowsHost.querySelector("#returnRefundQuantity");
+        const refundTotal = rowsHost.querySelector("[data-return-refund-total]");
+        refundQuantityInput?.addEventListener("input", function () {
+            const quantity = Number(this.value);
+            if (canViewRefundAmounts && refundTotal) {
+                refundTotal.textContent = `${returnModeResources.refund}: ${formatRefund(
+                    Number.isInteger(quantity) && quantity > 0 ? quantity : 0)}`;
+            }
+        });
+
+        isReturnSaleSelectionOpen = true;
+        document.getElementById("returnSaleSelectionModal").hidden = false;
+        rowsHost.querySelector("#returnRefundQuantity")?.focus();
+    }
+
     function handleSelectionResponse(result) {
+        if (result.success && result.requiresProductSelection) {
+            openQrCandidateSelectionModal(result);
+            return;
+        }
+
+        if (result.success && result.requiresReturnSaleSelection) {
+            closeProductPickerModal();
+            openReturnSaleSelectionModal(result);
+            return;
+        }
+
         if (result.success && result.requiresCustomSize) {
             closeProductPickerModal();
             openPoMjeriModal(result);
@@ -758,9 +1552,17 @@
         }
 
         if (result.success) {
+            if (isSubtractionMode) {
+                clearSubtractionHighlight();
+                if (result.highlightedLineId) {
+                    sessionStorage.setItem(subtractionHighlightStorageKey, result.highlightedLineId);
+                }
+            }
+
             playSuccessBeep();
+            queueProductAddedConfirmation();
             setTimeout(() => {
-                window.location.href = `/InventoryItem/QRCodeScanning`;
+                window.qrNavigateWithLoader(isReturnMode ? returnPageUrl : "/InventoryItem/QRCodeScanning");
             }, 80);
             return;
         }
@@ -773,7 +1575,14 @@
     }
 
     function onScanSuccess(qrCodeMessage) {
+        if (isQrCandidateSelectionOpen || isReturnSaleSelectionOpen || isProductAddedConfirmationVisible) {
+            return;
+        }
+
         const now = Date.now();
+
+        // Keep the camera active while it is detecting QR codes, including duplicates.
+        resetScannerInactivityTimer();
 
         // Prevent double/triple scan before page reload
         if (qrCodeMessage === lastScan && (now - lastScanTime) < 800) {
@@ -784,7 +1593,16 @@
         lastScan = qrCodeMessage;
         lastScanTime = now;
 
-        fetch(`/InventoryItem/ProcessQRCode?data=${encodeURIComponent(qrCodeMessage)}`)
+        if (isSubtractionMode) {
+            clearSubtractionHighlight();
+        }
+
+        const qrProcessingUrl = isReturnMode
+            ? "/InventoryItem/ProcessReturnQRCode?data=" + encodeURIComponent(qrCodeMessage)
+            : "/InventoryItem/ProcessQRCode?data=" + encodeURIComponent(qrCodeMessage) +
+                "&subtractionMode=" + isSubtractionMode;
+
+        fetch(qrProcessingUrl)
             .then(response => response.json())
             .then(handleSelectionResponse)
             .catch(error => {
@@ -794,8 +1612,8 @@
             });
     }
 
-    function onScanError(errorMessage) {
-        console.warn(`QR Code scan error: ${errorMessage}`);
+    function onScanError() {
+        // Html5Qrcode calls this for each frame without a QR code; it is expected, not an error.
     }
 
     let activeQrScanner = null;
@@ -811,6 +1629,8 @@
     let appleQrDetectionInFlight = false;
     let appleQrDecodePaused = false;
     let appleBarcodeDetector = null;
+    let scannerInactivityTimeoutId = 0;
+    const scannerInactivityTimeoutMs = 30 * 1000;
 
     const cameraControls = document.getElementById("cameraControls");
     const cameraPickerGroup = document.getElementById("cameraPickerGroup");
@@ -841,6 +1661,48 @@
         }
 
         qrReaderElement.hidden = isAppleMobileDevice() && !scannerRunning;
+    }
+
+    function clearScannerInactivityTimer() {
+        if (!scannerInactivityTimeoutId) {
+            return;
+        }
+
+        window.clearTimeout(scannerInactivityTimeoutId);
+        scannerInactivityTimeoutId = 0;
+    }
+
+    function resetScannerInactivityTimer() {
+        clearScannerInactivityTimer();
+
+        if (!scannerRunning) {
+            return;
+        }
+
+        scannerInactivityTimeoutId = window.setTimeout(async () => {
+            scannerInactivityTimeoutId = 0;
+
+            if (!scannerRunning || scannerSwitchInProgress) {
+                return;
+            }
+
+            scannerSwitchInProgress = true;
+            updateScanToggleButton();
+
+            try {
+                await stopQrScanner();
+                document.getElementById("result").innerHTML = `
+                    <div class="alert alert-info alert-dismissible fade show" role="alert">
+                        ${qrScanResources.scannerStoppedAfterInactivity}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${qrScanResources.close}"></button>
+                    </div>`;
+            } catch (stopError) {
+                console.error("Unable to stop inactive QR scanner.", stopError);
+            } finally {
+                scannerSwitchInProgress = false;
+                updateScanToggleButton();
+            }
+        }, scannerInactivityTimeoutMs);
     }
 
     function isAppleMobileDevice() {
@@ -1137,6 +1999,8 @@
     }
 
     async function stopAppleQrScanner() {
+        clearScannerInactivityTimer();
+
         if (appleQrAnimationFrameId) {
             window.cancelAnimationFrame(appleQrAnimationFrameId);
             appleQrAnimationFrameId = 0;
@@ -1180,6 +2044,7 @@
         scannerRunning = true;
         updateScanToggleButton();
         updateQrReaderVisibility();
+        resetScannerInactivityTimer();
         appleQrAnimationFrameId = window.requestAnimationFrame(() => {
             tickAppleQrScanner();
         });
@@ -1286,6 +2151,8 @@
     }
 
     async function stopQrScanner() {
+        clearScannerInactivityTimer();
+
         if (isAppleMobileDevice()) {
             await stopAppleQrScanner();
             return;
@@ -1320,6 +2187,7 @@
         scannerRunning = true;
         updateScanToggleButton();
         updateQrReaderVisibility();
+        resetScannerInactivityTimer();
         scheduleCameraTuning();
 
         if (typeof selectedValue === "string" && selectedValue.length > 0) {
@@ -1509,12 +2377,24 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 <script>
     $(document).ready(function () {
+        function updateScanTotalQuantity() {
+            var total = 0;
+            document.querySelectorAll('#productTable .product-table__quantity-cell').forEach(function (cell) {
+                var input = cell.querySelector('.quantity-stepper__input');
+                var fixed = cell.querySelector('.quantity-stepper__value');
+                total += Number(input ? input.dataset.lastQuantity : fixed?.textContent) || 0;
+            });
+            document.getElementById('scanTotalQuantity').textContent = total;
+        }
         function submitQuantityUpdate($input) {
             var lineId = $input.data("line-id");
-            var lastQuantity = Number($input.attr("data-last-quantity") || "1");
+            var lastQuantityValue = Number($input.attr("data-last-quantity"));
+            var lastQuantity = Number.isFinite(lastQuantityValue) ? lastQuantityValue : 1;
             var requestedQuantity = Number($input.val());
+            var isExistingSaleQuantity = $input.hasClass("quantity-stepper__input--existing-sale");
+            var minimumQuantity = isExistingSaleQuantity && isSubtractionMode ? 0 : 1;
 
-            if (!Number.isFinite(requestedQuantity) || requestedQuantity < 1) {
+            if (!Number.isFinite(requestedQuantity) || requestedQuantity < minimumQuantity) {
                 $input.val(lastQuantity);
                 alert(qrScanResources.invalidQuantity);
                 return;
@@ -1527,11 +2407,15 @@
             $.ajax({
                 url: "/InventoryItem/UpdateQuantity",
                 type: "POST",
-                data: { lineId: lineId, quantity: requestedQuantity },
+                data: { lineId: lineId, quantity: requestedQuantity, subtractionMode: isSubtractionMode },
                 success: function (newQuantity) {
-                    var resolvedQuantity = Number(newQuantity.qty) || lastQuantity;
+                    var resolvedQuantityValue = Number(newQuantity.qty);
+                    var resolvedQuantity = Number.isFinite(resolvedQuantityValue)
+                        ? resolvedQuantityValue
+                        : lastQuantity;
                     $input.val(resolvedQuantity);
                     $input.attr("data-last-quantity", resolvedQuantity);
+                    updateScanTotalQuantity();
 
                     if (newQuantity.maxQty) {
                         $input.attr("max", newQuantity.maxQty);
@@ -1550,6 +2434,50 @@
             });
         }
 
+        function submitReturnQuantityUpdate($input) {
+            var lineId = $input.data("line-id");
+            var lastQuantityValue = Number($input.attr("data-last-quantity"));
+            var lastQuantity = Number.isFinite(lastQuantityValue) ? lastQuantityValue : 1;
+            var requestedQuantity = Number($input.val());
+
+            if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1) {
+                $input.val(lastQuantity);
+                alert(qrScanResources.invalidQuantity);
+                return;
+            }
+
+            if (requestedQuantity === lastQuantity) {
+                return;
+            }
+
+            $.ajax({
+                url: "/InventoryItem/UpdateReturnProductQuantity",
+                type: "POST",
+                data: { lineId: lineId, quantity: requestedQuantity },
+                success: function (result) {
+                    if (!result.success) {
+                        $input.val(lastQuantity);
+                        alert(result.message || returnModeResources.noSales);
+                        return;
+                    }
+
+                    var resolvedQuantity = Number(result.quantity);
+                    $input.val(Number.isFinite(resolvedQuantity) ? resolvedQuantity : lastQuantity);
+                    $input.attr("data-last-quantity", Number.isFinite(resolvedQuantity) ? resolvedQuantity : lastQuantity);
+
+                    if (result.maxQuantity) {
+                        $input.attr("max", result.maxQuantity);
+                    }
+
+                    updateScanTotalQuantity();
+                },
+                error: function () {
+                    $input.val(lastQuantity);
+                    alert(returnModeResources.noSales);
+                }
+            });
+        }
+
         $(".update-quantity-input").on("change blur", function () {
             submitQuantityUpdate($(this));
         });
@@ -1560,9 +2488,39 @@
                 submitQuantityUpdate($(this));
             }
         });
+
+        $(".return-quantity-input").on("change blur", function () {
+            submitReturnQuantityUpdate($(this));
+        });
+
+        $(".return-quantity-input").on("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                submitReturnQuantityUpdate($(this));
+            }
+        });
     });
 </script>
 <script>
+    function prepareProductSelection(productId) {
+        if (isSubtractionMode) {
+            clearSubtractionHighlight();
+        }
+
+        const productSelectionUrl = isReturnMode
+            ? "/InventoryItem/PrepareReturnProductSelection?id=" + encodeURIComponent(productId)
+            : "/InventoryItem/PrepareProductSelection?id=" + encodeURIComponent(productId) +
+                "&subtractionMode=" + isSubtractionMode;
+
+        fetch(productSelectionUrl)
+            .then(response => response.json())
+            .then(handleSelectionResponse)
+            .catch(error => {
+                console.error(error);
+                alert(qrScanResources.errorPreparingProduct);
+            });
+    }
+
     document.getElementById("myForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var idInput = document.getElementById("manualId").value.trim();
@@ -1572,13 +2530,7 @@
             return;
         }
 
-        fetch(`/InventoryItem/PrepareProductSelection?id=${encodeURIComponent(idInput)}`)
-            .then(response => response.json())
-            .then(handleSelectionResponse)
-            .catch(error => {
-                console.error(error);
-                alert(qrScanResources.errorPreparingProduct);
-            });
+        prepareProductSelection(idInput);
     });
 
     document.getElementById("formByParameters").addEventListener("submit", function (e) {
@@ -1589,6 +2541,7 @@
         e.preventDefault();
 
         const name = document.getElementById("directSaleName").value.trim();
+        const productNumber = document.getElementById("directSaleProductNumber")?.value.trim() || "";
         const price = Number(document.getElementById("directSalePrice").value || "0");
         const quantity = Number(document.getElementById("directSaleQuantity").value || "0");
         const widthValue = document.getElementById("directSaleWidth").value;
@@ -1639,6 +2592,8 @@
             },
             body: JSON.stringify({
                 name: name,
+                productNumber: productNumber,
+                isLaterProduct: isLaterDirectSaleProduct,
                 price: price,
                 quantity: quantity,
                 width: width,
@@ -1650,8 +2605,9 @@
             .then(result => {
                 if (result.success) {
                     playSuccessBeep();
+                    queueProductAddedConfirmation();
                     setTimeout(() => {
-                        window.location.href = "/InventoryItem/QRCodeScanning";
+                        window.qrNavigateWithLoader("/InventoryItem/QRCodeScanning");
                     }, 80);
                     return;
                 }
@@ -1670,7 +2626,13 @@
             return;
         }
 
-        fetch('/InventoryItem/ClearSession', {
+        setSubtractionMode(false);
+
+        const clearUrl = isReturnMode
+            ? '/InventoryItem/ClearReturnProducts'
+            : '/InventoryItem/ClearSession';
+
+        fetch(clearUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1683,30 +2645,240 @@
 
                 const result = await response.json().catch(() => null);
                 if (result && result.redirectUrl) {
-                    window.location.href = result.redirectUrl;
+                    window.qrNavigateWithLoader(result.redirectUrl);
                     return;
                 }
 
-                location.reload();
+                window.qrReloadWithLoader();
             })
             .catch(error => {
                 console.error('Error:', error);
             });
     });
 </script>
+@if (!isReturnMode)
+{
+    <script>
+        (() => {
+            const showDisplayButton = document.getElementById('showLiveCartDisplayButton');
+            const stopDisplayButton = document.getElementById('stopLiveCartDisplayButton');
+            const displayModalElement = document.getElementById('liveCartDisplayModal');
+            const displayList = document.getElementById('liveCartDisplayList');
+            const displayEmpty = document.getElementById('liveCartDisplayEmpty');
+            const availableDisplaysUrl = '@Url.Action("GetAvailableLiveCartDisplays", "InventoryItem")';
+            const startDisplayUrl = '@Url.Action("StartLiveCartDisplay", "InventoryItem")';
+            const stopDisplayUrl = '@Url.Action("StopLiveCartDisplay", "InventoryItem")';
+            const displayStartErrorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveCartDisplayStartErrorText));
+            const displayLoadErrorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveCartDisplayLoadErrorText));
+            const noAvailableDisplaysText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(noAvailableTvDisplaysText));
+            const stopDisplayConfirmationText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveCartDisplayStopConfirmationText));
+            const stopTvText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stopTvText));
+            let activeDisplayName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveCartDisplayName));
+            let displayCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveCartDisplayCode));
+            let syncTimerId = 0;
+
+            function updateDisplayButtons() {
+                if (stopDisplayButton) {
+                    stopDisplayButton.hidden = !displayCode;
+                    stopDisplayButton.title = displayCode && activeDisplayName ? activeDisplayName : '';
+                }
+            }
+
+            function syncLiveCartDisplay() {
+                if (!displayCode) {
+                    return;
+                }
+
+                fetch('/InventoryItem/SyncLiveCartDisplay', { method: 'POST' })
+                    .then((response) => {
+                        if (response.status === 404) {
+                            displayCode = '';
+                            if (syncTimerId) {
+                                window.clearInterval(syncTimerId);
+                                syncTimerId = 0;
+                            }
+                            updateDisplayButtons();
+                        }
+                    })
+                    .catch(() => { });
+            }
+
+            function startLiveCartSync() {
+                if (!displayCode || syncTimerId) {
+                    return;
+                }
+
+                syncLiveCartDisplay();
+                syncTimerId = window.setInterval(syncLiveCartDisplay, 1000);
+            }
+
+            async function startDisplay(displayId, button) {
+                button.disabled = true;
+                try {
+                    const response = await fetch(`${startDisplayUrl}?displayId=${encodeURIComponent(displayId)}`, { method: 'POST' });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok || !result.code) {
+                        throw new Error(result.message || displayStartErrorText);
+                    }
+
+                    displayCode = result.code;
+                    activeDisplayName = result.displayName || '';
+                    updateDisplayButtons();
+                    startLiveCartSync();
+                    window.bootstrap?.Modal.getInstance(displayModalElement)?.hide();
+                } catch (error) {
+                    console.error(error);
+                    alert(error.message || displayStartErrorText);
+                    button.disabled = false;
+                }
+            }
+
+            async function loadAvailableDisplays() {
+                displayList?.replaceChildren();
+                if (displayEmpty) {
+                    displayEmpty.hidden = true;
+                }
+                try {
+                    const response = await fetch(availableDisplaysUrl, { cache: 'no-store' });
+                    if (!response.ok) {
+                        throw new Error(displayLoadErrorText);
+                    }
+
+                    const displays = await response.json();
+                    if (!displays || displays.length === 0) {
+                        if (displayEmpty) {
+                            displayEmpty.textContent = noAvailableDisplaysText;
+                            displayEmpty.hidden = false;
+                        }
+                        return;
+                    }
+
+                    displays.forEach(display => {
+                        const row = document.createElement('div');
+                        row.className = 'list-group-item d-flex align-items-center gap-2';
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-link flex-grow-1 d-flex align-items-center justify-content-between p-0 text-decoration-none';
+                        button.disabled = !display.available;
+                        const name = document.createElement('span');
+                        name.textContent = display.name || '';
+                        const icon = document.createElement('i');
+                        icon.className = 'fa-solid fa-tv';
+                        icon.setAttribute('aria-hidden', 'true');
+                        button.append(name, icon);
+                        if (display.available) {
+                            button.addEventListener('click', () => startDisplay(display.id, button));
+                        } else {
+                            button.classList.add('text-muted');
+                        }
+
+                        row.append(button);
+                        if (display.active) {
+                            const stopButton = document.createElement('button');
+                            stopButton.type = 'button';
+                            stopButton.className = 'btn btn-sm btn-danger';
+                            stopButton.innerHTML = '<i class="fa-solid fa-stop" aria-hidden="true"></i> ' + stopTvText;
+                            stopButton.addEventListener('click', async () => {
+                                if (!window.confirm(stopDisplayConfirmationText)) {
+                                    return;
+                                }
+
+                                stopButton.disabled = true;
+                                try {
+                                    const stopResponse = await fetch(`${stopDisplayUrl}?displayId=${encodeURIComponent(display.id)}`, { method: 'POST' });
+                                    if (!stopResponse.ok) {
+                                        throw new Error(displayStartErrorText);
+                                    }
+
+                                    await loadAvailableDisplays();
+                                } catch (error) {
+                                    console.error(error);
+                                    alert(error.message || displayStartErrorText);
+                                    stopButton.disabled = false;
+                                }
+                            });
+                            row.append(stopButton);
+                        }
+
+                        displayList?.append(row);
+                    });
+                } catch (error) {
+                    console.error(error);
+                    if (displayEmpty) {
+                        displayEmpty.textContent = displayLoadErrorText;
+                        displayEmpty.hidden = false;
+                    }
+                }
+            }
+
+            showDisplayButton?.addEventListener('click', () => {
+                if (displayModalElement && window.bootstrap?.Modal) {
+                    window.bootstrap.Modal.getOrCreateInstance(displayModalElement).show();
+                }
+                loadAvailableDisplays();
+            });
+
+            stopDisplayButton?.addEventListener('click', async () => {
+                if (!displayCode || !window.confirm(stopDisplayConfirmationText)) {
+                    return;
+                }
+
+                stopDisplayButton.disabled = true;
+                try {
+                    await fetch(stopDisplayUrl, { method: 'POST' });
+                    displayCode = '';
+                    if (syncTimerId) {
+                        window.clearInterval(syncTimerId);
+                        syncTimerId = 0;
+                    }
+                    updateDisplayButtons();
+                } finally {
+                    stopDisplayButton.disabled = false;
+                }
+            });
+
+            updateDisplayButtons();
+            startLiveCartSync();
+        })();
+    </script>
+}
 <script>
 
     // ================================
     //  LIVE SEARCH FUNCTION
     // ================================
-    function searchTepisi() {
+    function getProductPickerFilter(inputId) {
+        const textInput = document.getElementById(inputId);
+        const selectedValueInput = document.getElementById(`${inputId}Value`);
+        const value = (textInput?.value || "").trim();
+        const selectedValue = (selectedValueInput?.value || "").trim();
 
-        let filters = {
-            productNumber: $("#searchProductNumber").val() || "",
-            name: $("#searchName").val(),
-            model: $("#searchModel").val(),
-            color: $("#searchColor").val(),
-            size: $("#searchSize").val()
+        return {
+            value,
+            exactMatch: selectedValue.length > 0 &&
+                value.localeCompare(selectedValue, undefined, { sensitivity: "accent" }) === 0
+        };
+    }
+
+    function searchTepisi() {
+        const productNumber = getProductPickerFilter("searchProductNumber");
+        const name = getProductPickerFilter("searchName");
+        const model = getProductPickerFilter("searchModel");
+        const color = getProductPickerFilter("searchColor");
+        const size = getProductPickerFilter("searchSize");
+
+        const filters = {
+            productNumber: productNumber.value,
+            name: name.value,
+            model: model.value,
+            color: color.value,
+            size: size.value,
+            exactProductNumber: productNumber.exactMatch,
+            exactName: name.exactMatch,
+            exactModel: model.exactMatch,
+            exactColor: color.exactMatch,
+            exactSize: size.exactMatch,
+            returnMode: isReturnMode
         };
 
         // If all fields empty → show "No results" and stop
@@ -1723,7 +2895,7 @@
         $.ajax({
             url: "/InventoryItem/SearchTepisi",
             type: "GET",
-            data: filters,
+        data: { ...filters, bulkMode: isBulkAddMode, returnMode: isReturnMode },
             success: function (result) {
 
                 $("#rightDiv").html("");
@@ -1733,7 +2905,35 @@
                     return;
                 }
 
-                let html = "<ul class='list-group'>";
+                const escapeHtml = (value) => $("<span>").text(value ?? "").html();
+                let html = "<ul class='list-group product-search-results'>";
+
+                // Show a warehouse only when it is the information that separates otherwise
+                // identical choices, keeping ordinary search results compact.
+                const identicalProductGroups = new Map();
+                result.forEach((item) => {
+                    const productKey = [
+                        item.productNumber,
+                        item.name,
+                        item.model,
+                        item.color,
+                        item.width,
+                        item.length,
+                        item.poMjeri,
+                        item.unId
+                    ].map(value => String(value ?? "").trim().toLocaleUpperCase()).join("|");
+
+                    if (!identicalProductGroups.has(productKey)) {
+                        identicalProductGroups.set(productKey, []);
+                    }
+
+                    identicalProductGroups.get(productKey).push(item);
+                });
+
+                const productIdsThatNeedWarehouse = new Set(
+                    Array.from(identicalProductGroups.values())
+                        .filter(group => new Set(group.map(item => String(item.warehouse ?? "").trim().toLocaleUpperCase())).size > 1)
+                        .flatMap(group => group.map(item => item.id)));
 
                 result.forEach(item => {
 
@@ -1756,17 +2956,41 @@
                         }
                     }
 
-                    html += `
-                        <li class="list-group-item list-group-item-action add-item"
-                            data-id="${item.id}">
-                            <strong>${item.productNumber}</strong> -
-                            ${item.name} -
-                            ${item.model} -
-                            ${item.color}
-                            ${sizeText}
-                            ${poMjeriText}
-                        </li>
-                    `;
+                    const requiresIndividualSelection = item.poMjeri || item.hasDzakInventory;
+                    const warehouseText = productIdsThatNeedWarehouse.has(item.id)
+                        ? ` (${escapeHtml(item.warehouse || qrScanResources.noWarehouse)})`
+                        : "";
+                    const productDetails = `
+                        <strong>${escapeHtml(item.productNumber)}</strong> -
+                        ${escapeHtml(item.name)} -
+                        ${escapeHtml(item.model)} -
+                        ${escapeHtml(item.color)}
+                        ${sizeText}
+                        ${poMjeriText}${warehouseText}`;
+
+                    if (isBulkAddMode) {
+                        const checkbox = requiresIndividualSelection
+                            ? `<input class="form-check-input bulk-product-selector" type="checkbox" disabled title="${escapeHtml(qrScanResources.bulkProductIndividualSelection)}" />`
+                            : `<input class="form-check-input bulk-product-selector" type="checkbox" value="${item.id}" checked />`;
+                        const notice = requiresIndividualSelection
+                            ? `<span class="bulk-product-item__notice">${escapeHtml(qrScanResources.bulkProductIndividualSelection)}</span>`
+                            : "";
+
+                        html += `
+                            <li class="list-group-item bulk-product-item">
+                                <label class="bulk-product-item__label">
+                                    ${checkbox}
+                                    <span>${productDetails}</span>
+                                </label>
+                                ${notice}
+                            </li>`;
+                    } else {
+                        html += `
+                            <li class="list-group-item list-group-item-action add-item"
+                                data-id="${item.id}">
+                                ${productDetails}
+                            </li>`;
+                    }
                 });
 
                 html += "</ul>";
@@ -1785,7 +3009,13 @@
     // ================================
     $("#searchProductNumber, #searchName, #searchModel, #searchColor, #searchSize")
         .on("input", function () {
+            const selectedValueInput = document.getElementById(`${this.id}Value`);
+            if (selectedValueInput) {
+                selectedValueInput.value = "";
+            }
+
             sessionStorage.setItem(this.id, this.value);  // save input
+            sessionStorage.removeItem(`${productPickerSelectionStoragePrefix}${this.id}`);
             searchTepisi();
         });
 
@@ -1795,13 +3025,47 @@
     // ================================
     $(document).on("click", ".add-item", function () {
         let id = $(this).data("id");
+        prepareProductSelection(id);
+    });
 
-        fetch(`/InventoryItem/PrepareProductSelection?id=${encodeURIComponent(id)}`)
-            .then(response => response.json())
-            .then(handleSelectionResponse)
-            .catch(error => {
+    addSelectedProductsButton?.addEventListener("click", function () {
+        const selectedProductIds = Array.from(document.querySelectorAll(".bulk-product-selector:checked:not(:disabled)"))
+            .map((input) => Number(input.value))
+            .filter((id) => Number.isInteger(id) && id > 0);
+
+        if (selectedProductIds.length === 0) {
+            alert(qrScanResources.selectAtLeastOneProduct);
+            return;
+        }
+
+        addSelectedProductsButton.disabled = true;
+        fetch("/InventoryItem/AddProductsByParameters", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ productIds: selectedProductIds })
+        })
+            .then(async (response) => {
+                const result = await response.json().catch(() => null);
+                if (!response.ok || !result?.success) {
+                    throw new Error(result?.message || qrScanResources.errorPreparingProduct);
+                }
+
+                if (result.message) {
+                    alert(result.message);
+                }
+
+                playSuccessBeep();
+                queueProductAddedConfirmation();
+                window.qrNavigateWithLoader("/InventoryItem/QRCodeScanning");
+            })
+            .catch((error) => {
                 console.error(error);
-                alert(qrScanResources.errorPreparingProduct);
+                alert(error.message || qrScanResources.errorPreparingProduct);
+            })
+            .finally(() => {
+                addSelectedProductsButton.disabled = false;
             });
     });
 
@@ -1826,21 +3090,105 @@
         "searchSize"
     ];
 
-    fields.forEach(f => {
-        if (sessionStorage.getItem(f)) {
-            $("#" + f).val(sessionStorage.getItem(f));
+    function clearProductPickerInputs() {
+        fields.forEach((field) => {
+            $("#" + field).val("");
+            $("#" + field + "Value").val("");
+            sessionStorage.removeItem(field);
+            sessionStorage.removeItem(`${productPickerSelectionStoragePrefix}${field}`);
+        });
+
+        $("#manualId").val("");
+        $("#rightDiv").hide().empty();
+    }
+
+    function initializeProductPickerDependentDropdowns(optionRows) {
+        if (productPickerDropdownsInitialized || !window.InventarDependentDropdowns) {
+            return;
         }
-    });
+
+        const savedInputValues = new Map(fields.map((field) => [field, sessionStorage.getItem(field) || ""]));
+
+        productPickerDropdownFields.forEach((field) => {
+            const savedSelection = sessionStorage.getItem(`${productPickerSelectionStoragePrefix}${field.inputId}`);
+            const selectedValueInput = document.getElementById(`${field.inputId}Value`);
+            if (savedSelection && selectedValueInput) {
+                selectedValueInput.value = savedSelection;
+            }
+        });
+
+        window.InventarDependentDropdowns.init({
+            formSelector: "#formByParameters",
+            rows: optionRows,
+            emptyText: "@Inventar.Resources.Resource.NoResultsFound",
+            selectExistingValueOnFocus: true,
+            fields: productPickerDropdownFields
+        });
+
+        productPickerDropdownFields.forEach((field) => {
+            const textInput = document.getElementById(field.inputId);
+            const selectedValueInput = document.getElementById(`${field.inputId}Value`);
+
+            if (textInput && !selectedValueInput?.value && savedInputValues.get(field.inputId)) {
+                textInput.value = savedInputValues.get(field.inputId);
+            }
+
+            selectedValueInput?.addEventListener("inventar-dropdown-selection", function () {
+                const selectedValue = this.value || "";
+                sessionStorage.setItem(field.inputId, selectedValue);
+
+                if (selectedValue) {
+                    sessionStorage.setItem(`${productPickerSelectionStoragePrefix}${field.inputId}`, selectedValue);
+                } else {
+                    sessionStorage.removeItem(`${productPickerSelectionStoragePrefix}${field.inputId}`);
+                }
+
+                searchTepisi();
+            });
+        });
+
+        productPickerDropdownsInitialized = true;
+    }
+
+    function ensureProductPickerFilterOptions() {
+        if (productPickerDropdownsInitialized) {
+            return Promise.resolve();
+        }
+
+        if (productPickerOptionsLoadPromise) {
+            return productPickerOptionsLoadPromise;
+        }
+
+        productPickerOptionsLoadPromise = fetch("/InventoryItem/GetProductPickerFilterOptions?returnMode=" + isReturnMode)
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error("Unable to load product filter options.");
+                }
+
+                return response.json();
+            })
+            .then((rows) => {
+                initializeProductPickerDependentDropdowns(rows);
+
+                if (fields.some((field) => (document.getElementById(field)?.value || "").trim())) {
+                    searchTepisi();
+                }
+            })
+            .catch((error) => {
+                console.error("Unable to load product filter options.", error);
+                productPickerOptionsLoadPromise = null;
+            });
+
+        return productPickerOptionsLoadPromise;
+    }
 
         // ================================
     //  RESTORE LIST ON PAGE LOAD
     // ================================
     $(document).ready(function () {
         // If any input has value, trigger search to re-render list
-        let hasSavedInput = fields.some(f => sessionStorage.getItem(f) && sessionStorage.getItem(f).trim() !== "");
-        if (hasSavedInput) {
-            searchTepisi();
-        } else {
+        const hasSavedInput = fields.some(f => sessionStorage.getItem(f) && sessionStorage.getItem(f).trim() !== "");
+        if (!hasSavedInput) {
             $("#rightDiv").hide().empty();
         }
     });
@@ -1850,13 +3198,7 @@
     //  CLEAR INPUTS BUTTON
     // ================================
     $("#clearInputs").on("click", function () {
-
-        fields.forEach(f => {
-            $("#" + f).val("");
-            sessionStorage.removeItem(f);
-        });
-
-        $("#rightDiv").hide().empty();
+        clearProductPickerInputs();
     });
 
     $("#poMjeriLength").on("input", function () {
@@ -1886,8 +3228,9 @@
                 if (result.success) {
                     closePoMjeriModal();
                     playSuccessBeep();
+                    queueProductAddedConfirmation();
                     setTimeout(() => {
-                        window.location.href = `/InventoryItem/QRCodeScanning`;
+                        window.qrNavigateWithLoader("/InventoryItem/QRCodeScanning");
                     }, 80);
                     return;
                 }
@@ -1938,8 +3281,9 @@
                 if (result.success) {
                     closeDzakModal();
                     playSuccessBeep();
+                    queueProductAddedConfirmation();
                     setTimeout(() => {
-                        window.location.href = "/InventoryItem/QRCodeScanning";
+                        window.qrNavigateWithLoader("/InventoryItem/QRCodeScanning");
                     }, 80);
                     return;
                 }
@@ -1964,6 +3308,101 @@
         closeDzakModal();
     });
 
+    $("#closeQrCandidateSelectionModal, #qrCandidateSelectionModal .po-mjeri-modal__backdrop").on("click", function () {
+        closeQrCandidateSelectionModal();
+    });
+
+    $("#qrCandidateSelectionRows").on("click", "[data-qr-candidate-product-id]", function () {
+        const productId = Number(this.dataset.qrCandidateProductId);
+        if (!Number.isInteger(productId) || productId <= 0) {
+            return;
+        }
+
+        closeQrCandidateSelectionModal();
+        prepareProductSelection(productId);
+    });
+
+    $("#closeReturnSaleSelectionModal, #returnSaleSelectionModal .po-mjeri-modal__backdrop").on("click", function () {
+        closeReturnSaleSelectionModal();
+    });
+
+    $("#returnSaleSelectionRows").on("click", "[data-return-product-id]", function () {
+        const productId = Number(this.dataset.returnProductId);
+        const saleTime = this.dataset.returnSaleTime || "";
+        if (!Number.isInteger(productId) || productId <= 0 || !saleTime) {
+            return;
+        }
+
+        this.disabled = true;
+        fetch("/InventoryItem/AddReturnProduct", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            body: new URLSearchParams({
+                productId: String(productId),
+                saleTime: saleTime
+            })
+        })
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    alert(result.message || returnModeResources.noSales);
+                    this.disabled = false;
+                    return;
+                }
+
+                closeReturnSaleSelectionModal();
+                playSuccessBeep();
+                queueProductAddedConfirmation();
+                window.qrNavigateWithLoader(returnPageUrl);
+            })
+            .catch(error => {
+                console.error(error);
+                alert(returnModeResources.noSales);
+                this.disabled = false;
+            });
+    });
+
+    $("#returnSaleSelectionRows").on("click", "[data-return-refund-product-id]", function () {
+        const productId = Number(this.dataset.returnRefundProductId);
+        const quantity = Number(document.getElementById("returnRefundQuantity")?.value);
+        if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity) || quantity < 1) {
+            alert(qrScanResources.invalidQuantity);
+            return;
+        }
+
+        this.disabled = true;
+        fetch("/InventoryItem/AddInventoryRefundReturnProduct", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            body: new URLSearchParams({
+                productId: String(productId),
+                quantity: String(quantity)
+            })
+        })
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    alert(result.message || returnModeResources.noSales);
+                    this.disabled = false;
+                    return;
+                }
+
+                closeReturnSaleSelectionModal();
+                playSuccessBeep();
+                queueProductAddedConfirmation();
+                window.qrNavigateWithLoader(returnPageUrl);
+            })
+            .catch(error => {
+                console.error(error);
+                alert(returnModeResources.noSales);
+                this.disabled = false;
+            });
+    });
+
     $("#openProductPickerModal").on("click", function () {
         openProductPickerModal();
     });
@@ -1979,6 +3418,126 @@
     $("#closeCreateProductModal, #createProductModalBackdrop").on("click", function () {
         closeCreateProductModal();
     });
+
+    function initializeReturnCustomerPicker() {
+        if (!isReturnMode) {
+            return;
+        }
+
+        const returnCustomerForm = document.getElementById("returnCustomerForm");
+        const returnCustomerSearch = document.getElementById("returnCustomerSearch");
+        const returnCustomerValue = document.getElementById("returnCustomerFullName");
+        const normalizeCustomerName = (value) => (value || "").trim().toLocaleUpperCase();
+
+        if (returnCustomerSearch) {
+            window.InventarDependentDropdowns?.init({
+                formSelector: "#returnCustomerForm",
+                rows: returnCustomerOptionRows,
+                emptyText: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.NoResultsFound)),
+                selectExistingValueOnFocus: true,
+                fields: [{
+                    key: "fullName",
+                    inputId: "returnCustomerSearch",
+                    wrapperSelector: "[data-return-customer-combobox=\"fullName\"]"
+                }]
+            });
+
+            let isApplyingReturnCustomer = false;
+            const applySelectedReturnCustomer = async function () {
+                const enteredName = returnCustomerSearch.value.trim();
+                const selectedCustomer = returnCustomerOptionRows.find(customer =>
+                    normalizeCustomerName(customer.fullName) === normalizeCustomerName(enteredName));
+                if (!selectedCustomer) {
+                    return false;
+                }
+
+                if (isApplyingReturnCustomer ||
+                    normalizeCustomerName(activeReturnCustomer) === normalizeCustomerName(selectedCustomer.fullName)) {
+                    return true;
+                }
+
+                isApplyingReturnCustomer = true;
+                const shouldReload = productPickerDropdownsInitialized ||
+                    !!document.querySelector("#productTable tbody tr");
+                const formData = new FormData(returnCustomerForm);
+                formData.set("customerFullName", selectedCustomer.fullName);
+                formData.set("ajax", "true");
+
+                try {
+                    const response = await fetch(returnCustomerForm.action, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) {
+                        returnCustomerSearch.classList.add("is-invalid");
+                        alert(result.message || returnModeResources.customerRequired);
+                        return false;
+                    }
+
+                    activeReturnCustomer = result.customerFullName || selectedCustomer.fullName;
+                    returnCustomerSearch.value = activeReturnCustomer;
+                    if (returnCustomerValue) {
+                        returnCustomerValue.value = activeReturnCustomer;
+                    }
+
+                    document.getElementById("returnCustomerGuidance")?.setAttribute("hidden", "hidden");
+                    if (shouldReload) {
+                        window.qrNavigateWithLoader(returnPageUrl);
+                    }
+
+                    return true;
+                } catch (error) {
+                    console.error("Unable to select the return customer.", error);
+                    returnCustomerSearch.classList.add("is-invalid");
+                    alert(returnModeResources.customerRequired);
+                    return false;
+                } finally {
+                    isApplyingReturnCustomer = false;
+                }
+            };
+
+            returnCustomerSearch.addEventListener("input", function () {
+                returnCustomerSearch.classList.remove("is-invalid");
+            });
+            returnCustomerSearch.addEventListener("blur", function () {
+                window.setTimeout(applySelectedReturnCustomer, 0);
+            });
+
+            const returnCustomerOptions = returnCustomerSearch
+                .closest("[data-return-customer-combobox]")
+                ?.querySelector("[data-combobox-options]");
+            returnCustomerOptions?.addEventListener("pointerup", function (event) {
+                if (event.target.closest(".inventar-filter-combobox__option")) {
+                    window.setTimeout(applySelectedReturnCustomer, 0);
+                }
+            });
+        }
+
+        returnCustomerForm?.addEventListener("submit", function (event) {
+            event.preventDefault();
+            const enteredName = returnCustomerSearch?.value.trim() || "";
+            const selectedCustomer = returnCustomerOptionRows.find(customer =>
+                normalizeCustomerName(customer.fullName) === normalizeCustomerName(enteredName));
+
+            if (!selectedCustomer) {
+                event.preventDefault();
+                returnCustomerSearch?.classList.add("is-invalid");
+                alert(returnModeResources.customerRequired);
+                return;
+            }
+
+            returnCustomerValue.value = selectedCustomer.fullName;
+            returnCustomerSearch.value = selectedCustomer.fullName;
+            returnCustomerSearch.dispatchEvent(new Event("blur"));
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeReturnCustomerPicker, { once: true });
+    } else {
+        initializeReturnCustomerPicker();
+    }
 
 </script>
 
@@ -2112,6 +3671,267 @@
         justify-content: flex-end;
     }
 
+    .qr-candidate-modal__panel {
+        width: min(100% - 1.5rem, 680px);
+        max-height: 88vh;
+        overflow-y: auto;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    #returnSaleSelectionModal .qr-candidate-modal__panel {
+        width: min(100% - 1.5rem, 880px);
+        max-width: none;
+    }
+
+    @@media (min-width: 992px) {
+        #returnSaleSelectionModal .qr-candidate-modal__panel {
+            width: min(100% - 4rem, 1760px);
+            max-width: none;
+        }
+    }
+
+    .qr-candidate-modal__message {
+        margin: 0.25rem 2rem 1rem 0;
+        color: #52606d;
+    }
+
+    .qr-candidate-modal__rows {
+        display: grid;
+        gap: 0.9rem;
+    }
+
+    .return-sale-selection__section {
+        display: grid;
+        gap: 0.65rem;
+        padding: 0.9rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 0.85rem;
+        background: #fbfefd;
+    }
+
+    .return-sale-selection__section--refund {
+        border-color: #a7d9c5;
+        background: linear-gradient(135deg, #effbf5, #f8fffb);
+    }
+
+    .return-sale-selection__section h6,
+    .return-sale-selection__section p {
+        margin: 0;
+    }
+
+    .return-sale-selection__section h6 {
+        color: #075f46;
+        font-size: 0.98rem;
+        font-weight: 850;
+        letter-spacing: 0.015em;
+    }
+
+    .return-sale-selection__section p {
+        color: #52606d;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .return-sale-selection__refund-controls {
+        display: grid;
+        grid-template-columns: auto minmax(4.5rem, 6rem) minmax(7rem, 1fr) auto;
+        gap: 0.6rem;
+        align-items: center;
+    }
+
+    .return-sale-selection__refund-controls label {
+        color: #075f46;
+        font-size: 0.9rem;
+        font-weight: 750;
+    }
+
+    .return-sale-selection__refund-controls input {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .return-sale-selection__refund-total {
+        color: #b42318;
+        font-size: 0.95rem;
+        font-weight: 850;
+        text-align: center;
+    }
+
+    .return-sale-selection__empty {
+        padding: 0.55rem 0.7rem;
+        border: 1px dashed #c9d7d4;
+        border-radius: 0.6rem;
+        background: #fff;
+    }
+
+    .qr-candidate-modal__warehouse {
+        border: 1px solid #c9ded9;
+        border-radius: 0.9rem;
+        overflow: hidden;
+        background: #f7fbfa;
+    }
+
+    .qr-candidate-modal__warehouse h6 {
+        margin: 0;
+        padding: 0.55rem 0.75rem;
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        background: linear-gradient(135deg, #d9f3e7, #eefaf5);
+    }
+
+    .qr-candidate-modal__choices {
+        display: grid;
+        gap: 0.55rem;
+        padding: 0.65rem;
+    }
+
+    .qr-candidate-modal__choice {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        width: 100%;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 0.7rem;
+        background: #fff;
+        color: #263238;
+        text-align: left;
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 650;
+        line-height: 1.45;
+        transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .qr-candidate-modal__choice:hover,
+    .qr-candidate-modal__choice:focus-visible {
+        border-color: #12b886;
+        box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 0.15);
+        outline: 0;
+        transform: translateY(-1px);
+    }
+
+    @@media (max-width: 576px) {
+        .return-sale-selection__refund-controls {
+            grid-template-columns: auto minmax(4.5rem, 1fr);
+        }
+
+        .return-sale-selection__refund-total,
+        .return-sale-selection__refund-controls .btn {
+            grid-column: 1 / -1;
+        }
+
+        .return-sale-selection__refund-controls .btn {
+            justify-self: end;
+        }
+    }
+
+    .qr-candidate-modal__choose {
+        flex: 0 0 auto;
+        padding: 0.38rem 0.7rem;
+        border-radius: 999px;
+        color: #fff;
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        font-size: 0.83rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .scan-toolbar--return {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .scan-toolbar--return .manual-entry-button {
+        justify-self: start;
+    }
+
+    .scan-toolbar--return .clear-session-button {
+        justify-self: end;
+    }
+
+    .return-customer-picker {
+        justify-self: center;
+        width: min(100%, 26rem);
+        margin: 0;
+    }
+
+    .return-customer-picker__combobox {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .return-customer-picker .form-control {
+        min-width: 0;
+        border: 1px solid #a8d4c8;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, #fff, #effaf6);
+        min-width: 0;
+        color: #075f46;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.015em;
+        text-align: left;
+    }
+
+    .return-customer-picker .form-control:focus {
+        border-color: #12b886;
+        box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 0.15);
+    }
+
+    .return-customer-guidance {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0.15rem 0 0.8rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #b9dcd4;
+        border-radius: 0.75rem;
+        background: linear-gradient(135deg, #edf9f5, #f9fffc);
+        color: #075f46;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-size: 0.92rem;
+        font-weight: 700;
+    }
+
+    .return-sale-choice {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        background: linear-gradient(135deg, #fbfefd, #edf8f4);
+    }
+
+    .return-sale-choice__details {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        min-width: 0;
+    }
+
+    .return-sale-choice__details strong {
+        color: #075f46;
+        white-space: nowrap;
+    }
+
+    .return-sale-choice__actions {
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.45rem;
+    }
+
+    .return-sale-choice__actions .btn {
+        border-radius: 0.55rem;
+        font-weight: 750;
+        letter-spacing: 0.01em;
+    }
+
     .quantity-stepper--locked {
         justify-content: center;
     }
@@ -2175,6 +3995,42 @@
     @@media (max-width: 768px) {
         .dzak-modal__row {
             grid-template-columns: 1fr;
+        }
+
+        .qr-candidate-modal__choice {
+            align-items: flex-start;
+            font-size: 0.98rem;
+        }
+
+        .qr-candidate-modal__choose {
+            margin-top: 0.15rem;
+        }
+
+        .scan-toolbar--return {
+            grid-template-columns: minmax(0, 1fr) minmax(6rem, 1.3fr) minmax(0, 1fr);
+            gap: 0.45rem;
+        }
+
+        .return-customer-picker .form-control {
+            font-size: clamp(0.68rem, 2.75vw, 0.82rem);
+        }
+
+        .return-sale-choice {
+            align-items: flex-start;
+        }
+
+        .return-sale-choice__details {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.1rem;
+        }
+
+        .return-sale-choice__actions {
+            grid-column: 2;
+            grid-row: 1;
+            align-items: stretch;
+            flex-direction: column;
+            justify-content: flex-start;
         }
     }
 </style>

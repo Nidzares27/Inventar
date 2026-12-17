@@ -5,7 +5,6 @@
     var filteredCustomerEmail = ViewData["FilteredCustomerEmail"] as string;
     var filteredCustomerName = ViewData["FilteredCustomerName"] as string;
     var completedOnly = ViewData["CompletedOnly"] as bool? == true;
-    var canDeleteOrders = User.IsInRole("admin") || User.IsInRole("superadmin");
     var showRowNumber = User.IsInRole("admin") || User.IsInRole("superadmin");
 
     string GetStatusRowClass(string status) => status switch
@@ -23,6 +22,51 @@
 }
 
 <style>
+    .storefront-orders-page {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .storefront-orders-page__header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+        align-items: center;
+        min-height: 3.1rem;
+        margin-bottom: 0.85rem;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.06);
+    }
+
+    .storefront-orders-page__title {
+        grid-column: 2;
+        margin: 0;
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .storefront-orders-page__active-filters {
+        border-color: #d4e4e1 !important;
+        border-radius: 0.85rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.3rem 0.75rem rgb(15 23 42 / 0.06);
+        font-family: inherit;
+    }
+
+    .storefront-orders-page__surface {
+        padding: 0.55rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
     #StorefrontOrdersTable thead tr.filters th {
         padding: 1px;
     }
@@ -32,8 +76,72 @@
         box-sizing: border-box;
     }
 
+    /* Header clicks still sort; the separate DataTables arrow takes valuable mobile width. */
+    #StorefrontOrdersTable thead tr:first-child .dt-column-order {
+        display: none !important;
+    }
+
+    #StorefrontOrdersTable,
+    #StorefrontOrdersTable_wrapper,
+    .inventory-summary-bar {
+        font-family: inherit;
+        letter-spacing: 0.01em;
+    }
+
+    #StorefrontOrdersTable th,
+    #StorefrontOrdersTable td {
+        border-color: #dce7e5;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+    }
+
+    #StorefrontOrdersTable thead tr:first-child th {
+        border-bottom-color: #a9d7c7;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+        color: #075f46;
+        font-weight: 800;
+    }
+
+    #StorefrontOrdersTable thead tr.filters input,
+    .storefront-orders-page .dt-length select,
+    .storefront-orders-page .dataTables_length select {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.42rem rgb(15 23 42 / 0.08);
+        color: #1f2937;
+        font-family: inherit;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #StorefrontOrdersTable thead tr.filters input:focus,
+    .storefront-orders-page .dt-length select:focus,
+    .storefront-orders-page .dataTables_length select:focus {
+        border-color: #12b886;
+        box-shadow: 0 0 0 0.22rem rgb(18 184 134 / 0.16), 0 0.2rem 0.5rem rgb(15 23 42 / 0.1);
+        outline: 0;
+    }
+
     .storefront-orders-mobile-zoom {
         width: 100%;
+    }
+
+    .storefront-orders__details-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.15rem;
+        color: inherit;
+        font-size: 1.25rem;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .storefront-orders__details-link:hover,
+    .storefront-orders__details-link:focus {
+        color: #0d6efd;
     }
 
     @@media (max-width: 768px) {
@@ -45,16 +153,101 @@
             padding-right: 0;
             padding-left: 0;
         }
+
+        .storefront-orders-page__surface {
+            padding: 0;
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
+        }
+
+        .storefront-orders-mobile-zoom,
+        #StorefrontOrdersTable_wrapper,
+        #StorefrontOrdersTable {
+            width: 100% !important;
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+
+        #StorefrontOrdersTable {
+            font-size: x-large;
+        }
+
+        #StorefrontOrdersTable th,
+        #StorefrontOrdersTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #StorefrontOrdersTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #StorefrontOrdersTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #StorefrontOrdersTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #StorefrontOrdersTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #StorefrontOrdersTable th:last-child,
+        #StorefrontOrdersTable td:last-child {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        #StorefrontOrdersTable_wrapper .dt-length,
+        #StorefrontOrdersTable_wrapper .dt-info,
+        #StorefrontOrdersTable_wrapper .dt-paging,
+        #StorefrontOrdersTable_wrapper .dataTables_length,
+        #StorefrontOrdersTable_wrapper .dataTables_info,
+        #StorefrontOrdersTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #StorefrontOrdersTable_wrapper .dt-length select,
+        #StorefrontOrdersTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #StorefrontOrdersTable_wrapper .dt-paging .dt-paging-button,
+        #StorefrontOrdersTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        .storefront-orders-page__title {
+            font-size: 1.2rem;
+        }
     }
 </style>
 
-<div class="inventory-page-header">
-    <h2>@Inventar.Resources.Resource.WebOrders</h2>
-</div>
+<div class="storefront-orders-page">
+    <div class="storefront-orders-page__header">
+        <h2 class="storefront-orders-page__title">@Inventar.Resources.Resource.WebOrders</h2>
+    </div>
 
 @if (!string.IsNullOrWhiteSpace(filteredCustomerEmail) || !string.IsNullOrWhiteSpace(filteredCustomerName) || completedOnly)
 {
-    <div class="alert alert-light border">
+    <div class="alert alert-light border storefront-orders-page__active-filters">
         <div>
             <strong>Filters:</strong>
             @if (!string.IsNullOrWhiteSpace(filteredCustomerEmail))
@@ -76,7 +269,8 @@
     </div>
 }
 
-<div class="storefront-orders-mobile-zoom">
+<div class="storefront-orders-page__surface">
+    <div class="storefront-orders-mobile-zoom">
 <table id="StorefrontOrdersTable" class="table stripe tabela" style="font-weight:500">
     <thead>
         <tr>
@@ -92,16 +286,16 @@
             <th></th>
         </tr>
         <tr class="filters">
-            <th><input style="width:2rem" disabled></th>
-            <th><input style="width:7rem" placeholder="Order"></th>
-            <th><input style="width:8rem" placeholder="Customer"></th>
-            <th><input style="width:8rem" placeholder="Created"></th>
-            <th><input style="width:7rem" placeholder="Status"></th>
-            <th><input style="width:7rem" placeholder="Payment"></th>
-            <th><input style="width:7rem" placeholder="Fulfillment"></th>
-            <th><input style="width:4rem" placeholder="Qty"></th>
-            <th><input style="width:6rem" placeholder="Total"></th>
-            <th><input style="width:4rem" disabled></th>
+            <th><input class="storefront-order-filter-input" data-column-index="0" style="width:2rem" disabled></th>
+            <th><input class="storefront-order-filter-input" data-column-index="1" style="width:7rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="2" style="width:8rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="3" style="width:8rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="4" style="width:7rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="5" style="width:7rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="6" style="width:7rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="7" style="width:4rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="8" style="width:6rem"></th>
+            <th><input class="storefront-order-filter-input" data-column-index="9" style="width:4rem" disabled></th>
         </tr>
     </thead>
     <tbody>
@@ -116,27 +310,27 @@
                 <td>@StorefrontStatusLocalizer.Localize(order.PaymentStatus)</td>
                 <td>@StorefrontStatusLocalizer.Localize(order.FulfillmentStatus)</td>
                 <td>@order.TotalQuantity</td>
-                <td>@($"{order.GrandTotal:0.00} EUR")</td>
+                <td>@($"{order.GrandTotal:0.00} €")</td>
                 <td class="text-nowrap">
-                    <a asp-action="Details" asp-route-id="@order.Id">@Inventar.Resources.Resource.Details</a>
-                    @if (canDeleteOrders)
-                    {
-                        <span class="mx-1">|</span>
-                        <form asp-action="Delete" asp-route-id="@order.Id" method="post" class="d-inline storefront-order-delete-form">
-                            @Html.AntiForgeryToken()
-                            <a href="#" class="text-danger storefront-order-delete-link">Delete</a>
-                        </form>
-                    }
+                    <a class="storefront-orders__details-link"
+                       asp-action="Details"
+                       asp-route-id="@order.Id"
+                       title="@Inventar.Resources.Resource.Details"
+                       aria-label="@Inventar.Resources.Resource.Details">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <span class="visually-hidden">@Inventar.Resources.Resource.Details</span>
+                    </a>
                 </td>
             </tr>
         }
     </tbody>
 </table>
+    </div>
 </div>
 
 <div class="inventory-summary-bar inventory-summary-bar--legend-only">
     <div class="inventory-summary-bar__totals"></div>
-    <div class="inventory-legend" aria-label="Web order status legend">
+    <div class="inventory-legend" aria-label="@(Inventar.Resources.Resource.ResourceManager.GetString("WebOrderStatusLegend") ?? "Web order status legend")">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch storefront-order-legend__swatch--pending"></span>@StorefrontStatusLocalizer.Localize(Inventar.Models.WebOrderStatuses.Pending)</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch storefront-order-legend__swatch--awaiting-payment"></span>@StorefrontStatusLocalizer.Localize(Inventar.Models.WebOrderStatuses.AwaitingPayment)</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch storefront-order-legend__swatch--paid"></span>@StorefrontStatusLocalizer.Localize(Inventar.Models.WebOrderStatuses.Paid)</span>
@@ -146,6 +340,7 @@
         <span class="inventory-legend__item"><span class="inventory-legend__swatch storefront-order-legend__swatch--cancelled"></span>@StorefrontStatusLocalizer.Localize(Inventar.Models.WebOrderStatuses.Cancelled)</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch storefront-order-legend__swatch--refunded"></span>@StorefrontStatusLocalizer.Localize(Inventar.Models.WebOrderStatuses.Refunded)</span>
     </div>
+</div>
 </div>
 
 @section Scripts {
@@ -157,35 +352,45 @@
                 order: [[3, "desc"]],
                 orderCellsTop: true,
                 fixedHeader: true,
+                layout: {
+                    topStart: 'pageLength',
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
                 columnDefs: [
                     { targets: 0, visible: @(showRowNumber ? "true" : "false") }
                 ]
             });
 
-            $('#StorefrontOrdersTable thead tr:eq(1) th').each(function (index) {
-                var input = $('input', this);
-                if (input.length === 0) return;
+            // Sorting remains available by clicking the column header itself.
+            $('#StorefrontOrdersTable thead tr:first-child .dt-column-order').remove();
 
-                input.on('keyup change', function () {
-                    table.column(index).search(this.value).draw();
+            $(document)
+                .off('keyup change.storefrontOrderFilters', '.storefront-order-filter-input')
+                .on('keyup change.storefrontOrderFilters', '.storefront-order-filter-input', function () {
+                    var input = $(this);
+                    if (input.is(':disabled')) {
+                        return;
+                    }
+
+                    var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                    if (Number.isNaN(columnIndex) || !table.column(columnIndex).visible()) {
+                        return;
+                    }
+
+                    $('.storefront-order-filter-input[data-column-index="' + columnIndex + '"]')
+                        .not(this)
+                        .val(input.val());
+
+                    table.column(columnIndex).search(input.val()).draw();
                 });
-            });
 
             table.on('draw', function () {
                 let counter = 1;
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
                     table.cell(this.index(), 0).data(counter++);
                 });
-            });
-
-            $(document).on('click', '.storefront-order-delete-link', function (event) {
-                event.preventDefault();
-
-                if (!confirm('Da li ste sigurni da zelite obrisati ovu narudzbinu?')) {
-                    return;
-                }
-
-                $(this).closest('form').trigger('submit');
             });
 
             table.draw();

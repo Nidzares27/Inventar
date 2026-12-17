@@ -1,6 +1,6 @@
 ﻿@{
-    ViewData["Title"] = "Error";
+    ViewData["Title"] = Inventar.Resources.Resource.ResourceManager.GetString("Error") ?? "Error";
 }
 
 <h1 class="text-danger">Oops!</h1>
-<p>Something went wrong. Please try again later.</p>
+<p>@(Inventar.Resources.Resource.ResourceManager.GetString("UnexpectedErrorMessage") ?? "Something went wrong. Please try again later.")</p>

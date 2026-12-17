@@ -1,41 +1,98 @@
-﻿@using Inventar.ViewModels.Sales
+@using Inventar.Models
+@using Inventar.ViewModels.Sales
 @model PerDayViewModel
 @{
-    ViewData["Title"] = "Per Day Sales Report";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    ViewData["Title"] = resourceManager.GetString("PerDay") ?? "Per Day Sales Report";
+    var todayIso = DateTime.Today.ToString("yyyy-MM-dd");
+    var startDate = Model.StartDate?.ToString("yyyy-MM-dd") ?? todayIso;
+    var endDate = Model.EndDate?.ToString("yyyy-MM-dd") ?? todayIso;
+    var previousMonthText = resourceManager.GetString("PreviousMonth") ?? "Previous month";
+    var nextMonthText = resourceManager.GetString("NextMonth") ?? "Next month";
+    var errorLoadingDataText = resourceManager.GetString("ErrorLoadingData") ?? "Error loading data.";
 }
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/jquery.dataTables.min.css" />
 
-<h2>
-    @Inventar.Resources.Resource.SalesByDay
-</h2>
+<div class="container-fluid per-day-page inventory-mobile-full-bleed">
+    <div class="per-day__heading-card">
+        <h2>@Inventar.Resources.Resource.PerDay</h2>
 
-<form id="filterForm" asp-action="PerDay" method="post">
-    <label>@Inventar.Resources.Resource.Day:</label>
-    <input id="datepicker" type="date" name="date" required class="form-control d-inline w-auto" />
-    <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.Filter</button>
-</form>
-<hr />
-<div id="resultsContainer">
-    @if (Model.SalesReport?.Any() == true)
-    {
-        await Html.RenderPartialAsync("_PerDayTablePartial", Model);
-    }
-</div>
+        <form id="filterForm" asp-action="PerDay" method="get" class="per-day__date-navigation">
+            <div class="per-day__datepicker">
+                <input id="perDayStartDate" type="hidden" name="startDate" value="@startDate" max="@todayIso" />
+                <button id="perDayStartDatePickerButton"
+                        type="button"
+                        class="per-day__date-input"
+                        aria-label="@Inventar.Resources.Resource.StartDate"
+                        aria-expanded="false"
+                        aria-haspopup="dialog">
+                    <span id="perDayStartDatePickerLabel"></span>
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </button>
+            </div>
 
-<div id="pdfDownloadContainer" style="margin-top:1rem; display:none;">
-    <button id="downloadPerDayPDF" type="button" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
-</div>
+            <div class="per-day__datepicker">
+                <input id="perDayEndDate" type="hidden" name="endDate" value="@endDate" max="@todayIso" />
+                <button id="perDayEndDatePickerButton"
+                        type="button"
+                        class="per-day__date-input"
+                        aria-label="@Inventar.Resources.Resource.EndDate"
+                        aria-expanded="false"
+                        aria-haspopup="dialog">
+                    <span id="perDayEndDatePickerLabel"></span>
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </button>
+            </div>
 
-<div id="loading-spinner" class="spinner-wrapper" style="display:none; text-align: center;">
-    <div class="spinner-border text-danger" role="status">
-        <span class="sr-only" id="loadingText"></span>
+            <div id="perDayCalendarPopover" class="per-day__calendar-popover" role="dialog" hidden>
+                <div class="per-day__calendar-header">
+                    <button id="perDayPreviousMonth" type="button" class="per-day__calendar-month-button" aria-label="@previousMonthText">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <strong id="perDayCalendarMonthLabel"></strong>
+                    <button id="perDayNextMonth" type="button" class="per-day__calendar-month-button" aria-label="@nextMonthText">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div id="perDayCalendarWeekdays" class="per-day__calendar-weekdays"></div>
+                <div id="perDayCalendarDays" class="per-day__calendar-days"></div>
+                <small class="per-day__calendar-legend"><span></span>@Inventar.Resources.Resource.Sales</small>
+            </div>
+        </form>
+
+        <fieldset class="per-day__warehouse-filters">
+            <legend class="visually-hidden">@Inventar.Resources.Resource.Warehouse</legend>
+            <label>
+                <input id="perDayWarehouseKasmir" type="checkbox" checked="@Model.IncludeKasmir" />
+                <span>@Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label>
+                <input id="perDayWarehouseNagrada" type="checkbox" checked="@Model.IncludeNagrada" />
+                <span>@Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
     </div>
-    <div style="color:firebrick; font-size:larger">@Inventar.Resources.Resource.Searching</div>
+
+    <div id="perDayWarnings">
+        <partial name="_PerDayWarningsPartial" model="Model" />
+    </div>
+
+    <div id="resultsContainer" class="per-day__results">
+        @{ await Html.RenderPartialAsync("_PerDayTablePartial", Model); }
+    </div>
+
+    <div id="pdfDownloadContainer" class="per-day__export-actions" style="display:none;">
+        <button id="downloadPerDayPDF" type="button" class="btn per-day__export-button per-day__export-button--pdf">
+            @Inventar.Resources.Resource.PrintPDF
+        </button>
+        <button id="downloadPerDayExcel" type="button" class="btn per-day__export-button per-day__export-button--excel">
+            @Inventar.Resources.Resource.Excel
+        </button>
+    </div>
+
 </div>
 
 @section Scripts {
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
 
     <script>
         function downloadBlobAsFile(blob, fileName) {
@@ -49,196 +106,350 @@
             window.URL.revokeObjectURL(objectUrl);
         }
 
-        function initializeDataTable() {
-            if (!$('#PerDayTable').length) {
-                return null;
-            }
+        var displayedCalendarMonth = null;
+        var saleDatesByMonth = {};
+        var activeDateTarget = 'start';
 
-            if ($.fn.DataTable.isDataTable('#PerDayTable')) {
-                $('#PerDayTable').DataTable().destroy();
-            }
-
-            var table = $('#PerDayTable').DataTable({
-                orderCellsTop: true,
-                fixedHeader: true,
-                paging: true,
-                pageLength: 10
-            });
-
-            $('#PerDayTable thead tr:eq(1) th input').on('keyup change', function () {
-                const index = $(this).parent().index();
-                table.column(index).search(this.value).draw();
-            });
-
-            table.on('draw', function () {
-                // Add row numbers
-                table.rows({ search: 'applied', order: 'applied' }).every(function (rowIdx) {
-                    var node = this.node();
-                    $('td:eq(0)', node).html(rowIdx + 1);
-                });
-
-                updateFooterTotals(table);
-            });
-
-            table.draw();
-            return table;
+        function getTodayIso() {
+            var today = new Date();
+            return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
         }
 
-        function updateFooterTotals(table) {
-            let totalSpent = 0;
-            let totalM2 = 0;
-            let totalQuantityPerM2 = 0;
-            let totalQuantityPerUnit = 0;
+        function toIsoDate(date) {
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        }
 
-            table.rows({ search: 'applied' }).every(function () {
-                const row = this.node();
+        function fromIsoDate(isoDate) {
+            return new Date(isoDate + 'T12:00:00');
+        }
 
-                // Get text content from the correct cells
-                const spentText = $('td:eq(2)', row).text().replace(/[^\d.-]/g, '');
-                const m2Text = $('td:eq(3)', row).text().replace(/[^\d.-]/g, '');
-                const spent = window.InventarNumber.parseUiNumber(spentText);
-                const m2 = window.InventarNumber.parseUiNumber(m2Text);
+        function getDateLocale() {
+            return document.documentElement.lang || navigator.language || 'en-US';
+        }
 
-                totalSpent += spent;
-                totalM2 += m2;
-                totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
-                totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
+        function formatSelectedDate(isoDate) {
+            return fromIsoDate(isoDate).toLocaleDateString(getDateLocale());
+        }
+
+        function updateDatePickerLabels() {
+            $('#perDayStartDatePickerLabel').text(formatSelectedDate($('#perDayStartDate').val()));
+            $('#perDayEndDatePickerLabel').text(formatSelectedDate($('#perDayEndDate').val()));
+        }
+
+        function setDateRange(startDate, endDate, changedTarget, shouldLoadResults) {
+            var today = getTodayIso();
+            var selectedStartDate = startDate || today;
+            var selectedEndDate = endDate || today;
+
+            if (selectedStartDate > today) {
+                selectedStartDate = today;
+            }
+            if (selectedEndDate > today) {
+                selectedEndDate = today;
+            }
+            if (selectedStartDate > selectedEndDate) {
+                if (changedTarget === 'start') {
+                    selectedEndDate = selectedStartDate;
+                } else {
+                    selectedStartDate = selectedEndDate;
+                }
+            }
+
+            $('#perDayStartDate').val(selectedStartDate);
+            $('#perDayEndDate').val(selectedEndDate);
+            updateDatePickerLabels();
+
+            if (shouldLoadResults) {
+                loadSelectedRange();
+            }
+        }
+
+        function setSelectedDate(target, isoDate, shouldLoadResults) {
+            setDateRange(
+                target === 'start' ? isoDate : $('#perDayStartDate').val(),
+                target === 'end' ? isoDate : $('#perDayEndDate').val(),
+                target,
+                shouldLoadResults);
+        }
+
+        function getCalendarMonthKey(date) {
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        }
+
+        function renderCalendar() {
+            if (!displayedCalendarMonth) {
+                return;
+            }
+
+            var locale = getDateLocale();
+            var today = getTodayIso();
+            var selectedDate = activeDateTarget === 'start' ? $('#perDayStartDate').val() : $('#perDayEndDate').val();
+            var monthKey = getCalendarMonthKey(displayedCalendarMonth);
+            var saleDates = saleDatesByMonth[monthKey] || new Set();
+            var firstDayOfMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth(), 1);
+            var daysInMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth() + 1, 0).getDate();
+            var firstDayOffset = (firstDayOfMonth.getDay() + 6) % 7;
+            var calendarDays = $('#perDayCalendarDays').empty();
+            var calendarWeekdays = $('#perDayCalendarWeekdays').empty();
+            var weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+
+            $('#perDayCalendarMonthLabel').text(new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(firstDayOfMonth));
+
+            for (var weekday = 0; weekday < 7; weekday++) {
+                calendarWeekdays.append($('<span>').text(weekdayFormatter.format(new Date(2024, 0, 1 + weekday))));
+            }
+
+            for (var emptyDay = 0; emptyDay < firstDayOffset; emptyDay++) {
+                calendarDays.append($('<span class="per-day__calendar-day-spacer">'));
+            }
+
+            for (var day = 1; day <= daysInMonth; day++) {
+                var date = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth(), day);
+                var isoDate = toIsoDate(date);
+                var isFutureDate = isoDate > today;
+                var dayButton = $('<button type="button" class="per-day__calendar-day">')
+                    .text(day)
+                    .attr('data-date', isoDate)
+                    .prop('disabled', isFutureDate);
+
+                if (isoDate === selectedDate) {
+                    dayButton.addClass('is-selected');
+                }
+                if (saleDates.has(isoDate)) {
+                    dayButton.addClass('has-sales').attr('title', '@Inventar.Resources.Resource.Sales');
+                }
+                calendarDays.append(dayButton);
+            }
+
+            var currentMonth = new Date();
+            var isCurrentMonth = displayedCalendarMonth.getFullYear() === currentMonth.getFullYear()
+                && displayedCalendarMonth.getMonth() === currentMonth.getMonth();
+            $('#perDayNextMonth').prop('disabled', isCurrentMonth);
+        }
+
+        function loadCalendarSalesDates() {
+            if (!displayedCalendarMonth) {
+                return;
+            }
+
+            var monthKey = getCalendarMonthKey(displayedCalendarMonth);
+            if (saleDatesByMonth[monthKey]) {
+                renderCalendar();
+                return;
+            }
+
+            var displayedMonthKey = monthKey;
+            $.getJSON('@Url.Action("PerDaySaleDates")', {
+                year: displayedCalendarMonth.getFullYear(),
+                month: displayedCalendarMonth.getMonth() + 1
+            }).done(function (saleDates) {
+                saleDatesByMonth[displayedMonthKey] = new Set(saleDates || []);
+            }).fail(function () {
+                saleDatesByMonth[displayedMonthKey] = new Set();
+            }).always(function () {
+                if (displayedCalendarMonth && getCalendarMonthKey(displayedCalendarMonth) === displayedMonthKey) {
+                    renderCalendar();
+                }
             });
+        }
 
-            $('#totalSpentDisplay').text(totalSpent.toFixed(2) + ' €');
-            $('#totalM2Display').text(totalM2.toFixed(2) + ' m²');
-            $('#totalQuantityPerM2Display').text(totalQuantityPerM2);
-            $('#totalQuantityPerUnitDisplay').text(totalQuantityPerUnit);
+        function openCalendar(target) {
+            activeDateTarget = target;
+            var selectedDate = fromIsoDate((target === 'start' ? $('#perDayStartDate').val() : $('#perDayEndDate').val()) || getTodayIso());
+            displayedCalendarMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+            $('#perDayCalendarPopover').prop('hidden', false);
+            $('#perDayStartDatePickerButton, #perDayEndDatePickerButton').attr('aria-expanded', 'false');
+            $(target === 'start' ? '#perDayStartDatePickerButton' : '#perDayEndDatePickerButton').attr('aria-expanded', 'true');
+            renderCalendar();
+            loadCalendarSalesDates();
+        }
 
+        function closeCalendar() {
+            $('#perDayCalendarPopover').prop('hidden', true);
+            $('#perDayStartDatePickerButton, #perDayEndDatePickerButton').attr('aria-expanded', 'false');
+        }
+
+        function shiftCalendarMonth(months) {
+            if (!displayedCalendarMonth) {
+                return;
+            }
+            var candidateMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth() + months, 1);
+            var currentMonth = new Date();
+            currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+            if (candidateMonth > currentMonth) {
+                return;
+            }
+            displayedCalendarMonth = candidateMonth;
+            renderCalendar();
+            loadCalendarSalesDates();
+        }
+
+        function updateExportButtons() {
+            var hasSales = $('#PerDayTable .per-day__sale-row').length > 0;
+            $('#pdfDownloadContainer').toggle(hasSales);
+        }
+
+        function loadSelectedRange(rowLimit) {
+            if (!$('#perDayStartDate').val() || !$('#perDayEndDate').val()) {
+                return;
+            }
+
+            var loadingTask = window.InventarPageLoader?.beginTask('sales-per-day:' + Date.now());
+            $.ajax({
+                url: '@Url.Action("PerDay")',
+                method: 'GET',
+                data: {
+                    startDate: $('#perDayStartDate').val(),
+                    endDate: $('#perDayEndDate').val(),
+                    includeKasmir: $('#perDayWarehouseKasmir').is(':checked'),
+                    includeNagrada: $('#perDayWarehouseNagrada').is(':checked'),
+                    rowLimit: rowLimit || 300
+                },
+                success: function (result) {
+                    var response = $('<div>').html(result);
+                    $('#perDayWarnings').html(response.find('[data-per-day-warnings-fragment]').html() || '');
+                    $('#resultsContainer').html(response.find('[data-per-day-table-fragment]').html() || result);
+                    updateExportButtons();
+                },
+                error: function () {
+                    alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(errorLoadingDataText)));
+                },
+                complete: function () {
+                    window.InventarPageLoader?.finishTask(loadingTask);
+                }
+            });
         }
 
         $(document).ready(function () {
-            initializeDataTable();
-            $('#pdfDownloadContainer').toggle($('#PerDayTable').length > 0);
+            setDateRange($('#perDayStartDate').val() || getTodayIso(), $('#perDayEndDate').val() || getTodayIso(), 'end', false);
+            updateExportButtons();
 
-            $('#filterForm').on('submit', function (e) {
-                e.preventDefault();
-
-                $('#loading-spinner').css('display', 'flex');
-
-                $.ajax({
-                    url: '@Url.Action("PerDay")',
-                    method: 'POST',
-                    data: $(this).serialize(),
-                    success: function (result) {
-                        $('#resultsContainer').html(result);
-                        initializeDataTable();
-                        $('#pdfDownloadContainer').toggle($('#resultsContainer').find('#PerDayTable').length > 0);
-
-                        // Update the date text next to title:
-                        var pickedDate = $('#datepicker').val();
-                        if (pickedDate) {
-                            // Format pickedDate from yyyy-mm-dd to dd-MM-yyyy
-                            var parts = pickedDate.split('-');
-                            var formattedDate = parts[2] + '-' + parts[1] + '-' + parts[0];
-                            $('#selectedDate').text(formattedDate);
-                        } else {
-                            $('#selectedDate').text('');
-                        }
-                    },
-                    error: function () {
-                        alert('Error loading data.');
-                    },
-                    complete: function () {
-                        $('#loading-spinner').css('display', 'none');
-                    }
-                });
+            $('#filterForm').on('submit', function (event) {
+                event.preventDefault();
+                loadSelectedRange();
+            });
+            $('#perDayStartDatePickerButton').on('click', function () { openCalendar('start'); });
+            $('#perDayEndDatePickerButton').on('click', function () { openCalendar('end'); });
+            $('#perDayPreviousMonth').on('click', function () { shiftCalendarMonth(-1); });
+            $('#perDayNextMonth').on('click', function () { shiftCalendarMonth(1); });
+            $('#perDayCalendarDays').on('click', '.per-day__calendar-day:not(:disabled)', function () {
+                setSelectedDate(activeDateTarget, $(this).data('date'), true);
+                closeCalendar();
+            });
+            $('#perDayWarehouseKasmir, #perDayWarehouseNagrada').on('change', function () {
+                loadSelectedRange();
+            });
+            $(document).on('click', '#loadMorePerDayRows', function () {
+                loadSelectedRange(parseInt($(this).data('next-row-limit'), 10) || 300);
+            });
+            $(document).on('mousedown', function (event) {
+                var filterForm = document.getElementById('filterForm');
+                if (filterForm && !filterForm.contains(event.target)) {
+                    closeCalendar();
+                }
             });
         });
     </script>
 
     <script>
-        $(document).on('click', '#downloadPerDayPDF', async function () {
-            if (!$('#PerDayTable').length || !$.fn.DataTable.isDataTable('#PerDayTable')) {
-                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("NoResultsFound") ?? "No results found.")');
-                return;
+        function collectPerDayExportPayload() {
+            var $perDayTable = $('#PerDayTable');
+            var $saleRows = $perDayTable.find('.per-day__sale-row');
+            if (!$perDayTable.length || !$saleRows.length) {
+                return null;
             }
 
-            var table = $('#PerDayTable').DataTable();
-            var visibleColumnIndexes = table
-                .columns()
-                .indexes()
-                .toArray()
-                .filter(function (columnIndex) {
-                    return table.column(columnIndex).visible();
-                });
-
-            var data = [];
-            table.rows({ search: 'applied', order: 'applied' }).every(function () {
-                var rowDataSource = this.data();
-                var rowData = [];
-
-                visibleColumnIndexes.forEach(function (columnIndex) {
-                    rowData.push($('<div>').html(rowDataSource[columnIndex] ?? '').text().trim());
-                });
-
-                data.push(rowData);
-            });
-
-            if (data.length === 0) {
-                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("NoResultsFound") ?? "No results found.")');
-                return;
-            }
-
-            var filters = {};
-            visibleColumnIndexes.forEach(function (columnIndex, pdfIndex) {
-                filters[pdfIndex] = table.column(columnIndex).search() || "";
-            });
-
-            var heading1 = $('h2').first().text().trim();
-            var heading2 = $('#resultsContainer > p').first().text().trim();
-            var columnHeaders = visibleColumnIndexes.map(function (columnIndex) {
-                return $('<div>').html($(table.column(columnIndex).header()).text()).text().trim();
-            });
-            var rowQuantityPerM2Values = [];
-            var rowQuantityPerUnitValues = [];
-
-            table.rows({ search: 'applied', order: 'applied' }).every(function () {
-                var rowNode = this.node();
-                rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
-                rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
-            });
-
-            var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2Display').text(), 10) || 0;
-            var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnitDisplay').text(), 10) || 0;
-            var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
-            var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2Display').text());
-            var totalPrice = window.InventarNumber.parseUiNumber($('#totalSpentDisplay').text());
-
-            try {
-                const response = await fetch('@Url.Action("GeneratePerDayPDF", "Pdf")', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        heading1: heading1,
-                        heading2: heading2,
-                        data: data,
-                        filters: filters,
-                        columnHeaders: columnHeaders,
-                        totalQuantity: totalQuantity,
-                        totalQuantityPerM2: totalQuantityPerM2,
-                        totalQuantityPerUnit: totalQuantityPerUnit,
-                        totalM2: totalM2,
-                        totalPrice: totalPrice,
-                        rowQuantityPerM2Values: rowQuantityPerM2Values,
-                        rowQuantityPerUnitValues: rowQuantityPerUnitValues
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    alert(errorText || '@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.")');
+            var days = [];
+            var currentDay = null;
+            $perDayTable.find('tbody > tr').each(function () {
+                var $row = $(this);
+                if ($row.hasClass('per-day__date-row')) {
+                    currentDay = {
+                        dateLabel: $row.children('td').first().text().trim(),
+                        rows: [],
+                        totalPrice: 0,
+                        totalM2: 0,
+                        totalQuantityPerUnit: 0
+                    };
+                    days.push(currentDay);
                     return;
                 }
 
-                var fileName = 'Po_danu.pdf';
+                if ($row.hasClass('per-day__sale-row') && currentDay) {
+                    var cells = $row.children('td');
+                    currentDay.rows.push({
+                        customerName: cells.eq(0).text().trim(),
+                        totalPrice: window.InventarNumber.parseUiNumber(cells.eq(1).text()),
+                        totalM2: window.InventarNumber.parseUiNumber(cells.eq(2).text()),
+                        quantityPerUnit: parseInt(cells.eq(3).text(), 10) || 0
+                    });
+                    return;
+                }
+
+                if ($row.hasClass('per-day__daily-total-row') && currentDay) {
+                    var totalCells = $row.children('td');
+                    currentDay.totalPrice = window.InventarNumber.parseUiNumber(totalCells.eq(1).text());
+                    currentDay.totalM2 = window.InventarNumber.parseUiNumber(totalCells.eq(2).text());
+                    currentDay.totalQuantityPerUnit = parseInt(totalCells.eq(3).text(), 10) || 0;
+                }
+            });
+
+            var startDate = $('#perDayStartDate').val();
+            var endDate = $('#perDayEndDate').val();
+            var formattedStartDate = startDate ? startDate.split('-').reverse().join('-') : '';
+            var formattedEndDate = endDate ? endDate.split('-').reverse().join('-') : '';
+            var heading2 = formattedStartDate === formattedEndDate
+                ? ' - ' + formattedStartDate
+                : ' - ' + formattedStartDate + ' - ' + formattedEndDate;
+            var columnHeaders = $perDayTable.find('thead th').slice(0, 4).map(function () {
+                return $(this).text().trim();
+            }).get();
+            var totalCells = $perDayTable.find('tfoot td');
+            var totalPrice = window.InventarNumber.parseUiNumber(totalCells.eq(1).text());
+            var totalM2 = window.InventarNumber.parseUiNumber(totalCells.eq(2).text());
+            var totalQuantityPerUnit = parseInt(totalCells.eq(3).text(), 10) || 0;
+            var selectedWarehouses = [];
+            if ($('#perDayWarehouseKasmir').is(':checked')) {
+                selectedWarehouses.push(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Tepih.KasmirWarehouseValue)));
+            }
+            if ($('#perDayWarehouseNagrada').is(':checked')) {
+                selectedWarehouses.push(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Tepih.NagradaWarehouseValue)));
+            }
+
+            return {
+                heading1: $('h2').first().text().trim(),
+                heading2: heading2,
+                warehouseSummary: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Warehouse)) + ': ' + selectedWarehouses.join(' & '),
+                startDate: startDate,
+                endDate: endDate,
+                days: days,
+                columnHeaders: columnHeaders,
+                totalQuantityPerUnit: totalQuantityPerUnit,
+                totalM2: totalM2,
+                totalPrice: totalPrice
+            };
+        }
+
+        async function downloadPerDayExport(button, url, fallbackFileName, errorMessage) {
+            var payload = collectPerDayExportPayload();
+            if (!payload) {
+                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("NoResultsFound") ?? "No results found.")');
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    alert(errorText || errorMessage);
+                    return;
+                }
+                var fileName = fallbackFileName;
                 var contentDisposition = response.headers.get('content-disposition');
                 if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
                     var match = /filename\*?=(?:UTF-8'')?[\"']?([^;\"']+)[\"']?/i.exec(contentDisposition);
@@ -246,25 +457,120 @@
                         fileName = decodeURIComponent(match[1]);
                     }
                 }
-
-                const blob = await response.blob();
-                downloadBlobAsFile(blob, fileName);
+                downloadBlobAsFile(await response.blob(), fileName);
             } catch (error) {
                 console.error(error);
-                alert('@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.")');
+                alert(errorMessage);
+            } finally {
+                button.disabled = false;
             }
-        });
-    </script>
-    <style>
-        #PerDayTable_length{
-            margin-bottom: 1rem;
         }
 
-        #PerDayTable_filter {
-            margin-bottom: 1rem;
-        }
-        #PerDayTable thead tr:first-child th {
-            background-color: khaki;
+        $(document).on('click', '#downloadPerDayPDF', function () {
+            downloadPerDayExport(
+                this,
+                '@Url.Action("GeneratePerDayPDF", "Pdf")',
+                'Dnevnik.pdf',
+                '@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting PDF.")');
+        });
+
+        $(document).on('click', '#downloadPerDayExcel', function () {
+            downloadPerDayExport(
+                this,
+                '@Url.Action("GeneratePerDayExcel", "Pdf")',
+                'Dnevnik.xlsx',
+                '@(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingExcel") ?? "An error occurred while exporting Excel.")');
+        });
+    </script>
+
+    <style>
+        .per-day-page { --per-day-ink: #263238; color: var(--per-day-ink); font-family: Avenir, "Trebuchet MS", sans-serif; font-weight: 600; letter-spacing: .01em; }
+        .per-day__heading-card { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; margin: .6rem 0 1rem; padding: .7rem .9rem; border: 1px solid #d8c3db; border-radius: .8rem; background: linear-gradient(135deg, #fff 0%, #f7eff8 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 .22rem .55rem rgb(15 23 42 / .08); }
+        .per-day__heading-card h2 { grid-column: 1; margin: 0; color: var(--per-day-ink); font-size: clamp(1.15rem, 2vw, 1.65rem); font-weight: 800; letter-spacing: .02em; }
+        .per-day__date-navigation { position: relative; grid-column: 2; display: grid; grid-template-columns: minmax(9rem, auto) minmax(9rem, auto); align-items: center; gap: .35rem; margin: 0; }
+        .per-day__date-input, .per-day__export-button { border: 1px solid #c9a6cf; border-radius: .6rem; background: linear-gradient(135deg, #fff 0%, #f3e8f5 100%); color: var(--per-day-ink); font-weight: 750; box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 .18rem .42rem rgb(84 37 92 / .12); }
+        .per-day__date-input { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; width: 100%; min-height: 2.35rem; padding: .35rem .55rem; text-align: center; }
+        .per-day__calendar-popover { position: absolute; z-index: 1080; top: calc(100% + .45rem); left: 50%; width: min(20rem, calc(100vw - 1.5rem)); padding: .65rem; border: 1px solid #c9a6cf; border-radius: .75rem; background: linear-gradient(145deg, #fff 0%, #f8f0f9 100%); box-shadow: 0 .75rem 1.6rem rgb(49 28 53 / .24); transform: translateX(-50%); }
+        .per-day__calendar-header { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2rem; align-items: center; margin-bottom: .45rem; text-align: center; }
+        .per-day__calendar-header strong { color: #43224a; font-weight: 850; text-transform: capitalize; }
+        .per-day__calendar-month-button { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: #6f3978; font-size: 1.05rem; }
+        .per-day__calendar-month-button:hover:not(:disabled), .per-day__calendar-month-button:focus-visible:not(:disabled) { background: #ead3ed; }
+        .per-day__calendar-month-button:disabled { cursor: not-allowed; opacity: .4; transform: none; }
+        .per-day__calendar-weekdays, .per-day__calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .15rem; }
+        .per-day__calendar-weekdays { margin-bottom: .2rem; color: #705576; font-size: .7rem; font-weight: 800; text-align: center; text-transform: uppercase; }
+        .per-day__calendar-day, .per-day__calendar-day-spacer { aspect-ratio: 1; }
+        .per-day__calendar-day { position: relative; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--per-day-ink); font-size: .88rem; font-weight: 700; }
+        .per-day__calendar-day:hover:not(:disabled), .per-day__calendar-day:focus-visible:not(:disabled) { border-color: #b57fbe; background: #f0dff2; }
+        .per-day__calendar-day.is-selected { border-color: #6f3978; background: linear-gradient(135deg, #87518f, #63316b); color: #fff; }
+        .per-day__calendar-day.has-sales:not(.is-selected) { border-color: #71a48a; background: #e4f2e8; color: #205d3d; }
+        .per-day__calendar-day.has-sales::after { position: absolute; bottom: .16rem; width: .24rem; height: .24rem; border-radius: 50%; background: #16834b; content: ""; }
+        .per-day__calendar-day.is-selected::after { background: #f6df69; }
+        .per-day__calendar-day:disabled { cursor: not-allowed; color: #b1abb2; }
+        .per-day__calendar-legend { display: flex; align-items: center; justify-content: center; gap: .3rem; margin-top: .45rem; color: #5f5a60; font-weight: 650; }
+        .per-day__calendar-legend span { width: .65rem; height: .65rem; border: 1px solid #71a48a; border-radius: 50%; background: #e4f2e8; }
+        .per-day__warehouse-filters { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: .65rem; margin: 0; padding: .35rem .55rem; border: 2px outset #d3bdd6; border-radius: .6rem; background: whitesmoke; color: var(--per-day-ink); font-weight: 750; }
+        .per-day__warehouse-filters label { display: inline-flex; align-items: center; gap: .3rem; margin: 0; white-space: nowrap; }
+        .per-day__warehouse-filters input { width: 1.1rem; height: 1.1rem; accent-color: #714176; }
+        .per-day__results { overflow: visible; }
+        .per-day__warnings { margin: -.4rem .65rem 1rem; padding: .75rem .95rem; border: 1px solid #cf5454; border-left: .4rem solid #b73535; border-radius: .7rem; background: linear-gradient(135deg, #fff5f5 0%, #ffe4e4 100%); box-shadow: 0 .18rem .45rem rgb(127 29 29 / .12); color: #751f1f; }
+        .per-day__warning-title { display: flex; align-items: center; gap: .45rem; font-weight: 850; }
+        .per-day__warning-title i { color: #b73535; font-size: 1.1em; }
+        .per-day__warning-list { margin: .45rem 0 0 1.25rem; padding: 0; }
+        .per-day__warning-list li + li { margin-top: .2rem; }
+        .per-day__table { width: 100% !important; border-collapse: separate; border-spacing: 0; color: var(--per-day-ink); font-weight: 600; letter-spacing: .01em; }
+        .per-day__table th, .per-day__table td { font-weight: 600; letter-spacing: .01em; }
+        .per-day__table thead th { position: sticky; top: 0; z-index: 3; background: linear-gradient(135deg, #cda8d3 0%, #c7dfdc 100%); box-shadow: 0 2px 0 #8ba6a2; color: #1c2c30; font-weight: 900; }
+        .per-day__table .per-day__date-row td { padding: .55rem .7rem; border-top: 2px solid #8a6c90; background: linear-gradient(135deg, #ebdced 0%, #e4f0ef 100%); color: #293c40; font-size: 1.03em; font-weight: 850; letter-spacing: .02em; text-align: center; text-transform: capitalize; }
+        .per-day__table .per-day__sale-row:nth-of-type(even) td { background-color: rgb(124 58 132 / .035); }
+        .per-day__table .per-day__sale-row--completed td { background: linear-gradient(135deg, #f0e7ff 0%, #e0f3f1 100%); color: #3d2464; font-weight: 800; }
+        .per-day__table .per-day__sale-row--warning td { border-top-color: #d56a6a; border-bottom-color: #d56a6a; background: linear-gradient(135deg, #fff0f0 0%, #ffdada 100%) !important; color: #7f1d1d; font-weight: 800; }
+        .per-day__table .per-day__sale-row--warning td:first-child { border-left: 3px solid #c94141; }
+        .per-day__table .per-day__sale-row--warning td:last-child { border-right: 3px solid #c94141; }
+        .per-day__table .per-day__empty-day-row td { padding: .75rem; background: #fcf9fc; color: #6d606f; text-align: center; }
+        .per-day__table .per-day__daily-total-row td { border-top: 2px solid #c28c2c; background: linear-gradient(135deg, #fff0ad 0%, #ffe5bf 100%); color: #513b12; font-weight: 900; }
+        .per-day__table tfoot .per-day__overall-total-row td { border-top: 3px solid #4f765a; background: linear-gradient(135deg, #d7efd7 0%, #e0f1e4 100%); color: #173e25; font-weight: 900; }
+        .per-day__details-link { display: inline-grid; place-items: center; min-width: 2rem; min-height: 2rem; border: 1px solid #b8d5d6; border-radius: .55rem; background: linear-gradient(135deg, #fff, #e6f4f4); color: #21656a; font-size: 1.05rem; text-decoration: none; transition: transform 150ms ease, background-color 150ms ease; }
+        .per-day__completed-customer { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+        .per-day__details-link:hover, .per-day__details-link:focus-visible { color: #174f53; background: linear-gradient(135deg, #d6eeee, #fff); transform: translateY(-1px); }
+        .per-day__export-actions { display: flex; justify-content: center; gap: .75rem; margin: 1rem auto 0; text-align: center; }
+        .per-day__export-button { min-width: min(14rem, 42vw); padding: .48rem 1.15rem; }
+        .per-day__export-button--pdf { border-color: #d77a1d; background: linear-gradient(135deg, #ffca70, #e97819); color: #3e260f; }
+        .per-day__export-button--pdf:hover, .per-day__export-button--pdf:focus-visible { border-color: #a94e08; background: linear-gradient(135deg, #ffd998, #ed861d); color: #2f1a08; }
+        .per-day__export-button--excel { border-color: #187846; background: linear-gradient(135deg, #86d5a9, #218855); color: #fff; }
+        .per-day__export-button--excel:hover, .per-day__export-button--excel:focus-visible { border-color: #105c33; background: linear-gradient(135deg, #a8e6c0, #288f5c); color: #fff; }
+        .per-day__load-more { margin: 1rem auto 0; text-align: center; }
+        .per-day__load-more-button { min-width: min(19rem, 80vw); border: 1px solid #a98744; border-radius: .6rem; background: linear-gradient(135deg, #fff8d9, #fbe1a7); color: #513b12; font-weight: 800; box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 .18rem .42rem rgb(84 37 92 / .12); }
+        .per-day__load-more-button:hover, .per-day__load-more-button:focus-visible { background: linear-gradient(135deg, #f5d27d, #fff8d9); color: #513b12; }
+        .per-day__empty-results { margin: 1rem 0; padding: .85rem; border: 1px dashed #cfbdcf; border-radius: .65rem; background: #fcf9fc; text-align: center; }
+        .per-day__datatable-wrapper .dt-length, .per-day__datatable-wrapper .dt-info, .per-day__datatable-wrapper .dt-paging, .per-day__datatable-wrapper .dataTables_length, .per-day__datatable-wrapper .dataTables_info, .per-day__datatable-wrapper .dataTables_paginate { color: var(--per-day-ink); font-weight: 650; }
+        .per-day__datatable-wrapper .dt-length select, .per-day__datatable-wrapper .dataTables_length select { border: 1px solid #c9d9dc; border-radius: .55rem; background: linear-gradient(135deg, #fff, #f1f7f7); color: var(--per-day-ink); font-weight: 650; }
+        @@media (max-width: 768px) {
+            .per-day-page { padding-right: 0; padding-left: 0; }
+            .per-day__heading-card { grid-template-columns: 1fr; gap: .55rem; margin-right: .35rem; margin-left: .35rem; padding: .55rem .65rem; }
+            .per-day__heading-card h2, .per-day__date-navigation, .per-day__warehouse-filters { grid-column: 1; }
+            .per-day__heading-card h2 { text-align: center; }
+            .per-day__date-navigation { justify-self: stretch; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .22rem; width: 100%; }
+            .per-day__warehouse-filters { justify-self: center; }
+            .per-day__date-input { min-height: 2.55rem; font-size: large; }
+            .per-day__date-input { min-width: 0; padding-right: .2rem; padding-left: .2rem; }
+            .per-day__calendar-popover { width: min(21rem, calc(100vw - 1rem)); }
+            .per-day__results { width: 100%; overflow: visible; }
+            .per-day__warnings { margin-right: .35rem; margin-left: .35rem; font-size: large; }
+            .per-day-mobile-zoom { width: 100%; zoom: .62; }
+            .per-day__table { font-size: x-large; }
+            .per-day__table th, .per-day__table td { padding-right: .12rem !important; padding-left: .12rem !important; }
+            .per-day__table thead th { padding-right: .06rem !important; padding-left: .06rem !important; }
+            .per-day__table th:nth-child(1), .per-day__table td:nth-child(1) { width: 30%; }
+            .per-day__table th:nth-child(2), .per-day__table td:nth-child(2) { width: 24%; }
+            .per-day__table th:nth-child(3), .per-day__table td:nth-child(3) { width: 18%; }
+            .per-day__table th:nth-child(4), .per-day__table td:nth-child(4) { width: 20%; }
+            .per-day__table th:nth-child(5), .per-day__table td:nth-child(5) { width: 8%; }
+            .per-day__datatable-wrapper .dt-length, .per-day__datatable-wrapper .dt-info, .per-day__datatable-wrapper .dt-paging, .per-day__datatable-wrapper .dataTables_length, .per-day__datatable-wrapper .dataTables_info, .per-day__datatable-wrapper .dataTables_paginate { font-size: x-large; }
+            .per-day__datatable-wrapper .dt-length select, .per-day__datatable-wrapper .dataTables_length select { min-height: 2.1em; padding: .15rem .3rem; font-size: x-large; }
+            .per-day__datatable-wrapper .dt-paging .dt-paging-button, .per-day__datatable-wrapper .dataTables_paginate .paginate_button { min-width: 2.1em; min-height: 2.1em; padding: .15rem .3rem; font-size: x-large; }
+            .per-day__details-link { min-width: 2.15em; min-height: 2.15em; font-size: x-large; }
+            .per-day__export-actions { flex-direction: column; align-items: center; margin-right: .35rem; margin-left: .35rem; }
+            .per-day__export-button { width: 80%; }
         }
     </style>
 }

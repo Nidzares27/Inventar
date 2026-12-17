@@ -16,6 +16,8 @@
                 : "Sve vrijeme";
     var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
     var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["WarehouseReportIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["WarehouseReportIncludeM2"] ?? true;
 
     var groupsJson = JsonSerializer.Serialize(
         Model.Groups.Select(group => new
@@ -29,6 +31,7 @@
             productGroups = group.ProductGroups.Select(productGroup => new
             {
                 productName = productGroup.ProductName,
+                isDisabled = productGroup.SizeRows.Count > 0 && productGroup.SizeRows.All(row => row.IsProductDisabled),
                 totalM2 = productGroup.TotalM2,
                 totalQuantity = productGroup.TotalQuantity,
                 totalQuantityPerM2 = productGroup.TotalQuantityPerM2,
@@ -37,6 +40,7 @@
                 sizeRows = productGroup.SizeRows.Select(sizeRow => new
                 {
                     sizeLabel = sizeRow.SizeLabel,
+                    isDisabled = sizeRow.IsProductDisabled,
                     totalM2 = sizeRow.TotalM2,
                     totalQuantity = sizeRow.TotalQuantity,
                     totalQuantityPerM2 = sizeRow.TotalQuantityPerM2,
@@ -119,6 +123,8 @@
     <form method="get" class="inventory-report-date-filter" id="salesColorDateFilterForm">
         <input type="hidden" name="includeKasmir" value="@includeKasmir.ToString().ToLowerInvariant()" />
         <input type="hidden" name="includeNagrada" value="@includeNagrada.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="includeUnit" value="@includeUnit.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="includeM2" value="@includeM2.ToString().ToLowerInvariant()" />
         <div class="inventory-report-date-filter__field">
             <label for="salesColorStartDate">@Inventar.Resources.Resource.StartDate</label>
             <input type="date"
@@ -141,7 +147,7 @@
         </div>
         @if (Model.StartDate.HasValue || Model.EndDate.HasValue)
         {
-            <a href="@Url.Action("ByColor", new { includeKasmir, includeNagrada })" class="btn btn-outline-secondary inventory-report-date-filter__clear">
+            <a href="@Url.Action("ByColor", new { includeKasmir, includeNagrada, includeUnit, includeM2 })" class="btn btn-outline-secondary inventory-report-date-filter__clear">
                 @Inventar.Resources.Resource.ClearFilters
             </a>
         }
@@ -231,7 +237,7 @@
                             {
                                 var sizeRow = sizeRows[sizeIndex];
 
-                                <tr class="inventory-report-row">
+                                <tr class="inventory-report-row @(sizeRow.IsProductDisabled ? "sale-row--disabled" : string.Empty)">
                                     @if (productIndex == 0 && sizeIndex == 0)
                                     {
                                         <td class="inventory-report-table__name-cell" rowspan="@colorGroup.RowSpan">
@@ -247,7 +253,7 @@
 
                                     @if (sizeIndex == 0)
                                     {
-                                        <td rowspan="@productGroup.RowSpan">@productGroup.ProductName</td>
+                                        <td class="@(productGroup.SizeRows.Count > 0 && productGroup.SizeRows.All(row => row.IsProductDisabled) ? "sale-product--disabled" : string.Empty)" rowspan="@productGroup.RowSpan">@productGroup.ProductName</td>
                                     }
 
                                     <td>@sizeRow.SizeLabel</td>
@@ -433,7 +439,7 @@
                             : [{ sizeLabel: '-', totalM2: productGroup.totalM2, totalQuantity: productGroup.totalQuantity }];
 
                         const sizeRowsHtml = sizeRows.map((sizeRow, sizeIndex) => `
-                            <tr>
+                            <tr class="${sizeRow.isDisabled ? 'sale-row--disabled' : ''}">
                                 ${productIndex === 0 && sizeIndex === 0 ? `
                                     <td class="inventory-report-table__name-cell" rowspan="${colorGroup.rowSpan}">
                                         <div class="inventory-report-name-delete">
@@ -446,7 +452,7 @@
                                             <span>${escapeHtml(colorGroup.color)}</span>
                                         </div>
                                     </td>` : ''}
-                                ${sizeIndex === 0 ? `<td rowspan="${productGroup.rowSpan}">${escapeHtml(productGroup.productName)}</td>` : ''}
+                                ${sizeIndex === 0 ? `<td class="${productGroup.isDisabled ? 'sale-product--disabled' : ''}" rowspan="${productGroup.rowSpan}">${escapeHtml(productGroup.productName)}</td>` : ''}
                                 <td>${escapeHtml(sizeRow.sizeLabel)}</td>
                                 <td>${window.InventarQuantitySplit.formatDisplayHtml(sizeRow.totalQuantity ?? 0, sizeRow.totalQuantityPerM2 ?? 0, sizeRow.totalQuantityPerUnit ?? 0)}</td>
                                 <td>${formatNumber(sizeRow.totalM2)}</td>

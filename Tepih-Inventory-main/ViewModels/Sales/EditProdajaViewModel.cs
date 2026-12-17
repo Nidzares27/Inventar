@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using Inventar.Utils;
 
 namespace Inventar.ViewModels.Sales
 {
@@ -14,7 +16,8 @@ namespace Inventar.ViewModels.Sales
         [Display(Name = "Sale Time")]
         public DateTime VrijemeProdaje { get; set; }
         [Range(0, 100)]
-        public int? Rabat { get; set; }
+        [ModelBinder(BinderType = typeof(RabatModelBinder))]
+        public decimal? Rabat { get; set; }
         public decimal Price { get; set; }
         public decimal? DirectSaleOriginalTotal { get; set; }
         public decimal TotalPrice { get; set; }
@@ -36,6 +39,7 @@ namespace Inventar.ViewModels.Sales
         public string? Prodavac { get; set; }
         public string PlannedPaymentType { get; set; }
         public string? ProductName { get; set; }
+        public bool HasMatchingProductGroupSales { get; set; }
         public string? ProductModel { get; set; }
         public string? ProductColor { get; set; }
     }

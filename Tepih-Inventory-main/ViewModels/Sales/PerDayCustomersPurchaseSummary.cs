@@ -8,5 +8,11 @@
         public int TotalQuantity { get; set; }
         public int TotalQuantityPerM2 { get; set; }
         public int TotalQuantityPerUnit { get; set; }
+        public bool HasZeroTotalSpent { get; set; }
+        public bool HasZeroPriceProduct { get; set; }
+        public bool HasTemporaryProduct { get; set; }
+        public int? DailySalesCompletionId { get; set; }
+        public bool IsCompleted => DailySalesCompletionId.HasValue;
+        public bool HasDiaryWarning => HasZeroTotalSpent || HasZeroPriceProduct || HasTemporaryProduct;
     }
 }

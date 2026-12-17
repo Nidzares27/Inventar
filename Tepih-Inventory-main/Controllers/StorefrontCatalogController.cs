@@ -1,6 +1,7 @@
 using Inventar.Data;
 using Inventar.Interfaces;
 using Inventar.Models;
+using Inventar.Services;
 using Inventar.Utils;
 using Inventar.ViewModels.Inventory;
 using Microsoft.AspNetCore.Authorization;
@@ -17,34 +18,74 @@ namespace Inventar.Controllers
         private readonly IPhotoService _photoService;
         private readonly ILogger<StorefrontCatalogController> _logger;
         private readonly IWebHostEnvironment _env;
+        private readonly IBusinessAuditLogger _businessAuditLogger;
+        private readonly IRazorPartialRenderer _razorPartialRenderer;
 
         public StorefrontCatalogController(
             ITepihRepository tepihRepository,
             ApplicationDbContext context,
             IPhotoService photoService,
             ILogger<StorefrontCatalogController> logger,
-            IWebHostEnvironment env)
+            IWebHostEnvironment env,
+            IBusinessAuditLogger businessAuditLogger,
+            IRazorPartialRenderer razorPartialRenderer)
         {
             _tepihRepository = tepihRepository;
             _context = context;
             _photoService = photoService;
             _logger = logger;
             _env = env;
+            _businessAuditLogger = businessAuditLogger;
+            _razorPartialRenderer = razorPartialRenderer;
         }
 
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
             try
             {
-                var tepisi = await _tepihRepository.GetAllUndisabledAsync() ?? new List<Tepih>();
-                TextEncodingHelper.DecodeProductsForDisplay(tepisi);
-                var productIds = tepisi.Select(product => product.Id).ToList();
-                var poMjeriProducts = tepisi.Where(product => product.PoMjeri).ToList();
+                return View(Enumerable.Empty<Tepih>());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading storefront catalog admin.");
+                return RedirectToAction("Index", "Home");
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> IndexTableData([FromQuery] StorefrontCatalogTableRequestViewModel request)
+        {
+            try
+            {
+                var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
+                var isEmployee = User.IsInRole("employee");
+                var products = ((await _tepihRepository.GetAllUndisabledAsync())?.ToList() ?? new List<Tepih>());
+                TextEncodingHelper.DecodeProductsForDisplay(products);
+                var recordsTotal = products.Count;
+
+                products = products.Where(product =>
+                    MatchesStorefrontWarehouseFilter(product.Warehouse, request.IncludeKasmir, request.IncludeNagrada) &&
+                    MatchesStorefrontTypeFilter(product, request.IncludeUnit, request.IncludeM2) &&
+                    MatchesStorefrontFilter(product.Id.ToString(), request.FilterId) &&
+                    MatchesStorefrontFilter(product.ProductNumber, request.FilterProductNumber) &&
+                    MatchesStorefrontFilter(product.Name, request.FilterName) &&
+                    MatchesStorefrontFilter(product.Model, request.FilterModel) &&
+                    MatchesStorefrontFilter(product.Color, request.FilterColor) &&
+                    MatchesStorefrontFilter(FormatStorefrontSize(product), request.FilterSize) &&
+                    MatchesStorefrontFilter($"{product.Price:0.00} €", request.FilterPrice) &&
+                    MatchesStorefrontFilter($"{(product.OnlinePrice ?? product.Price):0.00} €", request.FilterOnlinePrice) &&
+                    MatchesStorefrontFilter(product.UnID, request.FilterUnId) &&
+                    MatchesStorefrontFilter(product.IsPublished ? "Yes" : "No", request.FilterPublished) &&
+                    MatchesExactStorefrontFilter(product.ProductNumber, request.ExactProductNumber) &&
+                    MatchesExactStorefrontFilter(product.Name, request.ExactName) &&
+                    MatchesExactStorefrontFilter(product.Model, request.ExactModel) &&
+                    MatchesExactStorefrontFilter(product.Color, request.ExactColor))
+                    .ToList();
+
+                var productIds = products.Select(product => product.Id).ToList();
                 var activeReservations = await _context.InventoryReservations
                     .AsNoTracking()
-                    .Where(reservation =>
-                        productIds.Contains(reservation.TepihId) &&
-                        reservation.Status == InventoryReservationStatuses.Active)
+                    .Where(reservation => productIds.Contains(reservation.TepihId) && reservation.Status == InventoryReservationStatuses.Active)
                     .Select(reservation => new ActiveReservationDisplaySeed
                     {
                         TepihId = reservation.TepihId,
@@ -54,17 +95,157 @@ namespace Inventar.Controllers
                     })
                     .ToListAsync();
 
+                var poMjeriProducts = products.Where(product => product.PoMjeri).ToList();
                 var remainingLengths = await BuildRemainingLengthLookupAsync(poMjeriProducts);
-                ViewBag.ReservedDisplay = BuildReservedDisplayLookup(tepisi, activeReservations);
-                ViewBag.RemainingLengths = remainingLengths;
-                ViewBag.RemainingSizeDisplay = BuildRemainingSizeLookup(poMjeriProducts, remainingLengths);
-                return View(tepisi);
+                var reservedDisplay = BuildReservedDisplayLookup(products, activeReservations);
+                var remainingSizeDisplay = BuildRemainingSizeLookup(poMjeriProducts, remainingLengths);
+                var rows = products
+                    .Select(product =>
+                    {
+                        var effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(product.Quantity, product.Dzaks);
+                        var m2 = PoMjeriHelper.CalculateInventoryDisplayM2PerUnit(product, remainingLengths);
+                        var m2Total = PoMjeriHelper.CalculateInventoryDisplayM2Total(product, remainingLengths, effectiveQuantity);
+                        var availableQuantity = Math.Max(effectiveQuantity - product.ReservedQuantity, 0);
+                        var reserved = reservedDisplay.TryGetValue(product.Id, out var reservedValue)
+                            ? reservedValue
+                            : product.ReservedQuantity.ToString();
+                        var remainingSize = product.PoMjeri && remainingSizeDisplay.TryGetValue(product.Id, out var remainingSizeValue)
+                            ? remainingSizeValue
+                            : "-";
+                        return new StorefrontCatalogComputedRow(product, effectiveQuantity, availableQuantity, m2, m2Total, reserved, remainingSize);
+                    })
+                    .Where(row =>
+                        MatchesStorefrontFilter(row.RemainingSize, request.FilterRemainingSize) &&
+                        MatchesStorefrontFilter(row.M2?.ToString("0.00") ?? string.Empty, request.FilterM2) &&
+                        MatchesStorefrontFilter(row.M2Total?.ToString("0.00") ?? string.Empty, request.FilterM2Total) &&
+                        MatchesStorefrontFilter(row.EffectiveQuantity.ToString(), request.FilterQuantity) &&
+                        MatchesStorefrontFilter(row.ReservedDisplay, request.FilterReserved) &&
+                        MatchesStorefrontFilter(row.AvailableQuantity.ToString(), request.FilterAvailable))
+                    .ToList();
+
+                var totals = new
+                {
+                    quantityPerM2 = rows.Where(row => QuantitySplitHelper.IsM2Like(row.Product.PerM2, row.Product.PoMjeri)).Sum(row => row.EffectiveQuantity),
+                    quantityPerUnit = rows.Where(row => !QuantitySplitHelper.IsM2Like(row.Product.PerM2, row.Product.PoMjeri)).Sum(row => row.EffectiveQuantity),
+                    available = rows.Sum(row => row.AvailableQuantity),
+                    m2 = rows.Sum(row => row.M2Total ?? 0m)
+                };
+                var filterOptions = rows.Select(row => new Dictionary<int, string?>
+                {
+                    [2] = row.Product.ProductNumber,
+                    [3] = row.Product.Name,
+                    [4] = row.Product.Model,
+                    [5] = row.Product.Color
+                }).ToList();
+                var orderedRows = OrderStorefrontRows(rows, request.OrderColumn, request.OrderDirection);
+                var pageRows = request.ExportAll
+                    ? orderedRows.ToList()
+                    : orderedRows.Skip(Math.Max(request.Start, 0)).Take(Math.Clamp(request.Length, 10, 100)).ToList();
+                var rowsHtml = await _razorPartialRenderer.RenderAsync(
+                    ControllerContext,
+                    "~/Views/StorefrontCatalog/_StorefrontCatalogTableRows.cshtml",
+                    new StorefrontCatalogTableRowsViewModel
+                    {
+                        Products = pageRows.Select(row => row.Product).ToList(),
+                        ReservedDisplay = reservedDisplay,
+                        RemainingSizeDisplay = remainingSizeDisplay,
+                        RemainingLengths = remainingLengths,
+                        IsAdminLike = isAdminLike,
+                        IsEmployee = isEmployee
+                    });
+
+                return Json(new
+                {
+                    draw = request.Draw,
+                    recordsTotal,
+                    recordsFiltered = rows.Count,
+                    data = Array.Empty<object>(),
+                    rowsHtml,
+                    totals,
+                    filterOptions
+                });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading storefront catalog admin.");
-                return RedirectToAction("Index", "Home");
+                _logger.LogError(ex, "Unable to load paged storefront catalog data.");
+                return StatusCode(500, new { message = "Unable to load catalog data." });
             }
+        }
+
+        private static bool MatchesStorefrontWarehouseFilter(string? warehouse, bool includeKasmir, bool includeNagrada)
+        {
+            if (includeKasmir && includeNagrada)
+            {
+                return true;
+            }
+
+            if (includeKasmir)
+            {
+                return string.Equals(warehouse, Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (includeNagrada)
+            {
+                return string.Equals(warehouse, Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return string.IsNullOrWhiteSpace(warehouse);
+        }
+
+        private static bool MatchesStorefrontTypeFilter(Tepih product, bool includeUnit, bool includeM2)
+        {
+            return QuantitySplitHelper.IsM2Like(product.PerM2, product.PoMjeri) ? includeM2 : includeUnit;
+        }
+
+        private static bool MatchesStorefrontFilter(string? value, string? filter)
+        {
+            if (string.IsNullOrWhiteSpace(filter))
+            {
+                return true;
+            }
+
+            return !string.IsNullOrWhiteSpace(value) && filter
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .All(term => value.Contains(term, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        private static bool MatchesExactStorefrontFilter(string? value, string? exactFilter)
+        {
+            return string.IsNullOrWhiteSpace(exactFilter) ||
+                   string.Equals(value?.Trim(), exactFilter.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        private static string FormatStorefrontSize(Tepih product) =>
+            product.Width.HasValue && product.Length.HasValue
+                ? $"{product.Width}X{product.Length}"
+                : string.Empty;
+
+        private static IOrderedEnumerable<StorefrontCatalogComputedRow> OrderStorefrontRows(
+            IEnumerable<StorefrontCatalogComputedRow> rows,
+            int column,
+            string? direction)
+        {
+            var descending = !string.Equals(direction, "asc", StringComparison.OrdinalIgnoreCase);
+            return column switch
+            {
+                0 or 1 => descending ? rows.OrderByDescending(row => row.Product.Id) : rows.OrderBy(row => row.Product.Id),
+                2 => descending ? rows.OrderByDescending(row => row.Product.ProductNumber, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.Product.ProductNumber, StringComparer.CurrentCultureIgnoreCase),
+                3 => descending ? rows.OrderByDescending(row => row.Product.Name, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.Product.Name, StringComparer.CurrentCultureIgnoreCase),
+                4 => descending ? rows.OrderByDescending(row => row.Product.Model, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.Product.Model, StringComparer.CurrentCultureIgnoreCase),
+                5 => descending ? rows.OrderByDescending(row => row.Product.Color, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.Product.Color, StringComparer.CurrentCultureIgnoreCase),
+                6 => descending ? rows.OrderByDescending(row => FormatStorefrontSize(row.Product), StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => FormatStorefrontSize(row.Product), StringComparer.CurrentCultureIgnoreCase),
+                7 => descending ? rows.OrderByDescending(row => row.RemainingSize, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.RemainingSize, StringComparer.CurrentCultureIgnoreCase),
+                8 => descending ? rows.OrderByDescending(row => row.M2) : rows.OrderBy(row => row.M2),
+                9 => descending ? rows.OrderByDescending(row => row.M2Total) : rows.OrderBy(row => row.M2Total),
+                10 => descending ? rows.OrderByDescending(row => row.Product.Price) : rows.OrderBy(row => row.Product.Price),
+                11 => descending ? rows.OrderByDescending(row => row.Product.OnlinePrice ?? row.Product.Price) : rows.OrderBy(row => row.Product.OnlinePrice ?? row.Product.Price),
+                12 => descending ? rows.OrderByDescending(row => row.EffectiveQuantity) : rows.OrderBy(row => row.EffectiveQuantity),
+                13 => descending ? rows.OrderByDescending(row => row.Product.ReservedQuantity) : rows.OrderBy(row => row.Product.ReservedQuantity),
+                14 => descending ? rows.OrderByDescending(row => row.AvailableQuantity) : rows.OrderBy(row => row.AvailableQuantity),
+                15 => descending ? rows.OrderByDescending(row => row.Product.UnID, StringComparer.CurrentCultureIgnoreCase) : rows.OrderBy(row => row.Product.UnID, StringComparer.CurrentCultureIgnoreCase),
+                16 => descending ? rows.OrderByDescending(row => row.Product.IsPublished) : rows.OrderBy(row => row.Product.IsPublished),
+                _ => rows.OrderByDescending(row => row.EffectiveQuantity)
+            };
         }
 
         public async Task<IActionResult> Details(int id)
@@ -180,7 +361,8 @@ namespace Inventar.Controllers
             if (tepih.PoMjeri)
             {
                 var sales = await _context.Prodaje
-                    .Where(sale => sale.TepihId == tepih.Id && !sale.Disabled)
+                    // The archived sale's cut remains unavailable in the catalog as well.
+                    .Where(sale => sale.TepihId == tepih.Id)
                     .AsNoTracking()
                     .ToListAsync();
 
@@ -242,7 +424,13 @@ namespace Inventar.Controllers
             tepihVM.SeoDescription = TextEncodingHelper.NormalizeInput(tepihVM.SeoDescription);
             tepihVM.Slug = TextEncodingHelper.NormalizeInput(tepihVM.Slug);
 
-            if (!Tepih.TryNormalizeWarehouse(tepihVM.Warehouse, out var normalizedWarehouse))
+            if (string.IsNullOrWhiteSpace(tepihVM.Warehouse))
+            {
+                ModelState.AddModelError(
+                    nameof(EditTepihViewModel.Warehouse),
+                    Inventar.Resources.Resource.ResourceManager.GetString("WarehouseRequired") ?? "Warehouse is required.");
+            }
+            else if (!Tepih.TryNormalizeWarehouse(tepihVM.Warehouse, out var normalizedWarehouse))
             {
                 ModelState.AddModelError(nameof(EditTepihViewModel.Warehouse), Inventar.Resources.Resource.InvalidWarehouse);
             }
@@ -297,6 +485,7 @@ namespace Inventar.Controllers
                 Width = existingProduct.Width,
                 Color = tepihVM.Color,
                 Price = tepihVM.Price,
+                GeneralRabat = existingProduct.GeneralRabat,
                 OnlinePrice = tepihVM.OnlinePrice ?? tepihVM.Price,
                 PerM2 = existingProduct.PoMjeri ? true : tepihVM.PerM2,
                 PoMjeri = existingProduct.PoMjeri,
@@ -315,6 +504,7 @@ namespace Inventar.Controllers
             try
             {
                 _tepihRepository.Update(tepihEdit);
+                _businessAuditLogger.LogProductChanged(existingProduct, tepihEdit);
 
                 var shouldStayOnEdit = tepihVM.CopyDescriptionsToGroup
                     || (tepihVM.CopyDescriptionsToIdenticalPoMjeri && tepihEdit.PoMjeri);
@@ -655,7 +845,8 @@ namespace Inventar.Controllers
             var poMjeriProductIds = poMjeriProducts.Select(product => product.Id).ToList();
             var sales = await _context.Prodaje
                 .AsNoTracking()
-                .Where(sale => poMjeriProductIds.Contains(sale.TepihId) && !sale.Disabled)
+                // Do not make archived per-measure cuts available again.
+                .Where(sale => poMjeriProductIds.Contains(sale.TepihId))
                 .ToListAsync();
 
             var salesLookup = sales
@@ -1064,5 +1255,14 @@ namespace Inventar.Controllers
             public int? CutWidth { get; init; }
             public int? CutLength { get; init; }
         }
+
+        private sealed record StorefrontCatalogComputedRow(
+            Tepih Product,
+            int EffectiveQuantity,
+            int AvailableQuantity,
+            decimal? M2,
+            decimal? M2Total,
+            string ReservedDisplay,
+            string RemainingSize);
     }
 }

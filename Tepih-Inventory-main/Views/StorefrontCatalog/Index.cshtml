@@ -8,6 +8,7 @@
     var isEmployee = User.IsInRole("employee");
     var isUser = User.IsInRole("user");
     var canSeeInventoryTotals = isAdminLike;
+    var unitText = Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit";
     const int actionColumnIndex = 17;
     const int totalM2ColumnIndex = 9;
     const int totalQuantityColumnIndex = 12;
@@ -15,6 +16,70 @@
 }
 
 <style>
+    .storefront-catalog-page {
+        overflow-x: clip;
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .storefront-catalog-page__header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+        grid-template-areas: "warehouse title type";
+        align-items: center;
+        gap: 0.85rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .storefront-catalog-page__warehouse {
+        grid-area: warehouse;
+        justify-self: start;
+        margin-left: 0.45rem;
+    }
+
+    .storefront-catalog-page__title {
+        grid-area: title;
+        margin: 0;
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .storefront-catalog-page__type-filters {
+        grid-area: type;
+        justify-self: end;
+        margin-right: 0.45rem;
+    }
+
+    .storefront-catalog-page__warehouse,
+    .storefront-catalog-page__type-filters {
+        box-sizing: border-box;
+        min-height: 3.1rem;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.9rem;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.08);
+        color: #344054;
+    }
+
+    .storefront-catalog-page__warehouse .inventory-table__warehouse-filter,
+    .storefront-catalog-page__type-filters .inventory-table__type-filter {
+        font-weight: 700;
+        letter-spacing: 0.01em;
+    }
+
+    .storefront-catalog-page__surface {
+        padding: 0.55rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
     #TepisiTable thead tr.filters th {
         padding: 1px;
     }
@@ -22,6 +87,55 @@
     #TepisiTable thead tr.filters input {
         width: 100% !important;
         box-sizing: border-box;
+    }
+
+    /* Header clicks still sort; the separate DataTables arrow takes valuable mobile width. */
+    #TepisiTable thead tr:first-child .dt-column-order {
+        display: none !important;
+    }
+
+    #TepisiTable,
+    #TepisiTable_wrapper,
+    .inventory-summary-bar,
+    .storefront-catalog-page__actions {
+        font-family: inherit;
+        letter-spacing: 0.01em;
+    }
+
+    #TepisiTable th,
+    #TepisiTable td {
+        border-color: #dce7e5;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+    }
+
+    #TepisiTable thead tr:first-child th {
+        border-bottom-color: #a9d7c7;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+        color: #075f46;
+        font-weight: 800;
+    }
+
+    #TepisiTable thead tr.filters input,
+    .storefront-catalog-page .dt-length select,
+    .storefront-catalog-page .dataTables_length select {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.42rem rgb(15 23 42 / 0.08);
+        color: #1f2937;
+        font-family: inherit;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #TepisiTable thead tr.filters input:focus,
+    .storefront-catalog-page .dt-length select:focus,
+    .storefront-catalog-page .dataTables_length select:focus {
+        border-color: #12b886;
+        box-shadow: 0 0 0 0.22rem rgb(18 184 134 / 0.16), 0 0.2rem 0.5rem rgb(15 23 42 / 0.1);
+        outline: 0;
     }
 
     .storefront-catalog-mobile-zoom {
@@ -35,9 +149,62 @@
         overflow-y: hidden;
     }
 
+    .storefront-catalog-index__edit-product-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.15rem;
+        color: inherit;
+        font-size: 1.25rem;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .storefront-catalog-index__edit-product-link:hover,
+    .storefront-catalog-index__edit-product-link:focus {
+        color: #0d6efd;
+    }
+
+    .storefront-catalog-page__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+        padding-right: 0.45rem;
+        padding-left: 0.45rem;
+    }
+
+    .storefront-catalog-page__action {
+        padding: 0.55rem 0.95rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.75rem;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0.3rem 0.7rem rgb(15 23 42 / 0.14);
+        font-family: inherit;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .storefront-catalog-page__action:hover,
+    .storefront-catalog-page__action:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 0.45rem 0.95rem rgb(15 23 42 / 0.2);
+    }
+
+    .storefront-catalog-page__action--create {
+        border-color: #087f5b;
+        background: linear-gradient(135deg, #12b886, #087f5b);
+    }
+
+    .storefront-catalog-page__action--pdf {
+        border-color: #d9480f;
+        background: linear-gradient(135deg, #f08c00, #e8590c);
+    }
+
     @@media (max-width: 768px) {
         .storefront-catalog-mobile-zoom {
-            zoom: 0.32;
+            zoom: 0.33;
         }
 
         .container-fluid {
@@ -45,21 +212,135 @@
             padding-left: 0;
         }
 
-        #downloadPDF,
-        .btn-success[href="/InventoryItem/Create"] {
-            width: 100%;
+        .storefront-catalog-page__surface {
+            padding: 0;
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
         }
 
-        #downloadPDF {
-            margin-top: 0.35rem;
+        .storefront-catalog-mobile-zoom,
+        #TepisiTable_wrapper,
+        #TepisiTable {
+            width: 100% !important;
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+
+        #TepisiTable {
+            font-size: x-large;
+        }
+
+        #TepisiTable th,
+        #TepisiTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #TepisiTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #TepisiTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #TepisiTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #TepisiTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #TepisiTable th:last-child,
+        #TepisiTable td:last-child {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        #TepisiTable_wrapper .dt-length,
+        #TepisiTable_wrapper .dt-info,
+        #TepisiTable_wrapper .dt-paging,
+        #TepisiTable_wrapper .dataTables_length,
+        #TepisiTable_wrapper .dataTables_info,
+        #TepisiTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #TepisiTable_wrapper .dt-length select,
+        #TepisiTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #TepisiTable_wrapper .dt-paging .dt-paging-button,
+        #TepisiTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        .storefront-catalog-page__header {
+            gap: 0.35rem;
+        }
+
+        .storefront-catalog-page__warehouse,
+        .storefront-catalog-page__type-filters {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.2rem;
+            min-height: 0;
+            margin-right: 0.2rem;
+            margin-left: 0.2rem;
+            padding-right: 0.48rem;
+            padding-left: 0.48rem;
+        }
+
+        .storefront-catalog-page__warehouse .inventory-table__warehouse-filter,
+        .storefront-catalog-page__type-filters .inventory-table__type-filter {
+            gap: 0.22rem;
+            font-size: 0.72rem;
+        }
+
+        .storefront-catalog-page__warehouse .inventory-table__warehouse-filter input,
+        .storefront-catalog-page__type-filters .inventory-table__type-filter input {
+            width: 0.82rem !important;
+            height: 0.82rem;
+        }
+
+        .storefront-catalog-page__title {
+            font-size: 1.2rem;
+        }
+
+        .storefront-catalog-page__actions {
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .storefront-catalog-page__action {
+            width: 80%;
+            margin-right: auto;
+            margin-left: auto;
         }
     }
 </style>
 
-<div class="inventory-page-header">
-    <h2>@Inventar.Resources.Resource.InventoryItems</h2>
-    <div class="inventory-page-header__filters">
-        <fieldset class="inventory-table__warehouse-filters">
+<div class="storefront-catalog-page">
+    <div class="storefront-catalog-page__header">
+        <fieldset class="inventory-table__warehouse-filters storefront-catalog-page__warehouse" data-datatable-state-refresh="true">
             <legend class="visually-hidden">@(Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse")</legend>
             <label class="inventory-table__warehouse-filter" for="storefrontWarehouseKasmirFilter">
                 <input id="storefrontWarehouseKasmirFilter" type="checkbox" checked />
@@ -70,12 +351,15 @@
                 <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
             </label>
         </fieldset>
+
+        <h2 class="storefront-catalog-page__title">@Inventar.Resources.Resource.InventoryItems</h2>
+
         @if (!isUser)
         {
-            <div class="inventory-table__type-filters">
+            <div class="inventory-table__type-filters storefront-catalog-page__type-filters" data-datatable-state-refresh="true">
                 <label class="inventory-table__type-filter" for="storefrontTypeFilterUnit">
                     <input id="storefrontTypeFilterUnit" type="checkbox" checked />
-                    <span>unit</span>
+                    <span>@unitText</span>
                 </label>
                 <label class="inventory-table__type-filter" for="storefrontTypeFilterM2">
                     <input id="storefrontTypeFilterM2" type="checkbox" checked />
@@ -84,9 +368,9 @@
             </div>
         }
     </div>
-</div>
 
-<div class="storefront-catalog-mobile-zoom">
+    <div class="storefront-catalog-page__surface">
+        <div class="storefront-catalog-mobile-zoom">
 <table id="TepisiTable" class="table stripe tabela inventory-table" style="font-weight:500">
     <thead>
         <tr>
@@ -111,24 +395,24 @@
         </tr>
 
         <tr class="filters">
-            <th><input style="width:2rem" data-column-index="0" disabled></th>
-            <th><input style="width:5rem" data-column-index="1" placeholder="Id"></th>
-            <th><input style="width:5rem" data-column-index="2" placeholder="ProductNumber"></th>
-            <th><input style="width:7.5rem" data-column-index="3" placeholder="Name"></th>
-            <th><input style="width:5rem" data-column-index="4" placeholder="Model"></th>
-            <th><input style="width:7.5rem" data-column-index="5" placeholder="Color"></th>
-            <th><input style="width:5rem" data-column-index="6" placeholder="Size"></th>
-            <th><input style="width:6rem" data-column-index="7" placeholder="Remaining"></th>
-            <th><input style="width:5rem" data-column-index="8" placeholder="m2"></th>
-            <th><input style="width:5rem" data-column-index="9" placeholder="M2Total"></th>
-            <th><input style="width:5rem" data-column-index="10" placeholder="Price"></th>
-            <th><input style="width:6rem" data-column-index="11" placeholder="Online"></th>
-            <th><input style="width:5rem" data-column-index="12" placeholder="Qty"></th>
-            <th><input style="width:5rem" data-column-index="13" placeholder="Reserved"></th>
-            <th><input style="width:5rem" data-column-index="14" placeholder="Available"></th>
-            <th><input style="width:5rem" data-column-index="15" placeholder="UnID"></th>
-            <th><input style="width:5rem" data-column-index="16" placeholder="Published"></th>
-            <th><input style="width:5rem" data-column-index="17" disabled></th>
+            <th><input class="storefront-catalog-filter-input" style="width:2rem" data-column-index="0" disabled></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="1"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="2"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:7.5rem" data-column-index="3"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="4"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:7.5rem" data-column-index="5"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="6"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:6rem" data-column-index="7"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="8"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="9"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="10"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:6rem" data-column-index="11"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="12"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="13"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="14"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="15"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="16"></th>
+            <th><input class="storefront-catalog-filter-input" style="width:5rem" data-column-index="17" disabled></th>
         </tr>
     </thead>
 
@@ -206,7 +490,7 @@
                     }
                 </td>
 
-                <td>@effectiveQuantity</td>
+                <td data-order="@effectiveQuantity">@effectiveQuantity</td>
                 <td>@(reservedDisplay.TryGetValue(item.Id, out var reservedValue) ? reservedValue : item.ReservedQuantity.ToString())</td>
                 <td>@availableQuantity</td>
                 <td>@item.UnID</td>
@@ -215,15 +499,23 @@
                 <td>
                     @if (User.IsInRole("admin") || User.IsInRole("superadmin"))
                     {
-                        <a asp-controller="StorefrontCatalog" asp-action="Edit" asp-route-id="@item.Id">@Inventar.Resources.Resource.Edit</a>
-                        <a asp-controller="StorefrontCatalog" asp-action="Delete" asp-route-id="@item.Id">@Inventar.Resources.Resource.Delete</a>
+                        <a class="storefront-catalog-index__edit-product-link"
+                           asp-controller="StorefrontCatalog"
+                           asp-action="Edit"
+                           asp-route-id="@item.Id"
+                           title="@Inventar.Resources.Resource.Edit"
+                           aria-label="@Inventar.Resources.Resource.Edit">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            <span class="visually-hidden">@Inventar.Resources.Resource.Edit</span>
+                        </a>
                     }
                 </td>
             </tr>
         }
     </tbody>
 </table>
-</div>
+        </div>
+    </div>
 
 <div class="inventory-summary-bar">
     @if (canSeeInventoryTotals)
@@ -238,7 +530,7 @@
             <span>@Inventar.Resources.Resource.M2Total: <span id="totalM2">0.00</span></span>
         </div>
     }
-    <div class="inventory-legend" aria-label="Storefront catalog row colors legend">
+    <div class="inventory-legend" aria-label="@(Inventar.Resources.Resource.ResourceManager.GetString("StorefrontCatalogRowColorsLegend") ?? "Storefront catalog row colors legend")">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--po-mjeri"></span>@Inventar.Resources.Resource.PerMeasureProduct</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity &lt; 0</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--empty"></span>@Inventar.Resources.Resource.Quantity 0</span>
@@ -249,9 +541,12 @@
 
 @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
 {
-    <a class="btn btn-primary btn-success" href="/InventoryItem/Create">@Inventar.Resources.Resource.AddNewProduct</a>
-    <button id="downloadPDF" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
+    <div class="storefront-catalog-page__actions">
+        <a class="btn btn-primary storefront-catalog-page__action storefront-catalog-page__action--create" href="/InventoryItem/Create">@Inventar.Resources.Resource.AddNewProduct</a>
+        <button id="downloadPDF" class="btn btn-primary storefront-catalog-page__action storefront-catalog-page__action--pdf">@Inventar.Resources.Resource.PrintPDF</button>
+    </div>
 }
+</div>
 
 @{
     var priceVisible = isAdminLike;
@@ -289,9 +584,83 @@
             var typeFilterM2 = $('#storefrontTypeFilterM2');
             var warehouseKasmirFilter = $('#storefrontWarehouseKasmirFilter');
             var warehouseNagradaFilter = $('#storefrontWarehouseNagradaFilter');
+            var storefrontTableDataUrl = '@Url.Action("IndexTableData", "StorefrontCatalog")';
+            var storefrontTotals = { quantityPerM2: 0, quantityPerUnit: 0, available: 0, m2: 0 };
+            var table = null;
+
+            function rowsFromHtml(rowsHtml) {
+                var body = document.createElement('tbody');
+                body.innerHTML = rowsHtml || '';
+                return Array.from(body.rows).map(function (row) {
+                    var data = { DT_RowClass: row.className, DT_RowAttr: {} };
+                    Array.from(row.attributes).forEach(function (attribute) {
+                        if (attribute.name !== 'class') {
+                            data.DT_RowAttr[attribute.name] = attribute.value;
+                        }
+                    });
+                    Array.from(row.cells).forEach(function (cell, index) {
+                        data[index] = cell.innerHTML;
+                    });
+                    return data;
+                });
+            }
+
+            function storefrontRequest(data, exportAll) {
+                var order = data?.order?.[0] || table?.order?.()[0] || [12, 'desc'];
+                function filterAt(columnIndex) {
+                    return table?.column(columnIndex).search() || '';
+                }
+
+                function exactFilterAt(columnIndex) {
+                    return $('.storefront-catalog-filter-input[data-column-index="' + columnIndex + '"]')
+                        .get(0)?.dataset.exactFilterValue || '';
+                }
+
+                return {
+                    draw: data?.draw || 0,
+                    start: exportAll ? 0 : (data?.start || 0),
+                    length: exportAll ? -1 : (data?.length || 25),
+                    orderColumn: order.column ?? order[0] ?? 12,
+                    orderDirection: order.dir ?? order[1] ?? 'desc',
+                    exportAll: Boolean(exportAll),
+                    includeKasmir: warehouseKasmirFilter.is(':checked'),
+                    includeNagrada: warehouseNagradaFilter.is(':checked'),
+                    includeUnit: !typeFilterUnit.length || typeFilterUnit.is(':checked'),
+                    includeM2: !typeFilterM2.length || typeFilterM2.is(':checked'),
+                    filterId: filterAt(1),
+                    filterProductNumber: filterAt(2),
+                    filterName: filterAt(3),
+                    filterModel: filterAt(4),
+                    filterColor: filterAt(5),
+                    exactProductNumber: exactFilterAt(2),
+                    exactName: exactFilterAt(3),
+                    exactModel: exactFilterAt(4),
+                    exactColor: exactFilterAt(5),
+                    filterSize: filterAt(6),
+                    filterRemainingSize: filterAt(7),
+                    filterM2: filterAt(8),
+                    filterM2Total: filterAt(9),
+                    filterPrice: filterAt(10),
+                    filterOnlinePrice: filterAt(11),
+                    filterQuantity: filterAt(12),
+                    filterReserved: filterAt(13),
+                    filterAvailable: filterAt(14),
+                    filterUnId: filterAt(15),
+                    filterPublished: filterAt(16)
+                };
+            }
+
+            window.InventarStorefrontCatalogTable = {
+                dataUrl: storefrontTableDataUrl,
+                request: storefrontRequest
+            };
 
             $.fn.dataTable.ext.search.push(function (settings, _data, dataIndex) {
                 if (settings.nTable.id !== 'TepisiTable') {
+                    return true;
+                }
+
+                if (settings.oFeatures.bServerSide) {
                     return true;
                 }
 
@@ -323,61 +692,67 @@
                     : typeFilterUnit.is(':checked');
             });
 
-            var table = $('#TepisiTable').DataTable({
+            table = $('#TepisiTable').DataTable({
+                serverSide: true,
+                processing: false,
                 paging: true,
                 pageLength: 25,
-                order: [[1, "desc"]],
+                order: [[12, "desc"]],
                 orderCellsTop: true,
                 fixedHeader: true,
-                columnDefs: @Html.Raw(visibilityJson)
+                layout: {
+                    topStart: 'pageLength',
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
+                columnDefs: @Html.Raw(visibilityJson),
+                ajax: {
+                    url: storefrontTableDataUrl,
+                    data: function (data) {
+                        return storefrontRequest(data, false);
+                    },
+                    dataSrc: function (json) {
+                        storefrontTotals = json.totals || storefrontTotals;
+                        window.InventarTableFilterOptions?.set(document.getElementById('TepisiTable'), json.filterOptions);
+                        return rowsFromHtml(json.rowsHtml);
+                    }
+                }
             });
 
-            $('#TepisiTable thead tr:eq(1) th').each(function () {
-                var input = $('input', this);
-                if (input.length === 0) return;
+            // Sorting remains available by clicking the column header itself.
+            $('#TepisiTable thead tr:first-child .dt-column-order').remove();
 
-                input.on('keyup change', function () {
-                    var columnIndex = parseInt(input.data('column-index'), 10);
-                    if (!Number.isInteger(columnIndex)) {
+            $(document)
+                .off('keyup change.storefrontCatalogFilters', '.storefront-catalog-filter-input')
+                .on('keyup change.storefrontCatalogFilters', '.storefront-catalog-filter-input', function () {
+                    var input = $(this);
+                    if (input.is(':disabled')) {
                         return;
                     }
 
-                    if (table.column(columnIndex).visible()) {
-                        table.column(columnIndex).search(this.value).draw();
+                    var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                    if (Number.isNaN(columnIndex) || !table.column(columnIndex).visible()) {
+                        return;
                     }
+
+                    $('.storefront-catalog-filter-input[data-column-index="' + columnIndex + '"]')
+                        .not(this)
+                        .val(input.val());
+
+                    table.column(columnIndex).search(input.val()).draw();
                 });
-            });
 
             function updateTotals() {
-                var totalQuantityPerM2 = 0;
-                var totalQuantityPerUnit = 0;
-                var totalAvailable = 0;
-                var totalM2 = 0;
-
-                table.rows({ filter: 'applied' }).every(function () {
-                    var value = this.data();
-                    var rowNode = this.node();
-                    var quantity = window.InventarNumber.parseUiNumber(value[@totalQuantityColumnIndex]);
-
-                    if (rowNode && rowNode.dataset.quantityType === 'm2') {
-                        totalQuantityPerM2 += quantity;
-                    } else {
-                        totalQuantityPerUnit += quantity;
-                    }
-
-                    totalAvailable += window.InventarNumber.parseUiNumber(value[@totalAvailableColumnIndex]);
-                    totalM2 += window.InventarNumber.parseUiNumber(value[@totalM2ColumnIndex]);
-                });
-
-                $('#totalQuantityPerM2').text(totalQuantityPerM2);
-                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
-                $('#totalAvailable').text(totalAvailable);
-                $('#totalM2').text(totalM2.toFixed(2));
+                $('#totalQuantityPerM2').text(storefrontTotals.quantityPerM2 || 0);
+                $('#totalQuantityPerUnit').text(storefrontTotals.quantityPerUnit || 0);
+                $('#totalAvailable').text(storefrontTotals.available || 0);
+                $('#totalM2').text(Number(storefrontTotals.m2 || 0).toFixed(2));
             }
             table.on('draw', function () {
                 updateTotals();
 
-                let counter = 1;
+                let counter = table.page.info().start + 1;
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
                     var rowNumber = counter++;
                     var firstCell = $('td:eq(0)', this.node());
@@ -390,6 +765,7 @@
                         table.cell(this.index(), 0).data(rowNumber);
                     }
                 });
+
             });
 
             typeFilterUnit.add(typeFilterM2).on('change', function () {
@@ -406,7 +782,6 @@
             });
 
             updateTotals();
-            table.draw();
         });
     </script>
 
@@ -418,6 +793,10 @@
                 var typeFilterUnit = $('#storefrontTypeFilterUnit');
                 var typeFilterM2 = $('#storefrontTypeFilterM2');
                 var table = $('#TepisiTable').DataTable();
+                var paging = window.InventarStorefrontCatalogTable;
+                if (!paging) {
+                    return;
+                }
                 var visibleColumnIndexes = table
                     .columns()
                     .indexes()
@@ -431,23 +810,24 @@
                     return $('<div>').html(value ?? '').text().trim();
                 }
 
-                var data = [];
-                var rowQuantityPerM2Values = [];
-                var rowQuantityPerUnitValues = [];
-
-                table.rows({ search: 'applied', order: 'applied' }).every(function () {
-                    var rowNode = this.node();
-                    var rowDataSource = this.data();
-                    var rowData = [];
-
-                    visibleColumnIndexes.forEach(function (columnIndex) {
-                        rowData.push(getPlainText(rowDataSource[columnIndex]));
+                var button = $(this).prop('disabled', true);
+                $.getJSON(paging.dataUrl, paging.request(null, true)).done(function (response) {
+                    var exportBody = document.createElement('tbody');
+                    exportBody.innerHTML = response.rowsHtml || '';
+                    var exportRows = Array.from(exportBody.rows);
+                    var data = exportRows.map(function (row, rowIndex) {
+                        return visibleColumnIndexes.map(function (columnIndex) {
+                            return columnIndex === 0
+                                ? String(rowIndex + 1)
+                                : getPlainText(row.cells[columnIndex]?.innerHTML);
+                        });
                     });
-
-                    data.push(rowData);
-                    rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
-                    rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
-                });
+                    var rowQuantityPerM2Values = exportRows.map(function (row) {
+                        return parseInt(row.dataset.quantityPerM2Value || '0', 10) || 0;
+                    });
+                    var rowQuantityPerUnitValues = exportRows.map(function (row) {
+                        return parseInt(row.dataset.quantityPerUnitValue || '0', 10) || 0;
+                    });
 
                 var filters = {};
                 visibleColumnIndexes.forEach(function (columnIndex, pdfIndex) {
@@ -480,10 +860,10 @@
                     return getPlainText($(table.column(columnIndex).header()).text());
                 });
 
-                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
-                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantityPerM2 = Number(response.totals?.quantityPerM2 || 0);
+                var totalQuantityPerUnit = Number(response.totals?.quantityPerUnit || 0);
                 var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
-                var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
+                var totalM2 = Number(response.totals?.m2 || 0);
 
                 $.ajax({
                     url: '@Url.Action("GenerateInventoryPDF", "Pdf")',
@@ -510,7 +890,13 @@
                         link.href = window.URL.createObjectURL(blob);
                         link.download = 'Inventar.pdf';
                         link.click();
+                    },
+                    complete: function () {
+                        button.prop('disabled', false);
                     }
+                });
+                }).fail(function () {
+                    button.prop('disabled', false);
                 });
             });
         });

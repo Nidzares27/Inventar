@@ -9,12 +9,12 @@
     var warehouse = resourceManager.GetString("Warehouse") ?? "Warehouse";
 }
 
-<div class="modal fade" id="newTableWarehouseSelectionModal" tabindex="-1" aria-labelledby="newTableWarehouseSelectionModalLabel" aria-hidden="true">
+<div class="modal fade inventory-report-modal" id="newTableWarehouseSelectionModal" tabindex="-1" aria-labelledby="newTableWarehouseSelectionModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="newTableWarehouseSelectionModalLabel">@title</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
             </div>
             <div class="modal-body">
                 <p>@instruction</p>

@@ -206,7 +206,8 @@ public class StorefrontPoMjeriAllocationService
 
         var soldLengths = await _context.Prodaje
             .AsNoTracking()
-            .Where(sale => productIds.Contains(sale.TepihId) && !sale.Disabled)
+            // Keep archived completed cuts unavailable when planning storefront allocations.
+            .Where(sale => productIds.Contains(sale.TepihId))
             .GroupBy(sale => sale.TepihId)
             .Select(group => new
             {

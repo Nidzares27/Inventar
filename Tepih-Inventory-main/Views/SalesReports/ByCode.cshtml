@@ -16,6 +16,10 @@
                 : "Sve vrijeme";
     var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
     var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["WarehouseReportIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["WarehouseReportIncludeM2"] ?? true;
+    var byProductNumberExcelLabel = Inventar.Resources.Resource.ResourceManager.GetString("ByProductNumberExcel")
+        ?? "By Product Number - Excel";
 
     var groupsJson = JsonSerializer.Serialize(
         Model.Groups.Select(group => new
@@ -29,6 +33,7 @@
             productRows = group.ProductRows.Select(productRow => new
             {
                 productName = productRow.ProductName,
+                isDisabled = productRow.IsProductDisabled,
                 totalM2 = productRow.TotalM2,
                 totalQuantity = productRow.TotalQuantity,
                 totalQuantityPerM2 = productRow.TotalQuantityPerM2,
@@ -60,6 +65,8 @@
     <form method="get" class="inventory-report-date-filter" id="salesCodeDateFilterForm">
         <input type="hidden" name="includeKasmir" value="@includeKasmir.ToString().ToLowerInvariant()" />
         <input type="hidden" name="includeNagrada" value="@includeNagrada.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="includeUnit" value="@includeUnit.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="includeM2" value="@includeM2.ToString().ToLowerInvariant()" />
         <div class="inventory-report-date-filter__field">
             <label for="salesCodeStartDate">@Inventar.Resources.Resource.StartDate</label>
             <input type="date"
@@ -82,7 +89,7 @@
         </div>
         @if (Model.StartDate.HasValue || Model.EndDate.HasValue)
         {
-            <a href="@Url.Action("ByCode", new { includeKasmir, includeNagrada })" class="btn btn-outline-secondary inventory-report-date-filter__clear">
+            <a href="@Url.Action("ByCode", new { includeKasmir, includeNagrada, includeUnit, includeM2 })" class="btn btn-outline-secondary inventory-report-date-filter__clear">
                 @Inventar.Resources.Resource.ClearFilters
             </a>
         }
@@ -167,7 +174,7 @@
                         {
                             var productRow = productRows[index];
 
-                            <tr class="inventory-report-row">
+                            <tr class="inventory-report-row @(productRow.IsProductDisabled ? "sale-row--disabled" : string.Empty)">
                                 @if (index == 0)
                                 {
                                     <td class="inventory-report-table__name-cell" rowspan="@group.RowSpan">
@@ -211,6 +218,7 @@
         <div class="inventory-report-actions">
             <button type="button" id="printSelectedPdf" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
             <button type="button" id="createSelectedExcel" class="btn btn-success">Excel</button>
+            <button type="button" id="createByProductNumberExcel" class="btn btn-success">@byProductNumberExcelLabel</button>
         </div>
     </section>
 </div>
@@ -237,6 +245,7 @@
             const uncheckAllKeysButton = document.getElementById('uncheckAllKeys');
             const printSelectedPdfButton = document.getElementById('printSelectedPdf');
             const createSelectedExcelButton = document.getElementById('createSelectedExcel');
+            const createByProductNumberExcelButton = document.getElementById('createByProductNumberExcel');
             const printCustomPdfButton = document.getElementById('printCustomPdf');
             const createCustomExcelButton = document.getElementById('createCustomExcel');
             const mainGrandTotalM2 = document.getElementById('mainGrandTotalM2');
@@ -356,7 +365,7 @@
                         : [{ productName: '-', totalM2: group.totalM2, totalQuantity: group.totalQuantity }];
 
                     const productRowsHtml = productRows.map((row, index) => `
-                        <tr>
+                        <tr class="${row.isDisabled ? 'sale-row--disabled' : ''}">
                             ${index === 0 ? `
                                 <td class="inventory-report-table__name-cell" rowspan="${productRows.length + 1}">
                                     <div class="inventory-report-name-delete">
@@ -558,6 +567,26 @@
                         startDate: startDateInput?.value || null,
                         endDate: endDateInput?.value || null
                     }, 'Izvjestaj_po_sifri.xlsx');
+                } catch (error) {
+                    alert(error.message);
+                }
+            });
+
+            createByProductNumberExcelButton.addEventListener('click', async function () {
+                const selectedKeys = getSelectedMainKeys();
+                if (selectedKeys.length === 0) {
+                    alert('Odaberite bar jednu sifru za Excel.');
+                    return;
+                }
+
+                try {
+                    await downloadReport('@Url.Action("ExportCodeByProductNumberExcel", "SalesReports")', {
+                        heading: 'Izvjestaj po sifri',
+                        keys: selectedKeys,
+                        useCustomTable: false,
+                        startDate: startDateInput?.value || null,
+                        endDate: endDateInput?.value || null
+                    }, 'Izvjestaj_po_sifri_m2_i_kolicina.xlsx');
                 } catch (error) {
                     alert(error.message);
                 }

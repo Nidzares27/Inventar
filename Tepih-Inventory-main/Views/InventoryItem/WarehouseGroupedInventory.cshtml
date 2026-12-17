@@ -1,0 +1,591 @@
+@using System.Text.Json
+@model Inventar.ViewModels.Inventory.WarehouseGroupedInventoryViewModel
+@inject Microsoft.AspNetCore.Identity.UserManager<Inventar.Models.AppUser> InventoryUserManager
+@{
+    var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
+    var isEmployee = User.IsInRole("employee");
+    var canSeeInventoryTotals = isAdminLike || (isEmployee && (await InventoryUserManager.GetUserAsync(User))?.CanViewInventoryTotals == true);
+    var canPrintPdf = User.Identity?.IsAuthenticated == true && (isAdminLike || isEmployee);
+    var includeUnit = (bool?)ViewData["WarehouseGroupedInventoryIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["WarehouseGroupedInventoryIncludeM2"] ?? true;
+    var title = ViewData["WarehouseGroupedInventoryTitle"] as string ?? Model.Warehouse;
+    var unitText = Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit";
+    var piecesAbbreviation = Inventar.Resources.Resource.PiecesAbbreviation;
+    var pdfWarehouseName = string.Equals(Model.Warehouse, Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.Ordinal)
+        ? "Kašmir Magacin"
+        : "Nagrada Magacin";
+    var filterOptionsJson = JsonSerializer.Serialize(Model.Groups.Select(group => new
+    {
+        productNumber = group.ProductNumber,
+        productName = group.ProductName
+    }));
+}
+
+<style>
+    .warehouse-grouped-inventory-page {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .warehouse-grouped-inventory-page h2 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .warehouse-grouped-inventory__page-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0.35rem 0.9rem;
+    }
+
+    .warehouse-grouped-inventory__page-header h2 {
+        grid-column: 2;
+        margin: 0;
+        text-align: center;
+    }
+
+    .warehouse-grouped-inventory__page-header .inventory-table__type-filters {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .warehouse-grouped-inventory-page .inventory-table__type-filters {
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #WarehouseGroupedInventoryTable th,
+    #WarehouseGroupedInventoryTable td {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+    }
+
+    /* Keep header click sorting, without the separate arrow button consuming column width. */
+    #WarehouseGroupedInventoryTable thead tr:first-child .dt-column-order {
+        display: none !important;
+    }
+
+    #WarehouseGroupedInventoryTable thead tr.filters input,
+    .warehouse-grouped-inventory-page .dt-search input,
+    .warehouse-grouped-inventory-page .dataTables_filter input,
+    .warehouse-grouped-inventory-page .dt-length select,
+    .warehouse-grouped-inventory-page .dataTables_length select {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    @@media (max-width: 768px) {
+        .warehouse-grouped-inventory-mobile-zoom {
+            zoom: 0.48;
+        }
+
+        .warehouse-grouped-inventory-page {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .warehouse-grouped-inventory-mobile-zoom,
+        #WarehouseGroupedInventoryTable_wrapper,
+        #WarehouseGroupedInventoryTable {
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+
+        #WarehouseGroupedInventoryTable {
+            width: 100% !important;
+        }
+
+        .warehouse-grouped-inventory__page-header {
+            gap: 0.3rem;
+            margin-right: 0.2rem;
+            margin-left: 0.2rem;
+        }
+
+        .warehouse-grouped-inventory__page-header h2 {
+            font-size: 1rem;
+        }
+
+        .warehouse-grouped-inventory-page .inventory-table__type-filters {
+            gap: 0.28rem;
+            padding: 0.2rem;
+            font-size: 0.76rem;
+        }
+
+        #WarehouseGroupedInventoryTable {
+            font-size: x-large;
+        }
+
+        #WarehouseGroupedInventoryTable th,
+        #WarehouseGroupedInventoryTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #WarehouseGroupedInventoryTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #WarehouseGroupedInventoryTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #WarehouseGroupedInventoryTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #WarehouseGroupedInventoryTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper > .dt-layout-row:first-child,
+        #WarehouseGroupedInventoryTable_wrapper > .row:first-child {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            column-gap: 0.35rem;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper > .dt-layout-row:first-child .dt-layout-start,
+        #WarehouseGroupedInventoryTable_wrapper > .row:first-child .dataTables_length {
+            justify-self: start;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper > .dt-layout-row:first-child .dt-layout-end,
+        #WarehouseGroupedInventoryTable_wrapper > .row:first-child .dataTables_filter {
+            justify-self: end;
+            margin: 0;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper .dt-length,
+        #WarehouseGroupedInventoryTable_wrapper .dt-search,
+        #WarehouseGroupedInventoryTable_wrapper .dt-info,
+        #WarehouseGroupedInventoryTable_wrapper .dt-paging,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_length,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_filter,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_info,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper .dt-length select,
+        #WarehouseGroupedInventoryTable_wrapper .dt-search input,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_length select,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_filter input {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #WarehouseGroupedInventoryTable_wrapper .dt-paging .dt-paging-button,
+        #WarehouseGroupedInventoryTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+    }
+
+    .warehouse-grouped-inventory__m2-value {
+        color: #008000;
+        font-weight: 700;
+    }
+
+    .warehouse-grouped-inventory__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 0.85rem 0.35rem 0;
+    }
+
+    .warehouse-grouped-inventory__actions .btn {
+        border-radius: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .warehouse-grouped-inventory__actions .btn:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
+    }
+</style>
+
+<div class="container-fluid warehouse-grouped-inventory-page inventory-mobile-full-bleed">
+    <div class="warehouse-grouped-inventory__page-header">
+        <h2>@title</h2>
+        <div class="inventory-table__type-filters" data-datatable-state-ignore="true">
+            <label class="inventory-table__type-filter" for="warehouseGroupedTypeFilterUnit">
+                <input id="warehouseGroupedTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter" for="warehouseGroupedTypeFilterM2">
+                <input id="warehouseGroupedTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="warehouse-grouped-inventory-mobile-zoom">
+        <table id="WarehouseGroupedInventoryTable" class="table stripe tabela inventory-table @(isEmployee ? "inventory-table--role-large-text" : string.Empty)" style="font-weight:500">
+            <thead>
+                <tr>
+                    <th class="d-none" aria-hidden="true"></th>
+                    <th class="d-none" aria-hidden="true"></th>
+                    <th>@Inventar.Resources.Resource.ProductNumber</th>
+                    <th>@Inventar.Resources.Resource.Name</th>
+                    <th>@Inventar.Resources.Resource.QuantityOrM2</th>
+                </tr>
+                <tr class="filters">
+                    <th class="d-none"><input disabled /></th>
+                    <th class="d-none"><input disabled /></th>
+                    <th>
+                        <div class="inventar-filter-combobox" data-warehouse-grouped-combobox="productNumber">
+                            <input type="hidden" id="warehouseGroupedProductNumberValue" data-column-index="2" />
+                            <input id="warehouseGroupedProductNumber"
+                                   type="text"
+                                   class="form-control inventar-filter-combobox__input"
+                                   autocomplete="off" />
+                            <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                            </div>
+                        </div>
+                    </th>
+                    <th>
+                        <div class="inventar-filter-combobox" data-warehouse-grouped-combobox="productName">
+                            <input type="hidden" id="warehouseGroupedProductNameValue" data-column-index="3" />
+                            <input id="warehouseGroupedProductName"
+                                   type="text"
+                                   class="form-control inventar-filter-combobox__input"
+                                   autocomplete="off" />
+                            <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                            </div>
+                        </div>
+                    </th>
+                    <th><input class="warehouse-grouped-inventory-filter" data-column-index="4" /></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var group in Model.Groups)
+                {
+                    var rowClass = group.IsPoMjeriGroup
+                        ? "inventory-row--po-mjeri"
+                        : group.TotalQuantity < 0
+                            ? "inventory-row--negative"
+                            : group.TotalQuantity == 0
+                                ? "inventory-row--empty"
+                                : group.TotalQuantity <= 2
+                                    ? "inventory-row--low"
+                                    : "inventory-row--healthy";
+
+                    <tr class="inventory-row @rowClass"
+                        data-quantity-per-m2-value="@group.TotalQuantityPerM2"
+                        data-quantity-per-unit-value="@group.TotalQuantityPerUnit"
+                        data-has-m2-products="@group.HasM2Products.ToString().ToLowerInvariant()"
+                        data-has-unit-products="@group.HasUnitProducts.ToString().ToLowerInvariant()"
+                        data-m2-total-value="@(group.TotalM2.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))">
+                        <td class="d-none" data-order="@(group.HasZeroQuantityOrM2 ? "1" : "0")"></td>
+                        <td class="d-none" data-order="@(group.HasM2Products ? "0" : "1")"></td>
+                        <td>@group.ProductNumber</td>
+                        <td>@group.ProductName</td>
+                        <td data-order="@(group.HasM2Products && !group.HasUnitProducts ? group.TotalM2.ToString(System.Globalization.CultureInfo.InvariantCulture) : group.TotalQuantityPerUnit.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                            @if (group.HasM2Products)
+                            {
+                                <span class="warehouse-grouped-inventory__m2-value">@(group.TotalM2.ToString("0.00")) m²</span>
+                            }
+                            @if (group.HasM2Products && group.HasUnitProducts)
+                            {
+                                <span> | </span>
+                            }
+                            @if (group.HasUnitProducts)
+                            {
+                                <span>@group.TotalQuantityPerUnit @piecesAbbreviation</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="inventory-summary-bar">
+        @if (canSeeInventoryTotals)
+        {
+            <div class="inventory-summary-bar__totals">
+                <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): <span id="warehouseGroupedTotalQuantityPerM2">0</span></span>
+                <span>|</span>
+                <span>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): <span id="warehouseGroupedTotalQuantityPerUnit">0</span></span>
+                <span>|</span>
+                <span>@Inventar.Resources.Resource.M2Total: <span id="warehouseGroupedTotalM2">0.00</span></span>
+            </div>
+        }
+        <div class="inventory-legend" aria-label="@(Inventar.Resources.Resource.ResourceManager.GetString("InventoryRowColorsLegend") ?? "Inventory row colors legend")">
+            <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--po-mjeri"></span>@Inventar.Resources.Resource.PerMeasureProduct</span>
+            <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--negative"></span>@Inventar.Resources.Resource.Quantity &lt; 0</span>
+            <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--empty"></span>@Inventar.Resources.Resource.Quantity 0</span>
+            <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--low"></span>@Inventar.Resources.Resource.Quantity 1-2</span>
+            <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--healthy"></span>@Inventar.Resources.Resource.Quantity &gt; 2</span>
+        </div>
+    </div>
+
+    <div class="warehouse-grouped-inventory__actions">
+        @if (canPrintPdf)
+        {
+            <button id="downloadWarehouseGroupedInventoryPdf" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
+        }
+        <a asp-action="WarehouseList"
+           asp-route-warehouse="@Model.Warehouse"
+           asp-route-includeUnit="@includeUnit"
+           asp-route-includeM2="@includeM2"
+           class="btn btn-outline-primary">
+            @(Inventar.Resources.Resource.ResourceManager.GetString("List") ?? "List")
+        </a>
+        <a asp-action="WarehouseProductNumberSummary"
+           asp-route-warehouse="@Model.Warehouse"
+           asp-route-includeUnit="@includeUnit"
+           asp-route-includeM2="@includeM2"
+           class="btn btn-outline-primary">
+            @(Inventar.Resources.Resource.ProductNumber + " + " + Inventar.Resources.Resource.QuantityOrM2)
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const zeroValueOrderColumnIndex = 0;
+            const typeOrderColumnIndex = 1;
+            const productNumberColumnIndex = 2;
+            const productNameColumnIndex = 3;
+            const quantityM2ColumnIndex = 4;
+            const pdfWarehouseName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pdfWarehouseName));
+            const piecesAbbreviation = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(piecesAbbreviation));
+            const table = $('#WarehouseGroupedInventoryTable').DataTable({
+                paging: true,
+                pageLength: 25,
+                layout: {
+                    topStart: 'pageLength',
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
+                orderFixed: {
+                    pre: [[zeroValueOrderColumnIndex, 'asc'], [typeOrderColumnIndex, 'asc']]
+                },
+                order: [[productNumberColumnIndex, 'asc'], [productNameColumnIndex, 'asc']],
+                orderCellsTop: true,
+                fixedHeader: true,
+                columnDefs: [
+                    { targets: [zeroValueOrderColumnIndex, typeOrderColumnIndex], visible: false, searchable: false }
+                ]
+            });
+
+            $('#WarehouseGroupedInventoryTable thead tr:first-child .dt-column-order').remove();
+
+            const typeFilterUnit = $('#warehouseGroupedTypeFilterUnit');
+            const typeFilterM2 = $('#warehouseGroupedTypeFilterM2');
+
+            $(document)
+                .off('keyup change.warehouseGroupedInventoryFilters', '.warehouse-grouped-inventory-filter')
+                .on('keyup change.warehouseGroupedInventoryFilters', '.warehouse-grouped-inventory-filter', function () {
+                    const input = $(this);
+                    const columnIndex = parseInt(input.attr('data-column-index'), 10);
+                    if (Number.isNaN(columnIndex)) {
+                        return;
+                    }
+
+                    $('.warehouse-grouped-inventory-filter[data-column-index="' + columnIndex + '"]')
+                        .not(this)
+                        .val(input.val());
+                    table.column(columnIndex).search(input.val()).draw();
+                });
+
+            $('#warehouseGroupedProductNumberValue, #warehouseGroupedProductNameValue')
+                .on('inventar-dropdown-selection', function () {
+                    const columnIndex = parseInt(this.dataset.columnIndex || '', 10);
+                    if (!Number.isNaN(columnIndex)) {
+                        table.column(columnIndex).search(this.value || '').draw();
+                    }
+                });
+
+            window.InventarDependentDropdowns?.init({
+                rows: @Html.Raw(filterOptionsJson),
+                emptyText: '@Inventar.Resources.Resource.NoResultsFound',
+                fields: [
+                    {
+                        key: 'productNumber',
+                        inputId: 'warehouseGroupedProductNumber',
+                        wrapperSelector: '[data-warehouse-grouped-combobox="productNumber"]',
+                        preferExactMatch: false
+                    },
+                    {
+                        key: 'productName',
+                        inputId: 'warehouseGroupedProductName',
+                        wrapperSelector: '[data-warehouse-grouped-combobox="productName"]',
+                        preferExactMatch: false
+                    }
+                ]
+            });
+
+            function updateTotals() {
+                let totalQuantityPerM2 = 0;
+                let totalQuantityPerUnit = 0;
+                let totalM2 = 0;
+
+                $(table.rows({ filter: 'applied' }).nodes()).each(function () {
+                    totalQuantityPerM2 += window.InventarNumber.parseUiNumber(this.dataset.quantityPerM2Value || '0');
+                    totalQuantityPerUnit += window.InventarNumber.parseUiNumber(this.dataset.quantityPerUnitValue || '0');
+                    totalM2 += window.InventarNumber.parseUiNumber(this.dataset.m2TotalValue || '0');
+                });
+
+                $('#warehouseGroupedTotalQuantityPerM2').text(totalQuantityPerM2);
+                $('#warehouseGroupedTotalQuantityPerUnit').text(totalQuantityPerUnit);
+                $('#warehouseGroupedTotalM2').text(totalM2.toFixed(2));
+            }
+
+            table.on('draw', updateTotals);
+            updateTotals();
+
+            function reloadWithTypeFilters() {
+                const url = new URL(window.location.href);
+                url.searchParams.set('includeUnit', typeFilterUnit.is(':checked'));
+                url.searchParams.set('includeM2', typeFilterM2.is(':checked'));
+                window.location.assign(url.toString());
+            }
+
+            typeFilterUnit.add(typeFilterM2).on('change', function () {
+                if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                    $(this).prop('checked', true);
+                    return;
+                }
+
+                reloadWithTypeFilters();
+            });
+
+            @if (canPrintPdf)
+            {
+                <text>
+                $('#downloadWarehouseGroupedInventoryPdf').on('click', function () {
+                    function getPlainText(value) {
+                        return $('<div>').html(value ?? '').text().trim();
+                    }
+
+                    function buildQuantityOrM2PdfValue(rowNode, rowDataSource) {
+                        const values = [];
+
+                        if (rowNode?.dataset.hasM2Products === 'true') {
+                            const m2Total = window.InventarNumber.parseUiNumber(rowNode.dataset.m2TotalValue || '0');
+                            values.push(m2Total.toFixed(2) + ' m²');
+                        }
+
+                        if (rowNode?.dataset.hasUnitProducts === 'true') {
+                            const quantity = parseInt(rowNode.dataset.quantityPerUnitValue || '0', 10) || 0;
+                            values.push(quantity + ' ' + piecesAbbreviation);
+                        }
+
+                        return values.length > 0
+                            ? values.join(' | ')
+                            : getPlainText(rowDataSource[quantityM2ColumnIndex]);
+                    }
+
+                    const data = [];
+                    const rowQuantityPerM2Values = [];
+                    const rowQuantityPerUnitValues = [];
+                    table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                        const rowNode = this.node();
+                        const rowDataSource = this.data();
+                        const quantityOrM2Value = buildQuantityOrM2PdfValue(rowNode, rowDataSource);
+                        data.push([
+                            getPlainText(rowDataSource[productNumberColumnIndex]),
+                            getPlainText(rowDataSource[productNameColumnIndex]),
+                            quantityOrM2Value
+                        ]);
+                        rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
+                        rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
+                    });
+
+                    const filters = {
+                        0: table.column(productNumberColumnIndex).search() || '',
+                        1: table.column(productNameColumnIndex).search() || '',
+                        2: table.column(quantityM2ColumnIndex).search() || ''
+                    };
+                    const selectedTypes = [];
+                    if (typeFilterUnit.is(':checked')) {
+                        selectedTypes.push(typeFilterUnit.closest('label').find('span').text().trim());
+                    }
+                    if (typeFilterM2.is(':checked')) {
+                        selectedTypes.push(typeFilterM2.closest('label').find('span').text().trim());
+                    }
+
+                    const totalQuantityPerM2 = parseInt($('#warehouseGroupedTotalQuantityPerM2').text(), 10) || 0;
+                    const totalQuantityPerUnit = parseInt($('#warehouseGroupedTotalQuantityPerUnit').text(), 10) || 0;
+                    const totalM2 = window.InventarNumber.parseUiNumber($('#warehouseGroupedTotalM2').text());
+                    const productTypeFileSuffix = typeFilterUnit.is(':checked') && typeFilterM2.is(':checked')
+                        ? 'jedinica i m2'
+                        : typeFilterUnit.is(':checked')
+                            ? 'jedinica'
+                            : 'm2';
+
+                    $.ajax({
+                        url: '@Url.Action("GenerateInventoryPDF", "Pdf")',
+                        method: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({
+                            heading: $('h2').first().text(),
+                            filterSummary: selectedTypes.join(' & '),
+                            data: data,
+                            filters: filters,
+                            columnHeaders: [
+                                '@Html.Raw(Inventar.Resources.Resource.ProductNumber)',
+                                '@Html.Raw(Inventar.Resources.Resource.Name)',
+                                '@Html.Raw(Inventar.Resources.Resource.QuantityOrM2)'
+                            ],
+                            totalQuantityPerM2: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerM2" : "0"),
+                            totalQuantityPerUnit: @Html.Raw(canSeeInventoryTotals ? "totalQuantityPerUnit" : "0"),
+                            totalM2: @Html.Raw(canSeeInventoryTotals ? "totalM2" : "0"),
+                            includeTotalM2: typeFilterM2.is(':checked'),
+                            includeUnitTotals: typeFilterUnit.is(':checked'),
+                            includeM2Totals: typeFilterM2.is(':checked'),
+                            includeProductNumberSummaryTable: false,
+                            isWarehouseGroupedCompact: true,
+                            rowQuantityPerM2Values: rowQuantityPerM2Values,
+                            rowQuantityPerUnitValues: rowQuantityPerUnitValues
+                        }),
+                        xhrFields: {
+                            responseType: 'blob'
+                        },
+                        success: function (blob) {
+                            const link = document.createElement('a');
+                            link.href = window.URL.createObjectURL(blob);
+                            link.download = pdfWarehouseName + ' - Inventar - ' + productTypeFileSuffix + '.pdf';
+                            link.click();
+                        }
+                    });
+                });
+                </text>
+            }
+        });
+    </script>
+}

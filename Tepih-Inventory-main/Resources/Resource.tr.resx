@@ -186,8 +186,26 @@
   <data name="ClearCart" xml:space="preserve">
     <value>Boş sepet</value>
   </data>
+  <data name="SubtractionMode" xml:space="preserve">
+    <value>Çıkarma Modu</value>
+  </data>
+  <data name="RegularMode" xml:space="preserve">
+    <value>Normal Mod</value>
+  </data>
+  <data name="ProductNotInCartForSubtraction" xml:space="preserve">
+    <value>Seçilen ürün sepette yok.</value>
+  </data>
   <data name="ConfirmClearCart" xml:space="preserve">
     <value>Sepeti temizlemek istediginize emin misiniz?</value>
+  </data>
+  <data name="ConfirmSubtractionMode" xml:space="preserve">
+    <value>Çıkarma Moduna geçmek istiyor musunuz?</value>
+  </data>
+  <data name="ProductAddedSuccessfully" xml:space="preserve">
+    <value>Ürün başarıyla eklendi.</value>
+  </data>
+  <data name="ProductQuantitySubtractedSuccessfully" xml:space="preserve">
+    <value>Ürün miktarı başarıyla çıkarıldı.</value>
   </data>
   <data name="ClearInputs" xml:space="preserve">
     <value>Girişleri temizle</value>
@@ -273,6 +291,9 @@
   <data name="DeleteRecordsPrompt" xml:space="preserve">
     <value>Tüm satışları ve ödemeleri silmek istediğinizden emin misiniz</value>
   </data>
+  <data name="DisableOldYearExplanation" xml:space="preserve">
+    <value>Bu işlem iki yıl önceki satış ve ödeme kayıtlarını arşivler. Arşivlenen kayıtlar standart satış toplamlarına artık dahil edilmez. Envanter miktarları değişmez: satılan miktarlar envantere geri dönmez. İşlem gerçekleştirilmeden önce kararınızı onaylamanız istenir.</value>
+  </data>
   <data name="DeleteSale" xml:space="preserve">
     <value>Satışı Sil</value>
   </data>
@@ -344,6 +365,9 @@
   </data>
   <data name="GroupedPDF" xml:space="preserve">
     <value>Gruplandırılmış PDF</value>
+  </data>
+  <data name="Grouped" xml:space="preserve">
+    <value>Gruplandırılmış</value>
   </data>
   <data name="Grouping" xml:space="preserve">
     <value>Gruplama</value>
@@ -504,6 +528,9 @@
   <data name="PrintPDF" xml:space="preserve">
     <value>PDF'yi yazdır</value>
   </data>
+  <data name="PrintDate" xml:space="preserve">
+    <value>Yazdırma tarihi</value>
+  </data>
   <data name="Excel" xml:space="preserve">
     <value>Excel</value>
   </data>
@@ -543,6 +570,9 @@
   <data name="Reservations" xml:space="preserve">
     <value>Rezervasyonlar</value>
   </data>
+  <data name="ReservedProductUnavailable" xml:space="preserve">
+    <value>Rezerve edilen ürün artık mevcut değil.</value>
+  </data>
   <data name="Reserved" xml:space="preserve">
     <value>Rezerve</value>
   </data>
@@ -561,10 +591,19 @@
   <data name="SalesGrouped" xml:space="preserve">
     <value>Grup satışları</value>
   </data>
+  <data name="GroupedByDay" xml:space="preserve">
+    <value>Güne göre gruplanmış</value>
+  </data>
+  <data name="SeparatedByDay" xml:space="preserve">
+    <value>Güne göre ayrılmış</value>
+  </data>
   <data name="SalesReport" xml:space="preserve">
     <value>Satış raporu</value>
   </data>
   <data name="SaleTime" xml:space="preserve">
+    <value>Satış zamanı</value>
+  </data>
+  <data name="TimeOfSale" xml:space="preserve">
     <value>Satış zamanı</value>
   </data>
   <data name="SaveUpdate" xml:space="preserve">
@@ -648,6 +687,12 @@
   <data name="Total" xml:space="preserve">
     <value>Toplam</value>
   </data>
+  <data name="InventoryTotalsPermission" xml:space="preserve">
+    <value>Toplamlar</value>
+  </data>
+  <data name="SimilarProductsPricePermission" xml:space="preserve">
+    <value>Tarama sırasında ürün fiyatı</value>
+  </data>
   <data name="TotalDebt" xml:space="preserve">
     <value>Toplam Borç</value>
   </data>
@@ -665,6 +710,9 @@
   </data>
   <data name="UngroupedPDF" xml:space="preserve">
     <value>Gruplandırılmamış PDF</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>Gruplandırılmamış</value>
   </data>
   <data name="UpdateStatus" xml:space="preserve">
     <value>durum güncellemesi</value>
@@ -813,6 +861,24 @@
   <data name="CheckAll" xml:space="preserve">
     <value>Tümünü işaretle</value>
   </data>
+  <data name="DeletionMode" xml:space="preserve">
+    <value>Silme modu</value>
+  </data>
+  <data name="DeleteProducts" xml:space="preserve">
+    <value>Ürünleri sil</value>
+  </data>
+  <data name="ConfirmDeleteSelectedProducts" xml:space="preserve">
+    <value>{0} seçili ürünü silmek istediğinizden emin misiniz?</value>
+  </data>
+  <data name="NoProductsSelected" xml:space="preserve">
+    <value>En az bir ürün seçin.</value>
+  </data>
+  <data name="ProductsDeletedSuccessfully" xml:space="preserve">
+    <value>{0} ürün başarıyla silindi.</value>
+  </data>
+  <data name="UnableToDeleteProducts" xml:space="preserve">
+    <value>Seçili ürünler silinemedi. Lütfen tekrar deneyin.</value>
+  </data>
   <data name="UncheckAll" xml:space="preserve">
     <value>Tümünün işaretini kaldır</value>
   </data>
@@ -896,6 +962,30 @@
   </data>
   <data name="AddProduct" xml:space="preserve">
     <value>Ürün Ekle</value>
+  </data>
+  <data name="AddProductOrProducts" xml:space="preserve">
+    <value>Ürün(ler) Ekle</value>
+  </data>
+  <data name="AddMultipleProducts" xml:space="preserve">
+    <value>Ürünleri Ekle</value>
+  </data>
+  <data name="AddSingleProduct" xml:space="preserve">
+    <value>1 Ürün Ekle</value>
+  </data>
+  <data name="AddProducts" xml:space="preserve">
+    <value>Ürünleri Ekle</value>
+  </data>
+  <data name="SelectAtLeastOneProduct" xml:space="preserve">
+    <value>En az bir ürün seçin.</value>
+  </data>
+  <data name="BulkProductRequiresIndividualSelection" xml:space="preserve">
+    <value>Bu ürün tek tek eklenmelidir.</value>
+  </data>
+  <data name="NoProductsAvailableToAdd" xml:space="preserve">
+    <value>Stokta bulunan seçili ürün eklenemedi.</value>
+  </data>
+  <data name="BulkAddSkippedProducts" xml:space="preserve">
+    <value>Bazı ürünler tek tek seçilmesi gerektiği veya stokta bulunmadığı için atlandı.</value>
   </data>
   <data name="MaxAvailableQuantity" xml:space="preserve">
     <value>Maksimum mevcut miktar</value>
@@ -1068,6 +1158,9 @@
   <data name="TemporaryProduct" xml:space="preserve">
     <value>Geçici ürün</value>
   </data>
+  <data name="LaterProduct" xml:space="preserve">
+    <value>Sonradan eklenen ürün</value>
+  </data>
   <data name="FixedQuantity" xml:space="preserve">
     <value>Sabit miktar</value>
   </data>
@@ -1076,6 +1169,9 @@
   </data>
   <data name="PerUnit" xml:space="preserve">
     <value>Adet başına</value>
+  </data>
+  <data name="Unit" xml:space="preserve">
+    <value>brim</value>
   </data>
   <data name="Pairs" xml:space="preserve">
     <value>Çiftler</value>
@@ -1131,6 +1227,33 @@
   <data name="Model" xml:space="preserve">
     <value>Model</value>
   </data>
+  <data name="MonthlyNotice" xml:space="preserve">
+    <value>Aylık bildirim</value>
+  </data>
+  <data name="LastCompletedMonth" xml:space="preserve">
+    <value>Son tamamlanan ay</value>
+  </data>
+  <data name="PotentialEarnings" xml:space="preserve">
+    <value>Potansiyel kazanç</value>
+  </data>
+  <data name="ActualEarnings" xml:space="preserve">
+    <value>Gerçekleşen kazanç</value>
+  </data>
+  <data name="PossibleEarnings" xml:space="preserve">
+    <value>Olası kazanç (indirim olmadan)</value>
+  </data>
+  <data name="PossibleEarningsShort" xml:space="preserve">
+    <value>Olası kazanç</value>
+  </data>
+  <data name="EarningsDifference" xml:space="preserve">
+    <value>Fark</value>
+  </data>
+  <data name="PotentialEarningsNoSales" xml:space="preserve">
+    <value>Seçilen dönem ve filtreler için satış bulunamadı.</value>
+  </data>
+  <data name="PotentialEarningsInvalidDateRange" xml:space="preserve">
+    <value>Bitiş tarihi başlangıç tarihine eşit veya daha sonra olmalıdır.</value>
+  </data>
   <data name="Camera" xml:space="preserve">
     <value>Kamera</value>
   </data>
@@ -1151,6 +1274,9 @@
   </data>
   <data name="StartScanning" xml:space="preserve">
     <value>Taramayı başlat</value>
+  </data>
+  <data name="ScannerStoppedAfterInactivity" xml:space="preserve">
+    <value>QR kod algılanmadığı için tarama 30 saniye sonra durduruldu. Devam etmek için Taramayı başlat'a dokunun.</value>
   </data>
   <data name="DecreaseQuantity" xml:space="preserve">
     <value>Miktarı azalt</value>
@@ -1467,10 +1593,616 @@
   <data name="InvalidWarehouse" xml:space="preserve">
     <value>Depo Kaşmir veya Nagrada olmalıdır.</value>
   </data>
+  <data name="WarehouseRequired" xml:space="preserve">
+    <value>Depo zorunludur.</value>
+  </data>
+  <data name="ApplyWarehouseToProductGroup" xml:space="preserve">
+    <value>Aynı ürün numarasına ve adına sahip diğer tüm ürünlerin deposunu da değiştirmek istiyor musunuz?</value>
+  </data>
+  <data name="ProductUpdatedSuccessfully" xml:space="preserve">
+    <value>Ürün başarıyla güncellendi.</value>
+  </data>
+  <data name="ProductUpdatedAndWarehouseAppliedToProductGroup" xml:space="preserve">
+    <value>Ürün başarıyla güncellendi. Aynı ürün numarasına ve adına sahip tüm ürünlerin deposu da güncellendi.</value>
+  </data>
   <data name="Count" xml:space="preserve">
     <value>Gorunme sayisi</value>
   </data>
   <data name="Temporary" xml:space="preserve">
     <value>Geçici</value>
+  </data>
+  <data name="CreateBuyer" xml:space="preserve">
+    <value>Alıcı oluştur</value>
+  </data>
+  <data name="NewBuyerName" xml:space="preserve">
+    <value>Yeni alıcı adı</value>
+  </data>
+  <data name="SelectBuyerName" xml:space="preserve">
+    <value>Bir alıcı adı seçin veya oluşturun.</value>
+  </data>
+  <data name="BuyerNameRequired" xml:space="preserve">
+    <value>Alıcı adı gereklidir.</value>
+  </data>
+  <data name="BuyerNameTooLong" xml:space="preserve">
+    <value>Alıcı adı 50 karakterden uzun olamaz.</value>
+  </data>
+  <data name="BuyerNameAlreadyExists" xml:space="preserve">
+    <value>Bu ada sahip bir alıcı zaten var.</value>
+  </data>
+  <data name="BuyerCreated" xml:space="preserve">
+    <value>Alıcı seçildi ve satın alma onaylandığında oluşturulacak.</value>
+  </data>
+  <data name="ErrorCreatingBuyer" xml:space="preserve">
+    <value>Alıcı doğrulanırken bir hata oluştu.</value>
+  </data>
+  <data name="GeneralPrices" xml:space="preserve">
+    <value>Genel Fiyatlar</value>
+  </data>
+  <data name="GeneralPrice" xml:space="preserve">
+    <value>Genel Fiyat</value>
+  </data>
+  <data name="ClientsList" xml:space="preserve">
+    <value>Müşteri Listesi</value>
+  </data>
+  <data name="CustomerParameters" xml:space="preserve">
+    <value>Parametreler</value>
+  </data>
+  <data name="GroupedSales" xml:space="preserve">
+    <value>Gruplanmış Satışlar</value>
+  </data>
+  <data name="AllSales" xml:space="preserve">
+    <value>Tüm Satışlar</value>
+  </data>
+  <data name="ClientPrices" xml:space="preserve">
+    <value>Müşteri Fiyatları</value>
+  </data>
+  <data name="CustomerRabat" xml:space="preserve">
+    <value>Müşteri İndirimi</value>
+  </data>
+  <data name="ViewPrices" xml:space="preserve">
+    <value>Fiyatları Görüntüle</value>
+  </data>
+  <data name="InvalidGeneralPrice" xml:space="preserve">
+    <value>Geçerli bir fiyat girin.</value>
+  </data>
+  <data name="SavePriceBeforeDiscountedPrice" xml:space="preserve">
+    <value>İndirimli fiyatı ayarlamadan önce fiyatı kaydedin.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="See" xml:space="preserve">
+    <value>Gör</value>
+  </data>
+  <data name="Rabat" xml:space="preserve">
+    <value>İndirim</value>
+  </data>
+  <data name="PriceWithRabat" xml:space="preserve">
+    <value>İndirimli Fiyat</value>
+  </data>
+  <data name="CustomerRabats" xml:space="preserve">
+    <value>Müşteri İndirimleri</value>
+  </data>
+  <data name="ExistingRabat" xml:space="preserve">
+    <value>Mevcut İndirim</value>
+  </data>
+  <data name="NewRabat" xml:space="preserve">
+    <value>Yeni İndirim</value>
+  </data>
+  <data name="KeepExistingRabats" xml:space="preserve">
+    <value>Mevcut indirimleri koru</value>
+  </data>
+  <data name="SetRabatsToZero" xml:space="preserve">
+    <value>İndirimleri 0 yap</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Değişiklikleri kaydet</value>
+  </data>
+  <data name="Transfer" xml:space="preserve">
+    <value>Aktar -&gt;</value>
+  </data>
+  <data name="PriceChange" xml:space="preserve">
+    <value>Fiyat değişikliği</value>
+  </data>
+  <data name="OldPrice" xml:space="preserve">
+    <value>Eski fiyat</value>
+  </data>
+  <data name="NewPrice" xml:space="preserve">
+    <value>Yeni fiyat</value>
+  </data>
+  <data name="InvalidRabat" xml:space="preserve">
+    <value>0 ile 100 arasında bir indirim girin.</value>
+  </data>
+  <data name="UnableToSaveChanges" xml:space="preserve">
+    <value>Değişiklikler kaydedilemedi.</value>
+  </data>
+  <data name="NewRabatSaveWarning" xml:space="preserve">
+    <value>"Değişiklikleri kaydet" düğmesine tıkladığınızda Yeni İndirim sütunundaki değerler uygulanacaktır; lütfen göndermeden önce dikkatlice kontrol edin!</value>
+  </data>
+  <data name="PriceSaveWarning" xml:space="preserve">
+    <value>Fiyatı değiştirdiyseniz, yalnızca "Değişiklikleri kaydet" düğmesine tıkladıktan sonra kaydedilir. Fiyat değişikliğini iptal etmek için bu pencereyi kapatın.</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>Güncelle</value>
+  </data>
+  <data name="CustomerNameUpdated" xml:space="preserve">
+    <value>Müşteri adı güncellendi.</value>
+  </data>
+  <data name="CustomerNameNotFound" xml:space="preserve">
+    <value>Müşteri bulunamadı.</value>
+  </data>
+  <data name="KasmirWarehouse" xml:space="preserve">
+    <value>Kaşmir Deposu</value>
+  </data>
+  <data name="NagradaWarehouse" xml:space="preserve">
+    <value>Nagrada Deposu</value>
+  </data>
+  <data name="QuantityOrM2" xml:space="preserve">
+    <value>Miktar / m²</value>
+  </data>
+  <data name="PiecesAbbreviation" xml:space="preserve">
+    <value>adet</value>
+  </data>
+  <data name="ApplyRabatToMatchingSalesPrompt" xml:space="preserve">
+    <value>Bu indirimi, bu satıştaki aynı ada ve ürün koduna sahip diğer tüm satılmış ürünlere uygulamak istiyor musunuz?</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Evet</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Hayır</value>
+  </data>
+  <data name="InvalidDiscountedPrice" xml:space="preserve">
+    <value>İndirimli fiyat, normal fiyattan yüksek olamaz.</value>
+  </data>
+  <data name="SalesChangesSaved" xml:space="preserve">
+    <value>Değişiklikler başarıyla kaydedildi.</value>
+  </data>
+  <data name="UserInventoryVisibilityRequired" xml:space="preserve">
+    <value>Kullanıcı hesabı için en az bir depo ve en az bir ürün türü seçmelisiniz.</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>İzinler</value>
+  </data>
+  <data name="NoConfigurablePermissions" xml:space="preserve">
+    <value>Bu hesap için yapılandırılabilir izin bulunmuyor.</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="PurchasePrice" xml:space="preserve">
+    <value>Alış Fiyatı</value>
+  </data>
+  <data name="InvalidPurchasePrice" xml:space="preserve">
+    <value>Alış fiyatı sıfır veya daha büyük olmalıdır.</value>
+  </data>
+  <data name="PurchasePricesSaved" xml:space="preserve">
+    <value>Alış fiyatları başarıyla kaydedildi.</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Yaratmak</value>
+  </data>
+  <data name="DownloadProductImportTemplate" xml:space="preserve">
+    <value>Excel indir</value>
+  </data>
+  <data name="UploadProductsFromExcel" xml:space="preserve">
+    <value>Excel yükle</value>
+  </data>
+  <data name="ImportProductsFromExcel" xml:space="preserve">
+    <value>Excel'den ürünleri içe aktar</value>
+  </data>
+  <data name="SelectExcelFile" xml:space="preserve">
+    <value>Doldurulmuş .xlsx şablonunu seçin</value>
+  </data>
+  <data name="ExcelImportHelp" xml:space="preserve">
+    <value>Her doldurulmuş satır ürün oluşturulmadan önce doğrulanır. Bir satır geçersizse tüm içe aktarma iptal edilir.</value>
+  </data>
+  <data name="ExcelImportErrors" xml:space="preserve">
+    <value>Ürünler içe aktarılmadı:</value>
+  </data>
+  <data name="ExcelImportFileRequired" xml:space="preserve">
+    <value>İçe aktarmayı başlatmadan önce bir Excel dosyası seçin.</value>
+  </data>
+  <data name="ExcelImportInvalidFile" xml:space="preserve">
+    <value>Bu sayfadan indirilen .xlsx şablonunu yükleyin.</value>
+  </data>
+  <data name="ExcelImportSucceeded" xml:space="preserve">
+    <value>İçe aktarma tamamlandı: {0} yeni ürün oluşturuldu ve {1} mevcut ürün güncellendi. QR etiket ZIP dosyası otomatik olarak indirilecektir.</value>
+  </data>
+  <data name="ExcelImportArchiveUnavailable" xml:space="preserve">
+    <value>QR etiket ZIP dosyası artık mevcut değil. Lütfen dosyayı tekrar içe aktarın.</value>
+  </data>
+  <data name="ExcelImportConflictTitle" xml:space="preserve">
+    <value>Mevcut ürünlerle farkları inceleyin</value>
+  </data>
+  <data name="ExcelImportConflictHelp" xml:space="preserve">
+    <value>Listelenen ürün grupları envanterde zaten farklı bir fiyatla bulunmaktadır.</value>
+  </data>
+  <data name="ExcelImportExistingGroupPriceApplied" xml:space="preserve">
+    <value>Onaydan sonra, her ürün grubunun mevcut fiyatı o gruptaki tüm içe aktarılan ürünlere uygulanacaktır.</value>
+  </data>
+  <data name="ExcelImportProductGroupDifferentPrices" xml:space="preserve">
+    <value>{0} satırları aynı ürün grubuna ({1} / {2}) aittir ancak farklı fiyatlar içerir. Tüm grup için tek bir fiyat kullanın.</value>
+  </data>
+  <data name="ByProductNumberExcel" xml:space="preserve">
+    <value>Ürün numarasına göre - Excel</value>
+  </data>
+  <data name="AffectedRows" xml:space="preserve">
+    <value>Excel satırları</value>
+  </data>
+  <data name="ExistingValue" xml:space="preserve">
+    <value>Mevcut değer</value>
+  </data>
+  <data name="ExcelValue" xml:space="preserve">
+    <value>Excel değeri</value>
+  </data>
+  <data name="KeepExistingPrices" xml:space="preserve">
+    <value>Mevcut fiyatları koru</value>
+  </data>
+  <data name="UpdatePricesFromExcel" xml:space="preserve">
+    <value>Fiyatları Excel'den güncelle</value>
+  </data>
+  <data name="KeepExistingProperties" xml:space="preserve">
+    <value>Mevcut özellikleri koru</value>
+  </data>
+  <data name="UpdatePropertiesFromExcel" xml:space="preserve">
+    <value>Mevcut özellikleri Excel'den güncelle</value>
+  </data>
+  <data name="CreateNewProducts" xml:space="preserve">
+    <value>Yeni ürünler oluştur</value>
+  </data>
+  <data name="NotRecommended" xml:space="preserve">
+    <value>Önerilmez</value>
+  </data>
+  <data name="ConfirmImport" xml:space="preserve">
+    <value>İçe aktarmayı onayla</value>
+  </data>
+  <data name="ExistingProduct" xml:space="preserve">
+    <value>Mevcut ürün</value>
+  </data>
+  <data name="ProductType" xml:space="preserve">
+    <value>Ürün türü</value>
+  </data>
+  <data name="MultipleMatchingProducts" xml:space="preserve">
+    <value>Ürün seçin</value>
+  </data>
+  <data name="MultipleMatchingProductsMessage" xml:space="preserve">
+    <value>Bu QR kodla birden fazla ürün eşleşiyor. Doğru ürünü seçin.</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Seç</value>
+  </data>
+  <data name="NoWarehouse" xml:space="preserve">
+    <value>Depo yok</value>
+  </data>
+  <data name="Nested" xml:space="preserve">
+    <value>İç içe</value>
+  </data>
+  <data name="Detailed" xml:space="preserve">
+    <value>Detaylı</value>
+  </data>
+  <data name="QuantityOrM2Total" xml:space="preserve">
+    <value>Toplam miktar / m²</value>
+  </data>
+  <data name="DiaryWarningsTitle" xml:space="preserve">
+    <value>Kontrol edilmesi gereken yeni satışlar:</value>
+  </data>
+  <data name="DiaryWarningZeroTotalSpent" xml:space="preserve">
+    <value>Toplam harcama 0 €</value>
+  </data>
+  <data name="DiaryWarningZeroPrice" xml:space="preserve">
+    <value>Bir ürünün toplam fiyatı 0 €</value>
+  </data>
+  <data name="BalanceSheet" xml:space="preserve">
+    <value>Bilanço</value>
+  </data>
+  <data name="BalanceSheetExcel" xml:space="preserve">
+    <value>Bilanço - Excel</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>Devir</value>
+  </data>
+  <data name="TotalPurchased" xml:space="preserve">
+    <value>Toplam satın alınan</value>
+  </data>
+  <data name="TotalPaid" xml:space="preserve">
+    <value>Toplam ödenen</value>
+  </data>
+  <data name="BalanceSheetDateRangeRequired" xml:space="preserve">
+    <value>Başlangıç ve bitiş tarihini seçin.</value>
+  </data>
+  <data name="InvalidPaymentAmount" xml:space="preserve">
+    <value>Geçersiz ödeme tutarı</value>
+  </data>
+  <data name="PaymentAmountMustNotBeNegative" xml:space="preserve">
+    <value>Ödeme tutarı sıfır veya daha büyük olmalıdır.</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Bildirimler</value>
+  </data>
+  <data name="NoUnreadNotifications" xml:space="preserve">
+    <value>Yeni bildirim yok.</value>
+  </data>
+  <data name="NotificationNegativeProductQuantity" xml:space="preserve">
+    <value>Negatif ürün miktarı</value>
+  </data>
+  <data name="NotificationZeroProductQuantity" xml:space="preserve">
+    <value>Ürün miktarı 0</value>
+  </data>
+  <data name="NotificationZeroProductGroupQuantity" xml:space="preserve">
+    <value>Ürün grubu miktarı 0</value>
+  </data>
+  <data name="NotificationZeroProductGroupPrice" xml:space="preserve">
+    <value>Ürün grubu fiyatı 0</value>
+  </data>
+  <data name="NotificationZeroGroupedSaleTotal" xml:space="preserve">
+    <value>Gruplanmış satış toplamı 0</value>
+  </data>
+  <data name="NotificationZeroSoldProductTotal" xml:space="preserve">
+    <value>Satılan ürün toplamı 0</value>
+  </data>
+  <data name="Reservations" xml:space="preserve">
+    <value>Rezervasyonlar</value>
+  </data>
+  <data name="ConfirmReservation" xml:space="preserve">
+    <value>Rezervasyonu Onayla</value>
+  </data>
+  <data name="OpenScanner" xml:space="preserve">
+    <value>Tarayıcıyı Aç</value>
+  </data>
+  <data name="DeleteReservation" xml:space="preserve">
+    <value>Rezervasyonu Sil</value>
+  </data>
+  <data name="MoveToSales" xml:space="preserve">
+    <value>Satışlara Taşı</value>
+  </data>
+  <data name="MoveReservationConfirmation" xml:space="preserve">
+    <value>Bu rezervasyonu satışlara taşımak istediğinizden emin misiniz? Değişiklik yapmanız gerekiyorsa önce Tarayıcıyı Aç seçeneğini kullanın.</value>
+  </data>
+  <data name="ReservationCreated" xml:space="preserve">
+    <value>Rezervasyon başarıyla oluşturuldu.</value>
+  </data>
+  <data name="Reservation" xml:space="preserve">
+    <value>Rezervasyon</value>
+  </data>
+  <data name="ReservationTime" xml:space="preserve">
+    <value>Rezervasyon zamanı</value>
+  </data>
+  <data name="MarkCompleted" xml:space="preserve">
+    <value>Tamamlandı olarak işaretle</value>
+  </data>
+  <data name="RemoveCompleted" xml:space="preserve">
+    <value>Tamamlandı işaretini kaldır</value>
+  </data>
+  <data name="ConfirmCompleted" xml:space="preserve">
+    <value>Tamamlanmayı onayla</value>
+  </data>
+  <data name="ConfirmCompletedChanges" xml:space="preserve">
+    <value>Değişiklikleri uygulamak istediğinizden emin misiniz?</value>
+  </data>
+  <data name="SelectOneCustomerToMarkCompleted" xml:space="preserve">
+    <value>Tamamlamayı onaylamadan önce bir müşteri seçin.</value>
+  </data>
+  <data name="UnableToMarkSalesCompleted" xml:space="preserve">
+    <value>Seçilen satışlar tamamlandı olarak işaretlenemedi.</value>
+  </data>
+  <data name="SalesChangedRestartCompletion" xml:space="preserve">
+    <value>İnceleme sırasında satışlar değişti. Lütfen yeniden başlayın.</value>
+  </data>
+  <data name="SalesMarkedCompleted" xml:space="preserve">
+    <value>Satışlar başarıyla tamamlandı olarak işaretlendi.</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Tamamlandı</value>
+  </data>
+  <data name="EditCompleted" xml:space="preserve">
+    <value>Tamamlananları düzenle</value>
+  </data>
+  <data name="SalesCompletionUpdated" xml:space="preserve">
+    <value>Tamamlanan satışlar başarıyla güncellendi.</value>
+  </data>
+  <data name="ReservationMovedToSales" xml:space="preserve">
+    <value>Rezervasyon başarıyla satışlara taşındı.</value>
+  </data>
+  <data name="ReservationAlreadyOpen" xml:space="preserve">
+    <value>Bu rezervasyon zaten açık. Satın almayı onaylayın veya rezervasyon ayrıntılarına dönün.</value>
+  </data>
+  <data name="Reserved" xml:space="preserve">
+    <value>Rezerve</value>
+  </data>
+  <data name="ReturnOfProducts" xml:space="preserve">
+    <value>Ürün iadesi</value>
+  </data>
+  <data name="CompleteReturn" xml:space="preserve">
+    <value>İadeyi tamamla</value>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Tümünü temizle</value>
+  </data>
+  <data name="ChooseReturnSale" xml:space="preserve">
+    <value>Satışı seçin</value>
+  </data>
+  <data name="ViewSale" xml:space="preserve">
+    <value>Satışı görüntüle</value>
+  </data>
+  <data name="SelectReturnCustomer" xml:space="preserve">
+    <value>Müşteriyi seçin</value>
+  </data>
+  <data name="ChooseCustomer" xml:space="preserve">
+    <value>Müşteriyi seçin</value>
+  </data>
+  <data name="ReturnCustomerRequired" xml:space="preserve">
+    <value>Ürünleri taramadan önce müşteri seçin.</value>
+  </data>
+  <data name="ReturnCustomerNotFound" xml:space="preserve">
+    <value>Seçilen müşterinin tamamlanmış satışı yok.</value>
+  </data>
+  <data name="NoEligibleSalesForReturn" xml:space="preserve">
+    <value>Bu müşterinin bu ürünü içeren uygun tamamlanmış satışı yok.</value>
+  </data>
+  <data name="ChooseReturnSaleMessage" xml:space="preserve">
+    <value>Bu ürünün iade edildiği tamamlanmış satışı seçin.</value>
+  </data>
+  <data name="NoProductsSelectedForReturn" xml:space="preserve">
+    <value>İadeyi tamamlamadan önce en az bir ürün ekleyin.</value>
+  </data>
+  <data name="InvalidReturnSelection" xml:space="preserve">
+    <value>Seçilen ürünlerden birinin geçerli bir kaynak satışı yok.</value>
+  </data>
+  <data name="ReturnSaleChanged" xml:space="preserve">
+    <value>Kaynak satış değişti. İadeyi yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="ProductsReturnedSuccessfully" xml:space="preserve">
+    <value>İade başarıyla tamamlandı. İade edilen ürünler: {0}.</value>
+  </data>
+  <data name="UnableToCompleteReturn" xml:space="preserve">
+    <value>İade tamamlanamadı. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="NotificationProductReturn" xml:space="preserve">
+    <value>Ürünler iade edildi</value>
+  </data>
+  <data name="NotificationProductReturnDetails" xml:space="preserve">
+    <value>İade edilen miktar: {0} | İade zamanı: {1}</value>
+  </data>
+  <data name="NotificationEmployeeSaleQuantityChanged" xml:space="preserve">
+    <value>Çalışan satılan ürün miktarını değiştirdi</value>
+  </data>
+  <data name="NotificationEmployeeSaleAddedToExistingGroup" xml:space="preserve">
+    <value>Çalışan mevcut satışa ürün ekledi</value>
+  </data>
+  <data name="NotificationEmployeeReservationChanged" xml:space="preserve">
+    <value>Çalışan rezervasyonu değiştirdi</value>
+  </data>
+  <data name="NotificationEmployeeReservationMovedToSales" xml:space="preserve">
+    <value>Çalışan rezervasyonu satışa taşıdı</value>
+  </data>
+  <data name="ShowOnTV" xml:space="preserve">
+    <value>TV'de göster</value>
+  </data>
+  <data name="StopTV" xml:space="preserve">
+    <value>TV'yi durdur</value>
+  </data>
+  <data name="SelectTVDisplay" xml:space="preserve">
+    <value>TV ekranını seçin</value>
+  </data>
+  <data name="SelectTVDisplayInstructions" xml:space="preserve">
+    <value>Geçerli sepeti göstermek için hazır bir TV seçin.</value>
+  </data>
+  <data name="NoAvailableTVDisplays" xml:space="preserve">
+    <value>Hazır TV ekranı bulunamadı. TV'de müşteri ekranını açın ve QR kodunu tarayarak eşleştirin.</value>
+  </data>
+  <data name="LiveCartDisplayLoadError" xml:space="preserve">
+    <value>TV ekranları yüklenemedi. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="LiveCartDisplayStopConfirmation" xml:space="preserve">
+    <value>TV ekranını durdurmak istiyor musunuz?</value>
+  </data>
+  <data name="LiveCartDisplayUnavailable" xml:space="preserve">
+    <value>Bu TV artık kullanılamıyor. TV'de ekran sayfasını açın ve tekrar deneyin.</value>
+  </data>
+  <data name="LiveCartDisplayBusy" xml:space="preserve">
+    <value>Bu TV zaten başka bir sepet gösteriyor.</value>
+  </data>
+  <data name="LiveCartDisplayInstructions" xml:space="preserve">
+    <value>TV'de bu adresi açın, ardından aşağıdaki kodu girin.</value>
+  </data>
+  <data name="LiveCartDisplayUpdates" xml:space="preserve">
+    <value>Ürünleri tararken ekran otomatik güncellenir.</value>
+  </data>
+  <data name="LiveCartDisplayStartError" xml:space="preserve">
+    <value>Müşteri ekranı başlatılamadı. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="Refund" xml:space="preserve">
+    <value>İade</value>
+  </data>
+  <data name="ChooseReturnOption" xml:space="preserve">
+    <value>İade seçeneğini seçin</value>
+  </data>
+  <data name="ReturnWithoutSale" xml:space="preserve">
+    <value>Satış seçmeden iade et</value>
+  </data>
+  <data name="ReturnWithoutSaleMessage" xml:space="preserve">
+    <value>Geçmiş satışları değiştirmeden ürünü stoğa iade edin. İndirimli tutar bu müşteri için iade olarak kaydedilecektir.</value>
+  </data>
+  <data name="AddRefundReturn" xml:space="preserve">
+    <value>Stoğa iade et</value>
+  </data>
+  <data name="Returns" xml:space="preserve">
+    <value>İadeler</value>
+  </data>
+  <data name="ReturnTime" xml:space="preserve">
+    <value>İade zamanı</value>
+  </data>
+  <data name="ReturnType" xml:space="preserve">
+    <value>İade türü</value>
+  </data>
+  <data name="ReturnValue" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="SourceSale" xml:space="preserve">
+    <value>Kaynak satış</value>
+  </data>
+  <data name="SaleAdjustedReturn" xml:space="preserve">
+    <value>Satıştan iade</value>
+  </data>
+  <data name="IndependentRefundReturn" xml:space="preserve">
+    <value>Satış seçmeden iade</value>
+  </data>
+  <data name="StartReturn" xml:space="preserve">
+    <value>Yeni iade</value>
+  </data>
+  <data name="NoReturnsFound" xml:space="preserve">
+    <value>Henüz kaydedilmiş iade yok.</value>
+  </data>
+  <data name="ReturnDetails" xml:space="preserve">
+    <value>İade ayrıntıları</value>
+  </data>
+  <data name="UndoReturn" xml:space="preserve">
+    <value>İadeyi geri al</value>
+  </data>
+  <data name="ReturnedBy" xml:space="preserve">
+    <value>İadeyi yapan</value>
+  </data>
+  <data name="ReturnWasUndone" xml:space="preserve">
+    <value>Bu iade geri alındı.</value>
+  </data>
+  <data name="ReturnAlreadyUndone" xml:space="preserve">
+    <value>Bu iade zaten geri alındı.</value>
+  </data>
+  <data name="ReturnCannotBeUndone" xml:space="preserve">
+    <value>Gerekli orijinal kayıt mevcut olmadığı veya değiştirildiği için bu iade otomatik olarak geri alınamaz.</value>
+  </data>
+  <data name="ReturnUndone" xml:space="preserve">
+    <value>İade başarıyla geri alındı.</value>
+  </data>
+  <data name="UnableToUndoReturn" xml:space="preserve">
+    <value>İade geri alınamadı. Lütfen tekrar deneyin.</value>
+  </data>
+  <data name="UndoReturnConfirmation" xml:space="preserve">
+    <value>Bu iadeyi geri almak istediğinizden emin misiniz? Stok ve orijinal satış geri yüklenecektir.</value>
+  </data>
+  <data name="LegacyReturnCannotBeUndone" xml:space="preserve">
+    <value>Bu eski iade görüntülenebilir, ancak otomatik geri alma için gerekli verileri içermiyor.</value>
+  </data>
+  <data name="Catalog" xml:space="preserve">
+    <value>Katalog</value>
+  </data>
+  <data name="ProductCatalog" xml:space="preserve">
+    <value>Ürün Kataloğu</value>
+  </data>
+  <data name="OpenCatalogModal" xml:space="preserve">
+    <value>Kataloğu Aç</value>
+  </data>
+  <data name="CreateCatalog" xml:space="preserve">
+    <value>Katalog Oluştur</value>
+  </data>
+  <data name="SelectProductForCatalog" xml:space="preserve">
+    <value>Katalog oluşturmadan önce ürün adı seçin.</value>
+  </data>
+  <data name="NoAvailableCatalogProducts" xml:space="preserve">
+    <value>Katalog oluşturulamaz çünkü seçilen ürün adı, depo ve ürün türleriyle eşleşen mevcut ürün yok.</value>
+  </data>
+  <data name="NoCatalogImages" xml:space="preserve">
+    <value>Katalog oluşturulamaz çünkü seçilen ürün için mevcut model/renk gruplarının hiçbirinde galeri görseli yok.</value>
   </data>
 </root>

@@ -1,0 +1,108 @@
+@model Inventar.Models.CustomerProductReturn
+@using System.Globalization
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    ViewData["Title"] = resourceManager.GetString("ReturnDetails") ?? "Return details";
+    var detailsText = resourceManager.GetString("ReturnDetails") ?? "Return details";
+    var undoText = resourceManager.GetString("UndoReturn") ?? "Undo return";
+    var backText = Inventar.Resources.Resource.BackToList;
+    var sourceSaleText = resourceManager.GetString("SourceSale") ?? "Source sale";
+    var returnTimeText = resourceManager.GetString("ReturnTime") ?? "Return time";
+    var returnValueText = resourceManager.GetString("ReturnValue") ?? "Value";
+    var returnedByText = resourceManager.GetString("ReturnedBy") ?? "Returned by";
+    var saleAdjustedText = resourceManager.GetString("SaleAdjustedReturn") ?? "Sale adjusted";
+    var independentRefundText = resourceManager.GetString("IndependentRefundReturn") ?? "Independent refund";
+    var undoneText = resourceManager.GetString("ReturnWasUndone") ?? "This return has been undone.";
+    var undoConfirmation = resourceManager.GetString("UndoReturnConfirmation") ?? "Are you sure you want to undo this return? Inventory and the original sale will be restored.";
+    var legacyReturnText = resourceManager.GetString("LegacyReturnCannotBeUndone") ?? "This historical return can be viewed, but it does not contain the data required for an automatic undo.";
+    var size = Model.Width.HasValue && Model.Length.HasValue ? $"{Model.Width}X{Model.Length}" : string.Empty;
+    var typeText = Model.IsIndependentRefund ? independentRefundText : saleAdjustedText;
+    var sourceSaleUrl = Model.SourceSaleTime.HasValue
+        ? Url.Action("Details", "Sales", new { customer = Model.CustomerFullName, saleDate = Model.SourceSaleTime.Value.Date, groupByDay = true, includeKasmir = true, includeNagrada = true, includeUnit = true, includeM2 = true })
+        : null;
+    var canUndo = !Model.IsUndone &&
+        (Model.IsIndependentRefund
+            ? Model.CustomerProductRefundId.HasValue && Model.TepihId.HasValue
+            : !string.IsNullOrWhiteSpace(Model.SourceSaleSnapshotJson));
+}
+
+<style>
+    .return-details-page { max-width: 980px; margin: 0 auto; font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif; color: #153f3b; }
+    .return-details-page h2 { margin: 0 0 1rem; text-align: center; font-family: Georgia, "Times New Roman", serif; font-weight: 800; letter-spacing: -.03em; }
+    .return-details-page__card { margin-bottom: 1rem; overflow: hidden; border: 2px solid #1f655c; border-radius: .9rem; background: rgb(255 255 255 / .9); box-shadow: 0 .25rem .8rem rgb(21 63 59 / .1); }
+    .return-details-page__card h3 { margin: 0; padding: .65rem .85rem; color: #fff; background: linear-gradient(135deg, #1f655c, #153f3b); font: 800 1.05rem Georgia, "Times New Roman", serif; }
+    .return-details-page__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+    .return-details-page__item { min-width: 0; padding: .7rem .8rem; border-top: 1px solid #c8e1d7; border-right: 1px solid #c8e1d7; }
+    .return-details-page__label { display: block; margin-bottom: .18rem; color: #426d67; font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+    .return-details-page__value { font-weight: 800; overflow-wrap: anywhere; }
+    .return-details-page__value--refund { color: #b42318; }
+    .return-details-page__source { color: #155f75; font-weight: 900; text-decoration: underline; text-underline-offset: .16em; }
+    .return-details-page__notice { margin: 0 0 1rem; border: 1px solid #93a4b8; background: #f1f5f9; color: #475569; font-weight: 800; }
+    .return-details-page__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+    .return-details-page__actions form { display: inline; }
+    .return-details-page__btn { border: 0; border-radius: .7rem; padding: .58rem .9rem; font: 800 1rem "Avenir Next", "Trebuchet MS", sans-serif; box-shadow: 0 .16rem .35rem rgb(21 63 59 / .16); }
+    .return-details-page__btn--back { color: #fff; background: #1f655c; }
+    .return-details-page__btn--undo { color: #fff; background: #b42318; }
+    @@media (max-width: 760px) {
+        .return-details-page { margin-right: .55rem; margin-left: .55rem; }
+        .return-details-page__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .return-details-page__item { padding: .55rem .5rem; }
+        .return-details-page__actions { justify-content: center; }
+        .return-details-page__btn { min-height: 2.55rem; }
+    }
+</style>
+
+<div class="return-details-page">
+    <h2>@detailsText: @Model.CustomerFullName</h2>
+
+    @if (Model.IsUndone)
+    {
+        <div class="alert return-details-page__notice">@undoneText</div>
+    }
+    else if (!canUndo)
+    {
+        <div class="alert return-details-page__notice">@legacyReturnText</div>
+    }
+
+    <section class="return-details-page__card">
+        <h3>@Inventar.Resources.Resource.Product</h3>
+        <div class="return-details-page__grid">
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.ProductNumber</span><span class="return-details-page__value">@Model.ProductNumber</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Name</span><span class="return-details-page__value">@Model.ProductName</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Model</span><span class="return-details-page__value">@Model.ProductModel</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Color</span><span class="return-details-page__value">@Model.ProductColor</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Size</span><span class="return-details-page__value">@size</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Warehouse</span><span class="return-details-page__value">@Model.Warehouse</span></div>
+        </div>
+    </section>
+
+    <section class="return-details-page__card">
+        <h3>@detailsText</h3>
+        <div class="return-details-page__grid">
+            <div class="return-details-page__item"><span class="return-details-page__label">@returnTimeText</span><span class="return-details-page__value">@Model.ReturnedAt.ToString("dd-MM-yyyy HH:mm:ss")</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Quantity</span><span class="return-details-page__value">@Model.Quantity</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@returnValueText</span><span class="return-details-page__value return-details-page__value--refund">@Model.ReturnedValue.ToString("0.00", CultureInfo.CurrentCulture) €</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Price</span><span class="return-details-page__value">@Model.Price.ToString("0.00", CultureInfo.CurrentCulture) €</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Rabat</span><span class="return-details-page__value">@Model.Rabat.ToString("0.00", CultureInfo.CurrentCulture) %</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@returnedByText</span><span class="return-details-page__value">@Model.ReturnedBy</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@Inventar.Resources.Resource.Type</span><span class="return-details-page__value">@typeText</span></div>
+            <div class="return-details-page__item"><span class="return-details-page__label">@sourceSaleText</span>
+                @if (sourceSaleUrl != null) { <a class="return-details-page__source" href="@sourceSaleUrl" target="_blank" rel="noopener">@Model.SourceSaleTime?.ToString("dd-MM-yyyy HH:mm:ss")</a> }
+            </div>
+        </div>
+    </section>
+
+    <div class="return-details-page__actions">
+        <a class="btn return-details-page__btn return-details-page__btn--back" asp-action="Returns">@backText</a>
+        @if (canUndo)
+        {
+            <div>
+                <form asp-controller="InventoryItem" asp-action="UndoProductReturn" method="post" onsubmit="return confirm('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(undoConfirmation))');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn return-details-page__btn return-details-page__btn--undo">@undoText</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

@@ -3,6 +3,7 @@ namespace Inventar.ViewModels.SalesReports
     public class SalesProductSummaryViewModel
     {
         public string ProductName { get; set; } = string.Empty;
+        public bool IsProductDisabled { get; set; }
         public decimal TotalM2 { get; set; }
         public int TotalQuantity { get; set; }
         public int TotalQuantityPerM2 { get; set; }

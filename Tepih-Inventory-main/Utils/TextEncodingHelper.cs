@@ -1,4 +1,6 @@
 using System.Net;
+using System.Globalization;
+using System.Text;
 using Inventar.Models;
 
 namespace Inventar.Utils;
@@ -19,6 +21,38 @@ public static class TextEncodingHelper
 
         var normalized = WebUtility.HtmlDecode(value);
         return trim ? normalized.Trim() : normalized;
+    }
+
+    public static bool QrTextEquals(string? databaseValue, string? qrValue)
+    {
+        return string.Equals(
+            NormalizeQrText(databaseValue),
+            NormalizeQrText(qrValue),
+            StringComparison.Ordinal);
+    }
+
+    private static string NormalizeQrText(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var decoded = WebUtility.HtmlDecode(value).Trim().Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(decoded.Length);
+
+        foreach (var character in decoded)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+            {
+                continue;
+            }
+
+            // Đ does not decompose into D plus a combining mark.
+            builder.Append(character is 'Đ' or 'đ' or 'Ð' or 'ð' ? 'D' : char.ToUpperInvariant(character));
+        }
+
+        return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
     public static void DecodeProductsForDisplay(IEnumerable<Tepih> products)

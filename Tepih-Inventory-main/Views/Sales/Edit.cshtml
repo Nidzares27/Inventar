@@ -5,6 +5,7 @@
     var discountedUnitPrice = Inventar.Utils.DecimalPrecision.Round(Model.Price * (1m - ((Model.Rabat ?? 0) / 100m)));
     var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
     var saleDateIso = ViewBag.SaleDateIso as string;
+    var saleTimeIso = Model.VrijemeProdaje.ToString("o");
     var returnUrl = ViewBag.ReturnUrl as string;
     var returnFromDetails = ViewBag.ReturnFromDetails as string;
 
@@ -19,9 +20,13 @@
     }
 
     var groupByDayValue = isGroupedByDay ? "true" : "false";
+    var applyRabatToGroupPrompt = Inventar.Resources.Resource.ResourceManager.GetString("ApplyRabatToMatchingSalesPrompt")
+        ?? "Apply this rabat to all other sold products with the same product name and product number in this sale?";
+    var yesText = Inventar.Resources.Resource.ResourceManager.GetString("Yes") ?? "Yes";
+    var noText = Inventar.Resources.Resource.ResourceManager.GetString("No") ?? "No";
 }
 
-<h1>@Inventar.Resources.Resource.EditSale</h1>
+<h1 class="sales-edit__title">@Inventar.Resources.Resource.EditSale</h1>
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -39,7 +44,7 @@
 
 <hr />
 <div class="row g-3">
-    <form asp-action="Edit" class="row g-3">
+    <form id="editSaleForm" asp-action="Edit" class="row g-3 sales-edit-page__form">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input type="hidden" asp-for="Id" />
         <input type="hidden" id="Length" asp-for="Length" />
@@ -52,6 +57,8 @@
         <input type="hidden" name="returnUrl" value="@returnUrl" />
         <input type="hidden" name="groupByDay" value="@groupByDayValue" />
         <input type="hidden" name="saleDate" value="@saleDateIso" />
+        <input type="hidden" id="InitialRabat" value="@((Model.Rabat ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+        <input type="hidden" id="ApplyRabatToProductGroup" name="applyRabatToProductGroup" value="false" />
 
         <div class="col-sm-3">
             <label asp-for="TepihId" class="control-label">@Inventar.Resources.Resource.ProductID</label>
@@ -109,11 +116,11 @@
             <label asp-for="Rabat" class="control-label">Rabat</label>
             @if (Model.IsDirectSaleProduct)
             {
-                <input asp-for="Rabat" type="number" id="Rabat" class="form-control" readonly="readonly" />
+                <input asp-for="Rabat" type="number" id="Rabat" class="form-control" step="0.01" min="0" max="100" value="@((Model.Rabat ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" readonly="readonly" />
             }
             else
             {
-                <input asp-for="Rabat" type="number" id="Rabat" class="form-control" />
+                <input asp-for="Rabat" type="number" id="Rabat" class="form-control" step="0.01" min="0" max="100" value="@((Model.Rabat ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
             }
             <span asp-validation-for="Rabat" class="text-danger"></span>
         </div>
@@ -131,7 +138,14 @@
         </div>
         <div class="col-sm-3">
             <label class="control-label">@Inventar.Resources.Resource.DiscountedPrice</label>
-            <input type="number" step="0.01" id="DiscountedUnitPrice" class="form-control" value="@discountedUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" readonly />
+            @if (Model.IsDirectSaleProduct)
+            {
+                <input type="number" step="0.01" id="DiscountedUnitPrice" class="form-control" value="@discountedUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" readonly="readonly" />
+            }
+            else
+            {
+                <input type="number" step="0.01" min="0" id="DiscountedUnitPrice" class="form-control" value="@discountedUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+            }
         </div>
         <div class="col-sm-3">
             <label class="control-label">@Inventar.Resources.Resource.TotalPrice</label>
@@ -144,7 +158,7 @@
                 <input type="number" step="0.01" min="0" class="form-control" id="TotalPrice" value="@Model.TotalPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
             }
         </div>
-        <div class="col-12 d-flex flex-wrap gap-2">
+        <div class="col-12 d-flex flex-wrap gap-2 sales-edit__actions">
             @if (Model.IsDirectSaleProduct)
             {
                 <button type="button" id="openReplacementModal" class="btn btn-warning">@Inventar.Resources.Resource.ReplaceProduct</button>
@@ -153,12 +167,53 @@
             {
                 <input type="submit" value="@Inventar.Resources.Resource.Edit" class="btn btn-primary" />
             }
+            <button type="submit"
+                    form="deleteSaleForm"
+                    class="btn btn-danger">
+                @Inventar.Resources.Resource.DeleteSale
+            </button>
+            <a href="@returnUrl" class="btn btn-secondary">
+                @Inventar.Resources.Resource.BackToList
+            </a>
         </div>
     </form>
 </div>
 
-<div>
-    <a href="@ViewBag.ReturnUrl" class="btn btn-secondary btn-sm" style="margin-top:1rem">@Inventar.Resources.Resource.BackToList</a>
+<form id="deleteSaleForm"
+      asp-action="Delete"
+      method="post"
+      class="d-none"
+      onsubmit="return confirm('@Inventar.Resources.Resource.DeleteThis');">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="hidden" name="CustomerFullName" value="@Model.CustomerFullName" />
+    <input type="hidden" name="VrijemeProdaje" value="@saleTimeIso" />
+    <input type="hidden" name="returnFromDetails" value="@returnFromDetails" />
+    <input type="hidden" name="groupByDay" value="@groupByDayValue" />
+    <input type="hidden" name="saleDate" value="@saleDateIso" />
+</form>
+
+<div class="modal fade"
+     id="applyRabatToProductGroupModal"
+     tabindex="-1"
+     aria-labelledby="applyRabatToProductGroupModalLabel"
+     aria-hidden="true"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="applyRabatToProductGroupModalLabel">Rabat</h5>
+            </div>
+            <div class="modal-body" id="applyRabatToProductGroupModalMessage"></div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" id="applyRabatToProductGroupYes" class="btn btn-primary">@yesText</button>
+                <button type="button" id="applyRabatToProductGroupNo" class="btn btn-outline-secondary">@noText</button>
+                <button type="button" id="applyRabatToProductGroupCancel" class="btn btn-secondary">@Inventar.Resources.Resource.Cancel</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 @if (Model.IsDirectSaleProduct)
@@ -166,7 +221,7 @@
     <div id="replacementProductPickerModal" class="product-picker-modal" hidden>
         <div class="product-picker-modal__backdrop"></div>
         <div class="product-picker-modal__panel">
-            <button type="button" id="closeReplacementProductPickerModal" class="product-picker-modal__close" aria-label="Close">&times;</button>
+            <button type="button" id="closeReplacementProductPickerModal" class="product-picker-modal__close" aria-label="@Inventar.Resources.Resource.Close">&times;</button>
             <h5 class="product-picker-modal__title">@Inventar.Resources.Resource.ReplaceProduct</h5>
 
             <div class="scan-search-layout scan-search-layout--modal">
@@ -211,7 +266,7 @@
     <div id="replacementPoMjeriModal" class="po-mjeri-modal" hidden>
         <div class="po-mjeri-modal__backdrop"></div>
         <div class="po-mjeri-modal__panel">
-            <button type="button" id="closeReplacementPoMjeriModal" class="po-mjeri-modal__close" aria-label="Close">&times;</button>
+            <button type="button" id="closeReplacementPoMjeriModal" class="po-mjeri-modal__close" aria-label="@Inventar.Resources.Resource.Close">&times;</button>
             <h5 id="replacementPoMjeriModalTitle">Po mjeri proizvod</h5>
             <input type="hidden" id="replacementPoMjeriProductId" />
             <div class="po-mjeri-modal__meta">
@@ -243,6 +298,43 @@
 }
 
 <style>
+    .sales-edit__title,
+    .sales-edit-page__form {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    .sales-edit__title {
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .sales-edit-page__form {
+        margin: 0;
+        padding: 1.1rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
+    .sales-edit-page__form .form-control {
+        border: 1px solid #b9d5d4 !important;
+        border-radius: 0.6rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+        box-shadow: inset 0 1px 2px rgb(7 95 70 / 0.06);
+    }
+
+    .sales-edit-page__form .form-control:focus {
+        border-color: #0b8b67 !important;
+        box-shadow: 0 0 0 0.18rem rgb(11 139 103 / 0.14);
+    }
+
     label {
         font-weight: 700;
         margin-bottom: 0.2rem;
@@ -250,6 +342,59 @@
 
     input {
         border: 1.5px solid blueviolet !important;
+    }
+
+    .sales-edit__actions {
+        align-items: center;
+        margin-top: 0.35rem;
+    }
+
+    .sales-edit__actions .btn,
+    .sales-edit__actions input[type="submit"] {
+        min-height: 2.55rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 0.75rem;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-size: 1rem;
+        font-weight: 750;
+        line-height: 1.2;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.2rem 0.48rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .sales-edit__actions a.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sales-edit__actions .btn:hover,
+    .sales-edit__actions .btn:focus-visible,
+    .sales-edit__actions input[type="submit"]:hover,
+    .sales-edit__actions input[type="submit"]:focus-visible {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.34rem 0.75rem rgb(15 23 42 / 0.2);
+    }
+
+    .sales-edit__actions .btn-primary,
+    .sales-edit__actions input[type="submit"] {
+        border-color: #08795a !important;
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        color: #fff;
+    }
+
+    .sales-edit__actions .btn-danger {
+        border-color: #b02a37;
+        background: linear-gradient(135deg, #dc5a67, #b02a37);
+        color: #fff;
+    }
+
+    .sales-edit__actions .btn-secondary {
+        border-color: #52616b;
+        background: linear-gradient(135deg, #71808a, #475569);
+        color: #fff;
     }
 
     .product-picker-modal[hidden],
@@ -351,6 +496,42 @@
         margin-bottom: 1rem;
         text-align: left;
     }
+
+    @@media (max-width: 768px) {
+        /* Keep every edit field readable on phones: label on the left, editor on the right. */
+        #editSaleForm > .col-sm-3,
+        #editSaleForm > .col-sm-6 {
+            display: grid;
+            flex: 0 0 100%;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            width: 100%;
+            min-width: 0;
+            align-items: center;
+            column-gap: 0.6rem;
+            row-gap: 0.15rem;
+        }
+
+        #editSaleForm > .col-sm-3 > label,
+        #editSaleForm > .col-sm-6 > label {
+            grid-column: 1;
+            margin-bottom: 0;
+        }
+
+        #editSaleForm > .col-sm-3 > .form-control,
+        #editSaleForm > .col-sm-6 > .form-control {
+            grid-column: 2;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+        }
+
+        #editSaleForm > .col-sm-3 > .text-danger,
+        #editSaleForm > .col-sm-6 > .text-danger,
+        #editSaleForm > .col-sm-3 > .small,
+        #editSaleForm > .col-sm-6 > .small {
+            grid-column: 2;
+        }
+    }
 </style>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -387,6 +568,23 @@
         function updateDiscountedPrice() {
             let price = parseFloat($("#Price").val()) || 0;
             $("#DiscountedUnitPrice").val((price * getDiscountFactor()).toFixed(2));
+        }
+
+        function updateRabatFromDiscountedPrice() {
+            let price = parseFloat($("#Price").val()) || 0;
+            let discountedPrice = parseFloat($("#DiscountedUnitPrice").val());
+
+            if (!Number.isFinite(discountedPrice) || price <= 0) {
+                $("#Rabat").val("0.00");
+                $("#DiscountedUnitPrice").val("0.00");
+                calculateTotalPrice();
+                return;
+            }
+
+            discountedPrice = Math.min(Math.max(discountedPrice, 0), price);
+            const rabat = ((price - discountedPrice) / price) * 100;
+            $("#Rabat").val(rabat.toFixed(2));
+            calculateTotalPrice();
         }
 
         function calculateTotalPrice() {
@@ -443,6 +641,60 @@
 
         $("#TotalPrice").on("input", function () {
             updatePriceFromTotal();
+        });
+
+        $("#DiscountedUnitPrice").on("input", function () {
+            updateRabatFromDiscountedPrice();
+        });
+
+        const hasMatchingProductGroupSales = @Html.Raw(Model.HasMatchingProductGroupSales.ToString().ToLowerInvariant());
+        const applyRabatToGroupPrompt = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(applyRabatToGroupPrompt));
+        const editSaleForm = document.getElementById("editSaleForm");
+        const rabatModalElement = document.getElementById("applyRabatToProductGroupModal");
+        const rabatModal = window.bootstrap.Modal.getOrCreateInstance(rabatModalElement);
+        let rabatDecisionConfirmed = false;
+
+        function submitEditWithRabatDecision(applyToGroup) {
+            const applyRabatInput = $("#ApplyRabatToProductGroup");
+            applyRabatInput.val(applyToGroup ? "true" : "false");
+            rabatDecisionConfirmed = true;
+            rabatModal.hide();
+
+            if (typeof editSaleForm.requestSubmit === "function") {
+                editSaleForm.requestSubmit();
+            } else {
+                editSaleForm.submit();
+            }
+        }
+
+        $("#applyRabatToProductGroupYes").on("click", function () {
+            submitEditWithRabatDecision(true);
+        });
+
+        $("#applyRabatToProductGroupNo").on("click", function () {
+            submitEditWithRabatDecision(false);
+        });
+
+        $("#applyRabatToProductGroupCancel").on("click", function () {
+            rabatModal.hide();
+        });
+
+        $("#editSaleForm").on("submit", function (event) {
+            if (rabatDecisionConfirmed) {
+                rabatDecisionConfirmed = false;
+                return;
+            }
+
+            const applyRabatInput = $("#ApplyRabatToProductGroup");
+            applyRabatInput.val("false");
+
+            const initialRabat = parseFloat($("#InitialRabat").val()) || 0;
+            const updatedRabat = parseFloat($("#Rabat").val()) || 0;
+            if (hasMatchingProductGroupSales && Math.abs(updatedRabat - initialRabat) > 0.00001) {
+                event.preventDefault();
+                document.getElementById("applyRabatToProductGroupModalMessage").textContent = applyRabatToGroupPrompt;
+                rabatModal.show();
+            }
         });
 
         updateDiscountedPrice();

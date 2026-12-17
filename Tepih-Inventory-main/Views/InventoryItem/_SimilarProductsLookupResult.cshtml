@@ -10,6 +10,7 @@
 }
 else if (Model.Summary != null)
 {
+    var canViewTablePrices = !User.IsInRole("employee");
     var totalQuantity = Model.Rows.Sum(row => row.Quantity);
     var hasM2TotalValues = Model.Rows.Any(row => row.M2Total.HasValue);
     var totalM2Total = Model.Rows.Sum(row => row.M2Total ?? 0m);
@@ -18,8 +19,11 @@ else if (Model.Summary != null)
         <span class="similar-products-summary__value">@Model.Summary.ProductNumber</span>
         <span class="similar-products-summary__separator">|</span>
         <span class="similar-products-summary__value similar-products-summary__value--emphasis">@Model.Summary.ProductName</span>
-        <span class="similar-products-summary__separator">|</span>
-        <span class="similar-products-summary__value">@Model.Summary.Price.ToString("0.00", CultureInfo.InvariantCulture) &euro;</span>
+        @if (Model.CanViewPrice)
+        {
+            <span class="similar-products-summary__separator">|</span>
+            <span class="similar-products-summary__value similar-products-summary__price">@Model.Summary.DiscountedPrice.ToString("0.00", CultureInfo.InvariantCulture) &euro;</span>
+        }
         <span class="similar-products-summary__separator">|</span>
         <span class="similar-products-summary__value similar-products-summary__value--emphasis">@Model.Summary.Model</span>
         <span class="similar-products-summary__separator">|</span>
@@ -38,7 +42,10 @@ else if (Model.Summary != null)
                 <thead>
                     <tr>
                         <th class="similar-products-table__product-number-col">@Inventar.Resources.Resource.ProductNumber</th>
-                        <th class="similar-products-table__price-col">@Inventar.Resources.Resource.Price</th>
+                        @if (canViewTablePrices)
+                        {
+                            <th class="similar-products-table__price-col">@Inventar.Resources.Resource.Price</th>
+                        }
                         <th class="similar-products-table__color-col">@Inventar.Resources.Resource.Color</th>
                         <th class="similar-products-table__size-col">@Inventar.Resources.Resource.Size</th>
                         <th class="similar-products-table__quantity-col">@Inventar.Resources.Resource.Quantity</th>
@@ -54,7 +61,10 @@ else if (Model.Summary != null)
 
                         <tr class="@(row.IsGroupStart ? "similar-products-table__row--group-start" : string.Empty)">
                             <td class="similar-products-table__product-number-cell">@row.ProductNumber</td>
-                            <td class="similar-products-table__price-cell">@row.Price.ToString("0.00", CultureInfo.InvariantCulture) &euro;</td>
+                            @if (canViewTablePrices)
+                            {
+                                <td class="similar-products-table__price-cell">@row.Price.ToString("0.00", CultureInfo.InvariantCulture) &euro;</td>
+                            }
                             @if (row.ShowColor)
                             {
                                 <td class="similar-products-table__color-cell" rowspan="@row.ColorRowSpan">@row.Color</td>
@@ -65,7 +75,7 @@ else if (Model.Summary != null)
                         </tr>
                     }
                     <tr class="similar-products-table__totals-row">
-                        <td colspan="4" class="similar-products-table__totals-label">@Inventar.Resources.Resource.Total</td>
+                        <td colspan="@(canViewTablePrices ? 4 : 3)" class="similar-products-table__totals-label">@Inventar.Resources.Resource.Total</td>
                         <td class="similar-products-table__quantity-cell">@totalQuantity</td>
                         <td class="similar-products-table__m2total-cell">
                             @(hasM2TotalValues ? totalM2Total.ToString("0.00", CultureInfo.InvariantCulture) : "-")

@@ -13,21 +13,41 @@
     <Compile Remove="obj-codex\**\*.cs" />
     <Compile Remove="codex-build\**\*.cs" />
     <Compile Remove="codex-build-*\**\*.cs" />
+    <Compile Remove="tmp\**\*.cs" />
+    <Compile Remove="publish\**\*.cs" />
+    <Compile Remove="publish-output\**\*.cs" />
+    <Compile Remove="outputs\**\*.cs" />
+    <Compile Remove="artifacts\**\*.cs" />
     <EmbeddedResource Remove="obj\**" />
     <EmbeddedResource Remove="obj-security\**" />
     <EmbeddedResource Remove="obj-codex\**" />
     <EmbeddedResource Remove="codex-build\**" />
     <EmbeddedResource Remove="codex-build-*\**" />
+    <EmbeddedResource Remove="tmp\**" />
+    <EmbeddedResource Remove="publish\**" />
+    <EmbeddedResource Remove="publish-output\**" />
+    <EmbeddedResource Remove="outputs\**" />
+    <EmbeddedResource Remove="artifacts\**" />
     <Content Remove="obj\**" />
     <Content Remove="obj-security\**" />
     <Content Remove="obj-codex\**" />
     <Content Remove="codex-build\**" />
     <Content Remove="codex-build-*\**" />
+    <Content Remove="tmp\**" />
+    <Content Remove="publish\**" />
+    <Content Remove="publish-output\**" />
+    <Content Remove="outputs\**" />
+    <Content Remove="artifacts\**" />
     <None Remove="obj\**" />
     <None Remove="obj-security\**" />
     <None Remove="obj-codex\**" />
     <None Remove="codex-build\**" />
     <None Remove="codex-build-*\**" />
+    <None Remove="tmp\**" />
+    <None Remove="publish\**" />
+    <None Remove="publish-output\**" />
+    <None Remove="outputs\**" />
+    <None Remove="artifacts\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -49,12 +69,22 @@
     <PackageReference Include="Serilog.Settings.Configuration" Version="10.0.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <!-- Microsoft.Data.SqlClient brings this in transitively; pin a patched release. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Logs\" />
+    <Folder Include="AuditLogs\" />
     <Folder Include="wwwroot\images\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Local overrides can contain development or production-only secrets. -->
+    <Content Update="appsettings.*.local.json">
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

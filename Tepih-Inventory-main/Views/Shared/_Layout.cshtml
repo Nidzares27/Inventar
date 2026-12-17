@@ -2,29 +2,71 @@
 @using System.Globalization
 @using Microsoft.AspNetCore.Antiforgery
 @inject IAntiforgery Antiforgery
+@inject Microsoft.AspNetCore.Identity.UserManager<Inventar.Models.AppUser> UserManager
 @{
     var requestVerificationToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var currentController = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var showInitialPageLoader = TempData["ShowInitialPageLoader"] != null;
+    var useExpandedMobileNavigation = User.Identity?.IsAuthenticated != true
+        || User.IsInRole("employee")
+        || User.IsInRole("user");
+    var canEmployeeViewGeneralPrices = false;
+    var canEmployeeViewSales = false;
+    if (User.Identity?.IsAuthenticated == true && User.IsInRole("employee"))
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+        canEmployeeViewGeneralPrices = currentUser?.CanViewGeneralPrices == true;
+        canEmployeeViewSales = currentUser?.CanViewSales == true;
+    }
 }
-<html lang="@CultureInfo.CurrentUICulture.Name">
+<html lang="@CultureInfo.CurrentUICulture.Name" class="@(showInitialPageLoader ? "inventar-server-navigation-pending" : string.Empty)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="request-verification-token" content="@requestVerificationToken" />
     <script>
         document.documentElement.classList.add('inventar-js');
+
+        try {
+            if (document.documentElement.classList.contains('inventar-server-navigation-pending')
+                || window.sessionStorage.getItem('inventar-navigation-pending') === '1') {
+                document.documentElement.classList.add('inventar-navigation-pending');
+            }
+        } catch {
+            // Navigation loading still works in the current document if storage is unavailable.
+        }
     </script>
     <style>
-        html.inventar-js body:not(.inventar-page-ready) #global-loading-spinner,
+        html.inventar-js.inventar-navigation-pending body #global-loading-spinner,
+        html.inventar-js body.inventar-page-loading #global-loading-spinner,
         html.inventar-js body.inventar-navigation-loading #global-loading-spinner {
             display: flex !important;
         }
 
-        html.inventar-js body:not(.inventar-page-ready) {
+        html.inventar-js.inventar-navigation-pending body,
+        html.inventar-js body.inventar-page-loading,
+        html.inventar-js body.inventar-navigation-loading {
             overflow: hidden;
         }
 
+        html.inventar-js.inventar-navigation-pending body .spinner-border,
+        html.inventar-js body.inventar-page-loading .spinner-border,
+        html.inventar-js body.inventar-navigation-loading .spinner-border,
+        html.inventar-js.inventar-navigation-pending body .dt-processing,
+        html.inventar-js body.inventar-page-loading .dt-processing,
+        html.inventar-js body.inventar-navigation-loading .dt-processing,
+        html.inventar-js.inventar-navigation-pending body .dataTables_processing,
+        html.inventar-js body.inventar-page-loading .dataTables_processing,
+        html.inventar-js body.inventar-navigation-loading .dataTables_processing {
+            display: none !important;
+        }
+
         #global-loading-spinner {
-            background-color: black;
+            color: #312717;
+            background:
+                radial-gradient(circle at 16% 18%, rgb(207 179 122 / 0.36), transparent 25rem),
+                radial-gradient(circle at 84% 84%, rgb(183 150 91 / 0.28), transparent 28rem),
+                linear-gradient(135deg, #f8f5ee, #ece5d8);
             position: fixed;
             inset: 0;
             z-index: 9999;
@@ -32,13 +74,238 @@
             justify-content: center;
             align-items: center;
             flex-direction: column;
-            transition: all 0.2s;
+            transition: opacity 0.2s ease;
+            box-sizing: border-box !important;
+            width: 100vw !important;
+            min-width: 100vw !important;
+            max-width: 100vw !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            max-height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: none !important;
+            zoom: 1 !important;
+            isolation: isolate;
         }
 
-        #global-loading-spinner .spinner-border {
-            height: 90px;
-            width: 90px;
-            animation-timing-function: ease;
+        #global-loading-spinner,
+        #global-loading-spinner * {
+            box-sizing: border-box !important;
+        }
+
+        #global-loading-spinner .inventar-loading-spinner__ring {
+            display: block !important;
+            width: 96px !important;
+            min-width: 96px !important;
+            max-width: 96px !important;
+            height: 96px !important;
+            min-height: 96px !important;
+            max-height: 96px !important;
+            flex: 0 0 96px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            filter: none !important;
+            line-height: 0 !important;
+            animation: inventar-loading-spinner-spin 0.75s linear infinite !important;
+            transform-origin: 48px 48px !important;
+            will-change: transform;
+        }
+
+        #global-loading-spinner .inventar-loading-spinner__ring svg {
+            display: block !important;
+            width: 96px !important;
+            height: 96px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible;
+        }
+
+        #global-loading-spinner .inventar-loading-spinner__ring circle {
+            fill: none;
+            stroke: #a36b2c;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: 194 76;
+        }
+
+        @@keyframes inventar-loading-spinner-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #global-loading-spinner-text {
+            display: block !important;
+            margin: 11px 0 0 !important;
+            padding: 0 !important;
+            color: #6f4a20 !important;
+            font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+            font-size: 19px !important;
+            line-height: 24px !important;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
+        }
+
+        .admin-notifications {
+            position: relative;
+        }
+
+        .admin-notifications__button {
+            position: relative;
+            display: inline-grid;
+            place-items: center;
+            width: 2.35rem;
+            height: 2.1rem;
+            padding: 0;
+            border: 1px solid #a36b2c;
+            border-radius: 0.65rem;
+            background: linear-gradient(135deg, #fff9ed, #f0dfbc);
+            color: #6f4a20;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.35rem rgb(112 73 27 / 0.16);
+            font-size: 1.1rem;
+        }
+
+        .admin-notifications__button:hover,
+        .admin-notifications__button:focus-visible {
+            border-color: #7c4d18;
+            background: linear-gradient(135deg, #fffdf7, #e9ca91);
+            color: #4d3015;
+        }
+
+        .admin-notifications__badge {
+            position: absolute;
+            top: -0.4rem;
+            right: -0.45rem;
+            display: inline-grid;
+            place-items: center;
+            min-width: 1.2rem;
+            height: 1.2rem;
+            padding: 0 0.22rem;
+            border: 2px solid #f8f5ee;
+            border-radius: 999px;
+            background: #b42318;
+            color: #fff;
+            font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+            font-size: 0.68rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .admin-notifications__menu {
+            width: min(25rem, calc(100vw - 1rem));
+            max-height: min(68vh, 32rem);
+            overflow-x: hidden;
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 0.35rem;
+            border: 1px solid #d5c29d;
+            border-radius: 0.8rem;
+            background: linear-gradient(145deg, #fffdf7, #f5ead5);
+            box-shadow: 0 0.8rem 1.8rem rgb(76 49 19 / 0.22);
+        }
+
+        .admin-notifications__item {
+            display: block;
+            margin: 0.15rem;
+            padding: 0.6rem 0.7rem;
+            border: 1px solid transparent;
+            border-radius: 0.6rem;
+            color: #3f3424;
+            text-decoration: none;
+            font-size: 1.02rem;
+            line-height: 1.25;
+            border-left: 0.35rem solid var(--notification-accent, #a87531);
+            background: var(--notification-surface, #fffdf7);
+            box-shadow: 0 0.08rem 0.22rem rgb(86 53 16 / 0.08);
+        }
+
+        .admin-notifications__item:hover,
+        .admin-notifications__item:focus-visible {
+            border-color: #d2af70;
+            background: var(--notification-surface, #fff8e8);
+            color: #2c2114;
+            box-shadow: 0 0.22rem 0.48rem rgb(86 53 16 / 0.16);
+        }
+
+        .admin-notifications__item[data-notification-type="negative-product-quantity"] {
+            --notification-accent: #ba2d3b;
+            --notification-surface: #fff0f1;
+        }
+
+        .admin-notifications__item[data-notification-type="zero-product-quantity"] {
+            --notification-accent: #c56a15;
+            --notification-surface: #fff5e8;
+        }
+
+        .admin-notifications__item[data-notification-type="zero-product-group-quantity"] {
+            --notification-accent: #a16a12;
+            --notification-surface: #fff9df;
+        }
+
+        .admin-notifications__item[data-notification-type="zero-product-group-price"] {
+            --notification-accent: #8752a2;
+            --notification-surface: #f8effd;
+        }
+
+        .admin-notifications__item[data-notification-type="zero-grouped-sale-total"] {
+            --notification-accent: #1f7a8c;
+            --notification-surface: #eaf7fa;
+        }
+
+        .admin-notifications__item[data-notification-type="zero-sold-product-total"] {
+            --notification-accent: #bd3b5b;
+            --notification-surface: #fff0f5;
+        }
+
+        .admin-notifications__item[data-notification-type="product-return"] {
+            --notification-accent: #087f5b;
+            --notification-surface: #e8f8f1;
+        }
+
+        .admin-notifications__item[data-notification-type="employee-sale-quantity-changed"] {
+            --notification-accent: #225b9a;
+            --notification-surface: #edf5ff;
+        }
+
+        .admin-notifications__item[data-notification-type="employee-sale-added-to-group"] {
+            --notification-accent: #6b4f9a;
+            --notification-surface: #f4efff;
+        }
+
+        .admin-notifications__item.admin-notifications__item--opened {
+            --notification-accent: #94a3b8;
+            --notification-surface: #fff;
+            border-color: #d5dce5;
+            background: #fff;
+        }
+
+        .admin-notifications__title {
+            display: block;
+            color: var(--notification-accent, #6f4a20);
+            font-size: 1.07rem;
+            font-weight: 800;
+        }
+
+        .admin-notifications__detail,
+        .admin-notifications__empty {
+            display: block;
+            margin-top: 0.1rem;
+            color: #5d5142;
+            font-size: 0.92rem;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        /* A wide desktop feed makes long notification history readable without affecting phones. */
+        @@media (min-width: 992px) {
+            .admin-notifications__menu {
+                width: var(--admin-notifications-menu-width, min(70vw, calc(100vw - 2rem)));
+                max-height: min(82vh, 46rem);
+                padding: 0.55rem;
+            }
         }
     </style>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -48,21 +315,23 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 
 </head>
-<body data-datatable-state-scope="@(User.Identity?.Name ?? "anonymous")">
-    <div id="global-loading-spinner"
-         class="spinner-wrapper"
-        style="text-align: center;">
-        <div class="spinner-border text-danger" role="status">
+<body data-controller="@currentController"
+      data-action="@((ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty).ToLowerInvariant())"
+      data-datatable-state-scope="@(User.Identity?.Name ?? "anonymous")">
+    <div id="global-loading-spinner">
+        <div class="inventar-loading-spinner__ring" role="status">
+            <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+                <circle cx="48" cy="48" r="37"></circle>
+            </svg>
             <span class="visually-hidden" id="loadingText"></span>
         </div>
         <div id="global-loading-spinner-text"
-             data-default-text="@Inventar.Resources.Resource.Searching"
-             style="color:firebrick; font-size:larger">
+             data-default-text="@Inventar.Resources.Resource.Searching">
             @Inventar.Resources.Resource.Searching
         </div>
     </div>
     <header>
-        <nav class="navbar navbar-light bg-white border-bottom box-shadow mb-3 admin-layout-nav">
+        <nav class="navbar navbar-light bg-white border-bottom box-shadow mb-3 admin-layout-nav @(useExpandedMobileNavigation ? "admin-layout-nav--expanded-mobile" : string.Empty) @(User.IsInRole("employee") ? "admin-layout-nav--employee" : string.Empty)">
             @* navbar-expand-sm navbar-toggleable-sm *@
             <div class="container-fluid d-flex align-items-center admin-layout-nav__row">
 @*                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarToggleExternalContent" aria-controls="navbarToggleExternalContent" 
@@ -75,7 +344,7 @@
                         <li class="nav-item">
                             @* <a class="nav-link px-2" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-house"></i></a> *@
                             <a class="nav-link  admin-layout-nav__brand-link layout-link" asp-area="" asp-controller="Home" asp-action="Index"> @* px-2 *@
-                                <img src="~/KHLOGO.png" asp-append-version="true" alt="Kasmir Home" class="admin-layout-nav__brand-logoo" />
+                                <img src="~/KHLOGO-supplied.png" asp-append-version="true" alt="Kasmir Home" class="admin-layout-nav__brand-logoo" />
                             </a>
                         </li>
                         @if (User.Identity.IsAuthenticated)
@@ -96,12 +365,17 @@
                         @if (User.Identity.IsAuthenticated)
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle layout-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">@Inventar.Resources.Resource.Inventory</a>
+                                <a id="inventoryNavigationTab" class="nav-link dropdown-toggle layout-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">@Inventar.Resources.Resource.Inventory</a>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Index" data-loading="true">@Inventar.Resources.Resource.QRCodes</a></li>
                                     @if (!User.IsInRole("user"))
                                     {
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="QRCodesGrouped" data-loading="true">@Inventar.Resources.Resource.QRCodesGrouped</a></li>
+                                    }
+                                    @if (User.IsInRole("admin") || User.IsInRole("superadmin"))
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="KasmirWarehouse" data-loading="true">@Inventar.Resources.Resource.KasmirWarehouse</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="NagradaWarehouse" data-loading="true">@Inventar.Resources.Resource.NagradaWarehouse</a></li>
                                     }
                                     <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="Pairs" data-loading="true">@Inventar.Resources.Resource.Pairs</a></li>
                                     @if (User.IsInRole("admin") || User.IsInRole("employee") || User.IsInRole("superadmin"))
@@ -120,6 +394,11 @@
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryReports" asp-action="ByColor" data-loading="true">@Inventar.Resources.Resource.ReportByColor</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryReports" asp-action="ByErrors" data-loading="true">@Inventar.Resources.Resource.ReportByErrors</a></li>
                                     }
+                                    @if (canEmployeeViewGeneralPrices)
+                                    {
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryReports" asp-action="GeneralPrices" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("GeneralPrices") ?? "General Prices")</a></li>
+                                    }
                                 </ul>
                             </li>
                             @if (User.IsInRole("admin") || User.IsInRole("superadmin"))
@@ -129,6 +408,8 @@
                                     <ul class="dropdown-menu">
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="Index" data-loading="true">@Inventar.Resources.Resource.SalesGrouped</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="AllSales" data-loading="true">@Inventar.Resources.Resource.Sales</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="Reservations" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("Reservations") ?? "Reservations")</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="Returns" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("Returns") ?? "Returns")</a></li>
                                         <li><hr class="dropdown-divider"></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="SalesReports" asp-action="ByCode" data-loading="true">@Inventar.Resources.Resource.ReportByProductNumber</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="SalesReports" asp-action="BySize" data-loading="true">@Inventar.Resources.Resource.ReportBySize</a></li>
@@ -136,6 +417,19 @@
                                         <li><hr class="dropdown-divider"></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="PerProducts">@Inventar.Resources.Resource.PerProducts</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="PerDay">@Inventar.Resources.Resource.PerDay</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="MonthlyNotice" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("MonthlyNotice") ?? "Monthly Notice")</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="PotentialEarnings" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("PotentialEarnings") ?? "Potential Earnings")</a></li>
+                                    </ul>
+                                </li>
+                            }
+                            @if (User.IsInRole("employee") && canEmployeeViewSales)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle layout-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">@Inventar.Resources.Resource.Sales</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="Index" asp-route-groupByDay="true" data-loading="true">@Inventar.Resources.Resource.SalesGrouped</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="Reservations" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("Reservations") ?? "Reservations")</a></li>
                                     </ul>
                                 </li>
                             }
@@ -165,6 +459,7 @@
                                     <ul class="dropdown-menu">
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="QRCodeScanning" data-loading="true">ScanQR</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="SimilarProducts" data-loading="true">@Inventar.Resources.Resource.SimilarProducts</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryItem" asp-action="ReturnOfProducts" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("ReturnOfProducts") ?? "Return of products")</a></li>
                                     </ul>
                                 </li>
                             }
@@ -177,12 +472,15 @@
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="AllAccounts" data-loading="true">@Inventar.Resources.Resource.AllAccounts</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="WebCustomer" asp-action="Index" data-loading="true">@Inventar.Resources.Resource.WebCustomer</a></li>
                                         <li><a class="dropdown-item" asp-area="" asp-controller="Sales" asp-action="DisableOldYearView" data-loading="true">@Inventar.Resources.Resource.DeleteRecords</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="ClientsList" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("ClientsList") ?? "Clients List")</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="InventoryReports" asp-action="GeneralPrices" data-loading="true">@(Inventar.Resources.Resource.ResourceManager.GetString("GeneralPrices") ?? "General Prices")</a></li>
                                     </ul>
                                 </li>
                             }
                         }
 
-                        <li class="nav-item ms-auto d-flex align-items-center">
+                        <li class="nav-item ms-auto d-flex align-items-center gap-2">
                             <div class="dropdown">
                                 <a class="nav-link dropdown-toggle btn btn-sm btn-primary py-1 px-2 layout-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     @if (Thread.CurrentThread.CurrentCulture.ToString() == "en")
@@ -205,6 +503,23 @@
                                     <li><a class="dropdown-item" asp-controller="Home" asp-action="ChangeLanguage" asp-route-lang="tr">Türkçe</a></li>
                                 </ul>
                             </div>
+                            @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+                            {
+                                <div class="dropdown admin-notifications">
+                                    <button id="adminNotificationsButton"
+                                            type="button"
+                                            class="admin-notifications__button"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            aria-label="@(Inventar.Resources.Resource.ResourceManager.GetString("Notifications") ?? "Notifications")">
+                                        <i class="bi bi-bell-fill" aria-hidden="true"></i>
+                                        <span id="adminNotificationsBadge" class="admin-notifications__badge" hidden>0</span>
+                                    </button>
+                                    <ul id="adminNotificationsMenu" class="dropdown-menu dropdown-menu-end admin-notifications__menu">
+                                        <li><span class="admin-notifications__empty">@(Inventar.Resources.Resource.ResourceManager.GetString("NoUnreadNotifications") ?? "No new notifications.")</span></li>
+                                    </ul>
+                                </div>
+                            }
                         </li>
                     </ul>
                 </div>
@@ -219,6 +534,7 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>  
+    <script src="~/js/inventory-bulk-product-deletion.js" asp-append-version="true"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.datatables.net/2.0.8/js/dataTables.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -291,7 +607,6 @@
     <script>
         if (window.InventarPageLoader) {
             window.InventarPageLoader.initialize();
-            window.InventarPageLoader.initializeDataTableTracking();
         }
 
         window.InventarExportFeedback?.initializeJQueryTracking();
@@ -319,6 +634,115 @@
             });
         });
     </script>
+
+    @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+    {
+        <script>
+            (() => {
+                const button = document.getElementById('adminNotificationsButton');
+                const badge = document.getElementById('adminNotificationsBadge');
+                const menu = document.getElementById('adminNotificationsMenu');
+                const inventoryTab = document.getElementById('inventoryNavigationTab');
+                const unreadUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Unread", "Notifications")));
+                const noNotificationsText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.ResourceManager.GetString("NoUnreadNotifications") ?? "No new notifications."));
+
+                if (!button || !badge || !menu || !unreadUrl) {
+                    return;
+                }
+
+                let isLoadingNotifications = false;
+
+                function sizeNotificationMenu() {
+                    if (!window.matchMedia('(min-width: 992px)').matches || !inventoryTab) {
+                        menu.style.removeProperty('--admin-notifications-menu-width');
+                        return;
+                    }
+
+                    const bellBounds = button.getBoundingClientRect();
+                    const inventoryBounds = inventoryTab.getBoundingClientRect();
+                    const availableWidth = Math.max(0, bellBounds.right - inventoryBounds.left);
+                    const cappedWidth = Math.min(availableWidth, window.innerWidth - 32);
+
+                    if (cappedWidth > 0) {
+                        menu.style.setProperty('--admin-notifications-menu-width', `${cappedWidth}px`);
+                    }
+                }
+
+                function renderNotifications(result) {
+                    const notifications = result?.notifications || [];
+                    const count = Number(result?.count || 0);
+                    badge.hidden = count === 0;
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    menu.replaceChildren();
+
+                    if (notifications.length === 0) {
+                        const emptyItem = document.createElement('li');
+                        const emptyText = document.createElement('span');
+                        emptyText.className = 'admin-notifications__empty';
+                        emptyText.textContent = noNotificationsText;
+                        emptyItem.append(emptyText);
+                        menu.append(emptyItem);
+                        return;
+                    }
+
+                    notifications.forEach(notification => {
+                        const item = document.createElement('li');
+                        const link = document.createElement('a');
+                        const title = document.createElement('span');
+                        const detail = document.createElement('span');
+                        link.className = 'admin-notifications__item';
+                        if (notification.isRead) {
+                            link.classList.add('admin-notifications__item--opened');
+                        }
+                        link.dataset.notificationType = notification.type || '';
+                        link.dataset.notificationRead = notification.isRead ? 'true' : 'false';
+                        link.href = notification.openUrl;
+                        title.className = 'admin-notifications__title';
+                        title.textContent = notification.title || '';
+                        detail.className = 'admin-notifications__detail';
+                        detail.textContent = notification.detail || '';
+                        link.append(title, detail);
+                        link.addEventListener('click', function () {
+                            window.InventarPageLoader?.showForNavigation();
+                        });
+                        item.append(link);
+                        menu.append(item);
+                    });
+                }
+
+                async function loadNotifications() {
+                    if (isLoadingNotifications) {
+                        return;
+                    }
+
+                    isLoadingNotifications = true;
+                    try {
+                        const response = await fetch(unreadUrl, { credentials: 'same-origin' });
+                        if (response.status === 204) {
+                            return;
+                        }
+                        if (!response.ok) {
+                            return;
+                        }
+                        renderNotifications(await response.json());
+                    } catch (error) {
+                        console.warn('Could not load admin notifications.', error);
+                    } finally {
+                        isLoadingNotifications = false;
+                    }
+                }
+
+                button.addEventListener('show.bs.dropdown', function () {
+                    sizeNotificationMenu();
+                    loadNotifications();
+                });
+                window.addEventListener('resize', sizeNotificationMenu);
+                sizeNotificationMenu();
+                loadNotifications();
+                window.setInterval(loadNotifications, 60000);
+            })();
+        </script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 

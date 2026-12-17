@@ -186,8 +186,26 @@
   <data name="ClearCart" xml:space="preserve">
     <value>Clear Cart</value>
   </data>
+  <data name="SubtractionMode" xml:space="preserve">
+    <value>Subtraction Mode</value>
+  </data>
+  <data name="RegularMode" xml:space="preserve">
+    <value>Regular Mode</value>
+  </data>
+  <data name="ProductNotInCartForSubtraction" xml:space="preserve">
+    <value>The selected product is not in the cart.</value>
+  </data>
   <data name="ConfirmClearCart" xml:space="preserve">
     <value>Are you sure you want to clear the cart?</value>
+  </data>
+  <data name="ConfirmSubtractionMode" xml:space="preserve">
+    <value>Do you want to go to Subtraction Mode?</value>
+  </data>
+  <data name="ProductAddedSuccessfully" xml:space="preserve">
+    <value>Product successfully added.</value>
+  </data>
+  <data name="ProductQuantitySubtractedSuccessfully" xml:space="preserve">
+    <value>Product quantity successfully subtracted.</value>
   </data>
   <data name="ClearInputs" xml:space="preserve">
     <value>Clear inputs</value>
@@ -273,6 +291,9 @@
   <data name="DeleteRecordsPrompt" xml:space="preserve">
     <value>Are you sure you want to delete all sales and payments from</value>
   </data>
+  <data name="DisableOldYearExplanation" xml:space="preserve">
+    <value>This action archives sales and payment records from two years ago. Archived records are no longer included in standard sales totals. Inventory quantities remain unchanged: sold quantities are not returned to inventory. Before this action is performed, you will be asked to confirm your decision.</value>
+  </data>
   <data name="DeleteSale" xml:space="preserve">
     <value>Delete Sale</value>
   </data>
@@ -344,6 +365,9 @@
   </data>
   <data name="GroupedPDF" xml:space="preserve">
     <value>Grouped PDF</value>
+  </data>
+  <data name="Grouped" xml:space="preserve">
+    <value>Grouped</value>
   </data>
   <data name="Grouping" xml:space="preserve">
     <value>Grouping</value>
@@ -466,7 +490,7 @@
     <value>Payment Type</value>
   </data>
   <data name="PerDay" xml:space="preserve">
-    <value>Per Day</value>
+    <value>Diary</value>
   </data>
   <data name="PerM2" xml:space="preserve">
     <value>Per m²</value>
@@ -503,6 +527,9 @@
   </data>
   <data name="PrintPDF" xml:space="preserve">
     <value>Print PDF</value>
+  </data>
+  <data name="PrintDate" xml:space="preserve">
+    <value>Print date</value>
   </data>
   <data name="Excel" xml:space="preserve">
     <value>Excel</value>
@@ -543,6 +570,9 @@
   <data name="Reservations" xml:space="preserve">
     <value>Reservations</value>
   </data>
+  <data name="ReservedProductUnavailable" xml:space="preserve">
+    <value>A reserved product is no longer available.</value>
+  </data>
   <data name="Reserved" xml:space="preserve">
     <value>Reserved</value>
   </data>
@@ -561,11 +591,20 @@
   <data name="SalesGrouped" xml:space="preserve">
     <value>Grouped sales</value>
   </data>
+  <data name="GroupedByDay" xml:space="preserve">
+    <value>Grouped by day</value>
+  </data>
+  <data name="SeparatedByDay" xml:space="preserve">
+    <value>Separated by day</value>
+  </data>
   <data name="SalesReport" xml:space="preserve">
     <value>Sales Report</value>
   </data>
   <data name="SaleTime" xml:space="preserve">
     <value>Sale Time</value>
+  </data>
+  <data name="TimeOfSale" xml:space="preserve">
+    <value>Time of sale</value>
   </data>
   <data name="SaveUpdate" xml:space="preserve">
     <value>Save Update</value>
@@ -648,6 +687,12 @@
   <data name="Total" xml:space="preserve">
     <value>Total</value>
   </data>
+  <data name="InventoryTotalsPermission" xml:space="preserve">
+    <value>Totals</value>
+  </data>
+  <data name="SimilarProductsPricePermission" xml:space="preserve">
+    <value>Scanning product price</value>
+  </data>
   <data name="TotalDebt" xml:space="preserve">
     <value>Total Debt</value>
   </data>
@@ -665,6 +710,9 @@
   </data>
   <data name="UngroupedPDF" xml:space="preserve">
     <value>Ungrouped PDF</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>Ungrouped</value>
   </data>
   <data name="UpdateStatus" xml:space="preserve">
     <value>Update Status</value>
@@ -813,6 +861,24 @@
   <data name="CheckAll" xml:space="preserve">
     <value>Check all</value>
   </data>
+  <data name="DeletionMode" xml:space="preserve">
+    <value>Deletion mode</value>
+  </data>
+  <data name="DeleteProducts" xml:space="preserve">
+    <value>Delete products</value>
+  </data>
+  <data name="ConfirmDeleteSelectedProducts" xml:space="preserve">
+    <value>Are you sure you want to delete {0} selected product(s)?</value>
+  </data>
+  <data name="NoProductsSelected" xml:space="preserve">
+    <value>Select at least one product.</value>
+  </data>
+  <data name="ProductsDeletedSuccessfully" xml:space="preserve">
+    <value>Successfully deleted {0} product(s).</value>
+  </data>
+  <data name="UnableToDeleteProducts" xml:space="preserve">
+    <value>Unable to delete the selected products. Please try again.</value>
+  </data>
   <data name="UncheckAll" xml:space="preserve">
     <value>Uncheck all</value>
   </data>
@@ -896,6 +962,30 @@
   </data>
   <data name="AddProduct" xml:space="preserve">
     <value>Add Product</value>
+  </data>
+  <data name="AddProductOrProducts" xml:space="preserve">
+    <value>Add Product/s</value>
+  </data>
+  <data name="AddMultipleProducts" xml:space="preserve">
+    <value>Add Products</value>
+  </data>
+  <data name="AddSingleProduct" xml:space="preserve">
+    <value>Add 1 Product</value>
+  </data>
+  <data name="AddProducts" xml:space="preserve">
+    <value>Add Products</value>
+  </data>
+  <data name="SelectAtLeastOneProduct" xml:space="preserve">
+    <value>Select at least one product.</value>
+  </data>
+  <data name="BulkProductRequiresIndividualSelection" xml:space="preserve">
+    <value>This product must be added individually.</value>
+  </data>
+  <data name="NoProductsAvailableToAdd" xml:space="preserve">
+    <value>No selected products with available inventory could be added.</value>
+  </data>
+  <data name="BulkAddSkippedProducts" xml:space="preserve">
+    <value>Some products were skipped because they require an individual selection or have no available quantity.</value>
   </data>
   <data name="MaxAvailableQuantity" xml:space="preserve">
     <value>Max available quantity</value>
@@ -1068,6 +1158,9 @@
   <data name="TemporaryProduct" xml:space="preserve">
     <value>Temporary product</value>
   </data>
+  <data name="LaterProduct" xml:space="preserve">
+    <value>Later product</value>
+  </data>
   <data name="FixedQuantity" xml:space="preserve">
     <value>Fixed quantity</value>
   </data>
@@ -1076,6 +1169,9 @@
   </data>
   <data name="PerUnit" xml:space="preserve">
     <value>Per unit</value>
+  </data>
+  <data name="Unit" xml:space="preserve">
+    <value>unit</value>
   </data>
   <data name="Pairs" xml:space="preserve">
     <value>Pairs</value>
@@ -1131,6 +1227,33 @@
   <data name="Model" xml:space="preserve">
     <value>Model</value>
   </data>
+  <data name="MonthlyNotice" xml:space="preserve">
+    <value>Monthly Notice</value>
+  </data>
+  <data name="LastCompletedMonth" xml:space="preserve">
+    <value>Last completed month</value>
+  </data>
+  <data name="PotentialEarnings" xml:space="preserve">
+    <value>Potential Earnings</value>
+  </data>
+  <data name="ActualEarnings" xml:space="preserve">
+    <value>Actual Earnings</value>
+  </data>
+  <data name="PossibleEarnings" xml:space="preserve">
+    <value>Possible Earnings (without Rabat)</value>
+  </data>
+  <data name="PossibleEarningsShort" xml:space="preserve">
+    <value>Possible Earnings</value>
+  </data>
+  <data name="EarningsDifference" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="PotentialEarningsNoSales" xml:space="preserve">
+    <value>No sales were found for the selected period and filters.</value>
+  </data>
+  <data name="PotentialEarningsInvalidDateRange" xml:space="preserve">
+    <value>The end date must be on or after the start date.</value>
+  </data>
   <data name="Camera" xml:space="preserve">
     <value>Camera</value>
   </data>
@@ -1151,6 +1274,9 @@
   </data>
   <data name="StartScanning" xml:space="preserve">
     <value>Start scanning</value>
+  </data>
+  <data name="ScannerStoppedAfterInactivity" xml:space="preserve">
+    <value>Scanning stopped after 30 seconds without detecting a QR code. Tap Start scanning to continue.</value>
   </data>
   <data name="DecreaseQuantity" xml:space="preserve">
     <value>Decrease quantity</value>
@@ -1467,10 +1593,691 @@
   <data name="InvalidWarehouse" xml:space="preserve">
     <value>Warehouse must be Kašmir or Nagrada.</value>
   </data>
+  <data name="WarehouseRequired" xml:space="preserve">
+    <value>Warehouse is required.</value>
+  </data>
+  <data name="ApplyWarehouseToProductGroup" xml:space="preserve">
+    <value>Do you also want to change the warehouse for all other products with the same Product Number and Name?</value>
+  </data>
+  <data name="ProductUpdatedSuccessfully" xml:space="preserve">
+    <value>Product updated successfully.</value>
+  </data>
+  <data name="ProductUpdatedAndWarehouseAppliedToProductGroup" xml:space="preserve">
+    <value>Product updated successfully. The warehouse was also updated for all products with the same Product Number and Name.</value>
+  </data>
   <data name="Count" xml:space="preserve">
     <value>Count</value>
   </data>
   <data name="Temporary" xml:space="preserve">
     <value>Temporary</value>
+  </data>
+  <data name="CreateBuyer" xml:space="preserve">
+    <value>Create buyer</value>
+  </data>
+  <data name="NewBuyerName" xml:space="preserve">
+    <value>New buyer name</value>
+  </data>
+  <data name="SelectBuyerName" xml:space="preserve">
+    <value>Select or create a buyer name.</value>
+  </data>
+  <data name="BuyerNameRequired" xml:space="preserve">
+    <value>Buyer name is required.</value>
+  </data>
+  <data name="BuyerNameTooLong" xml:space="preserve">
+    <value>Buyer name cannot be longer than 50 characters.</value>
+  </data>
+  <data name="BuyerNameAlreadyExists" xml:space="preserve">
+    <value>A buyer with this name already exists.</value>
+  </data>
+  <data name="BuyerCreated" xml:space="preserve">
+    <value>Buyer has been selected and will be created when the purchase is confirmed.</value>
+  </data>
+  <data name="ErrorCreatingBuyer" xml:space="preserve">
+    <value>An error occurred while validating the buyer.</value>
+  </data>
+  <data name="GeneralPrices" xml:space="preserve">
+    <value>General Prices</value>
+  </data>
+  <data name="GeneralPrice" xml:space="preserve">
+    <value>General Price</value>
+  </data>
+  <data name="ClientsList" xml:space="preserve">
+    <value>Clients List</value>
+  </data>
+  <data name="CustomerParameters" xml:space="preserve">
+    <value>Parameters</value>
+  </data>
+  <data name="GroupedSales" xml:space="preserve">
+    <value>Grouped Sales</value>
+  </data>
+  <data name="AllSales" xml:space="preserve">
+    <value>All Sales</value>
+  </data>
+  <data name="ClientPrices" xml:space="preserve">
+    <value>Client Prices</value>
+  </data>
+  <data name="CustomerRabat" xml:space="preserve">
+    <value>Customer Rabat</value>
+  </data>
+  <data name="ViewPrices" xml:space="preserve">
+    <value>View Prices</value>
+  </data>
+  <data name="InvalidGeneralPrice" xml:space="preserve">
+    <value>Enter a valid price.</value>
+  </data>
+  <data name="SavePriceBeforeDiscountedPrice" xml:space="preserve">
+    <value>Save the price before setting the discounted price.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="See" xml:space="preserve">
+    <value>See</value>
+  </data>
+  <data name="Rabat" xml:space="preserve">
+    <value>Rabat</value>
+  </data>
+  <data name="PriceWithRabat" xml:space="preserve">
+    <value>Price with Rabat</value>
+  </data>
+  <data name="CustomerRabats" xml:space="preserve">
+    <value>Customer Rabats</value>
+  </data>
+  <data name="ExistingRabat" xml:space="preserve">
+    <value>Existing Rabat</value>
+  </data>
+  <data name="NewRabat" xml:space="preserve">
+    <value>New Rabat</value>
+  </data>
+  <data name="KeepExistingRabats" xml:space="preserve">
+    <value>Keep existing rabats</value>
+  </data>
+  <data name="SetRabatsToZero" xml:space="preserve">
+    <value>Set rabats to 0</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Transfer" xml:space="preserve">
+    <value>Transfer -&gt;</value>
+  </data>
+  <data name="PriceChange" xml:space="preserve">
+    <value>Price change</value>
+  </data>
+  <data name="OldPrice" xml:space="preserve">
+    <value>Old price</value>
+  </data>
+  <data name="NewPrice" xml:space="preserve">
+    <value>New price</value>
+  </data>
+  <data name="InvalidRabat" xml:space="preserve">
+    <value>Enter a rabat between 0 and 100.</value>
+  </data>
+  <data name="UnableToSaveChanges" xml:space="preserve">
+    <value>Unable to save changes.</value>
+  </data>
+  <data name="NewRabatSaveWarning" xml:space="preserve">
+    <value>By clicking on the "Save changes" button, values from the New Rabat column will be applied, so please carefully check before submitting!</value>
+  </data>
+  <data name="PriceSaveWarning" xml:space="preserve">
+    <value>If you changed a price, it will only be saved after you click the "Save changes" button. To cancel the price change, just close this window.</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="CustomerNameUpdated" xml:space="preserve">
+    <value>Customer name updated.</value>
+  </data>
+  <data name="CustomerNameNotFound" xml:space="preserve">
+    <value>Customer was not found.</value>
+  </data>
+  <data name="KasmirWarehouse" xml:space="preserve">
+    <value>Kašmir Warehouse</value>
+  </data>
+  <data name="NagradaWarehouse" xml:space="preserve">
+    <value>Nagrada Warehouse</value>
+  </data>
+  <data name="QuantityOrM2" xml:space="preserve">
+    <value>Quantity / m²</value>
+  </data>
+  <data name="PiecesAbbreviation" xml:space="preserve">
+    <value>pcs</value>
+  </data>
+  <data name="ApplyRabatToMatchingSalesPrompt" xml:space="preserve">
+    <value>Do you want to apply this rabat to all other sold products with the same name and product code in this sale?</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="InvalidDiscountedPrice" xml:space="preserve">
+    <value>Discounted price cannot be greater than the original price.</value>
+  </data>
+  <data name="SalesChangesSaved" xml:space="preserve">
+    <value>Changes saved successfully.</value>
+  </data>
+  <data name="UserInventoryVisibilityRequired" xml:space="preserve">
+    <value>Select at least one warehouse and at least one product type for a User account.</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="NoConfigurablePermissions" xml:space="preserve">
+    <value>No configurable permissions are available for this account.</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="PurchasePrice" xml:space="preserve">
+    <value>Purchase Price</value>
+  </data>
+  <data name="InvalidPurchasePrice" xml:space="preserve">
+    <value>Purchase price must be zero or greater.</value>
+  </data>
+  <data name="PurchasePricesSaved" xml:space="preserve">
+    <value>Purchase prices were saved successfully.</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="DownloadProductImportTemplate" xml:space="preserve">
+    <value>Download Excel</value>
+  </data>
+  <data name="UploadProductsFromExcel" xml:space="preserve">
+    <value>Upload Excel</value>
+  </data>
+  <data name="ImportProductsFromExcel" xml:space="preserve">
+    <value>Import products from Excel</value>
+  </data>
+  <data name="SelectExcelFile" xml:space="preserve">
+    <value>Select the completed .xlsx template</value>
+  </data>
+  <data name="ExcelImportHelp" xml:space="preserve">
+    <value>Every populated row is validated before any product is created. If one row is invalid, the entire import is cancelled.</value>
+  </data>
+  <data name="ExcelImportErrors" xml:space="preserve">
+    <value>The products were not imported:</value>
+  </data>
+  <data name="ExcelImportFileRequired" xml:space="preserve">
+    <value>Choose an Excel file before starting the import.</value>
+  </data>
+  <data name="ExcelImportInvalidFile" xml:space="preserve">
+    <value>Upload the .xlsx template downloaded from this page.</value>
+  </data>
+  <data name="ExcelImportSucceeded" xml:space="preserve">
+    <value>Import completed: {0} new products were created and {1} existing products were updated. The QR label ZIP will download automatically.</value>
+  </data>
+  <data name="ExcelImportArchiveUnavailable" xml:space="preserve">
+    <value>The QR label ZIP is no longer available. Please import the file again.</value>
+  </data>
+  <data name="ExcelImportConflictTitle" xml:space="preserve">
+    <value>Review differences with existing products</value>
+  </data>
+  <data name="ExcelImportConflictHelp" xml:space="preserve">
+    <value>The listed product groups already exist in inventory with a different price.</value>
+  </data>
+  <data name="ExcelImportExistingGroupPriceApplied" xml:space="preserve">
+    <value>After confirmation, the existing price of each product group will be applied to all imported products in that group.</value>
+  </data>
+  <data name="ExcelImportProductGroupDifferentPrices" xml:space="preserve">
+    <value>Rows {0} belong to the same product group ({1} / {2}) but contain different prices. Use one price for the whole group.</value>
+  </data>
+  <data name="ByProductNumberExcel" xml:space="preserve">
+    <value>By Product Number - Excel</value>
+  </data>
+  <data name="AffectedRows" xml:space="preserve">
+    <value>Excel rows</value>
+  </data>
+  <data name="ExistingValue" xml:space="preserve">
+    <value>Existing value</value>
+  </data>
+  <data name="ExcelValue" xml:space="preserve">
+    <value>Excel value</value>
+  </data>
+  <data name="KeepExistingPrices" xml:space="preserve">
+    <value>Keep existing prices</value>
+  </data>
+  <data name="UpdatePricesFromExcel" xml:space="preserve">
+    <value>Update prices from Excel</value>
+  </data>
+  <data name="KeepExistingProperties" xml:space="preserve">
+    <value>Keep existing properties</value>
+  </data>
+  <data name="UpdatePropertiesFromExcel" xml:space="preserve">
+    <value>Update existing properties from Excel</value>
+  </data>
+  <data name="CreateNewProducts" xml:space="preserve">
+    <value>Create new products</value>
+  </data>
+  <data name="NotRecommended" xml:space="preserve">
+    <value>Not recommended</value>
+  </data>
+  <data name="ConfirmImport" xml:space="preserve">
+    <value>Confirm import</value>
+  </data>
+  <data name="ExistingProduct" xml:space="preserve">
+    <value>Existing product</value>
+  </data>
+  <data name="ProductType" xml:space="preserve">
+    <value>Product type</value>
+  </data>
+  <data name="MultipleMatchingProducts" xml:space="preserve">
+    <value>Choose product</value>
+  </data>
+  <data name="MultipleMatchingProductsMessage" xml:space="preserve">
+    <value>More than one product matches this QR code. Choose the correct product.</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="NoWarehouse" xml:space="preserve">
+    <value>No warehouse</value>
+  </data>
+  <data name="Nested" xml:space="preserve">
+    <value>Nested</value>
+  </data>
+  <data name="Detailed" xml:space="preserve">
+    <value>Detailed</value>
+  </data>
+  <data name="QuantityOrM2Total" xml:space="preserve">
+    <value>Quantity / m² Total</value>
+  </data>
+  <data name="DiaryWarningsTitle" xml:space="preserve">
+    <value>New sales that need review:</value>
+  </data>
+  <data name="DiaryWarningZeroTotalSpent" xml:space="preserve">
+    <value>Total spent is 0 €</value>
+  </data>
+  <data name="DiaryWarningZeroPrice" xml:space="preserve">
+    <value>A product has a total price of 0 €</value>
+  </data>
+  <data name="BalanceSheet" xml:space="preserve">
+    <value>Balance Sheet</value>
+  </data>
+  <data name="BalanceSheetExcel" xml:space="preserve">
+    <value>Balance Sheet - Excel</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="TotalPurchased" xml:space="preserve">
+    <value>Total purchased</value>
+  </data>
+  <data name="TotalPaid" xml:space="preserve">
+    <value>Total paid</value>
+  </data>
+  <data name="BalanceSheetDateRangeRequired" xml:space="preserve">
+    <value>Select both a start date and an end date.</value>
+  </data>
+  <data name="InvalidPaymentAmount" xml:space="preserve">
+    <value>Invalid payment amount</value>
+  </data>
+  <data name="PaymentAmountMustNotBeNegative" xml:space="preserve">
+    <value>Payment amount must be zero or greater.</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="NoUnreadNotifications" xml:space="preserve">
+    <value>No new notifications.</value>
+  </data>
+  <data name="NotificationNegativeProductQuantity" xml:space="preserve">
+    <value>Negative product quantity</value>
+  </data>
+  <data name="NotificationZeroProductQuantity" xml:space="preserve">
+    <value>Product quantity is 0</value>
+  </data>
+  <data name="NotificationZeroProductGroupQuantity" xml:space="preserve">
+    <value>Product group quantity is 0</value>
+  </data>
+  <data name="NotificationZeroProductGroupPrice" xml:space="preserve">
+    <value>Product group price is 0</value>
+  </data>
+  <data name="NotificationZeroGroupedSaleTotal" xml:space="preserve">
+    <value>Grouped sale total is 0</value>
+  </data>
+  <data name="NotificationZeroSoldProductTotal" xml:space="preserve">
+    <value>Sold product total is 0</value>
+  </data>
+  <data name="Reservations" xml:space="preserve">
+    <value>Reservations</value>
+  </data>
+  <data name="ConfirmReservation" xml:space="preserve">
+    <value>Confirm Reservation</value>
+  </data>
+  <data name="OpenScanner" xml:space="preserve">
+    <value>Open Scanner</value>
+  </data>
+  <data name="DeleteReservation" xml:space="preserve">
+    <value>Delete Reservation</value>
+  </data>
+  <data name="MoveToSales" xml:space="preserve">
+    <value>Move to Sales</value>
+  </data>
+  <data name="MoveReservationConfirmation" xml:space="preserve">
+    <value>Are you sure you want to move this reservation to sales? Use Open Scanner if you need to make changes first.</value>
+  </data>
+  <data name="ReservationCreated" xml:space="preserve">
+    <value>Reservation created successfully.</value>
+  </data>
+  <data name="Reservation" xml:space="preserve">
+    <value>Reservation</value>
+  </data>
+  <data name="ReservationTime" xml:space="preserve">
+    <value>Reservation Time</value>
+  </data>
+  <data name="MarkCompleted" xml:space="preserve">
+    <value>Mark completed</value>
+  </data>
+  <data name="RemoveCompleted" xml:space="preserve">
+    <value>Remove completed</value>
+  </data>
+  <data name="ConfirmCompleted" xml:space="preserve">
+    <value>Confirm completed</value>
+  </data>
+  <data name="ConfirmCompletedChanges" xml:space="preserve">
+    <value>Are you sure you want to apply the changes?</value>
+  </data>
+  <data name="SelectOneCustomerToMarkCompleted" xml:space="preserve">
+    <value>Select one customer before confirming completion.</value>
+  </data>
+  <data name="UnableToMarkSalesCompleted" xml:space="preserve">
+    <value>Unable to mark the selected sales as completed.</value>
+  </data>
+  <data name="SalesChangedRestartCompletion" xml:space="preserve">
+    <value>Sales changed while this completion was being reviewed. Please start again.</value>
+  </data>
+  <data name="SalesMarkedCompleted" xml:space="preserve">
+    <value>Sales were marked as completed successfully.</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="EditCompleted" xml:space="preserve">
+    <value>Edit completed</value>
+  </data>
+  <data name="SalesCompletionUpdated" xml:space="preserve">
+    <value>Completed sales were updated successfully.</value>
+  </data>
+  <data name="ReservationMovedToSales" xml:space="preserve">
+    <value>Reservation was moved to sales successfully.</value>
+  </data>
+  <data name="ReservationAlreadyOpen" xml:space="preserve">
+    <value>This reservation is already open. Confirm the purchase or return to the reservation details.</value>
+  </data>
+  <data name="Reserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="ReturnOfProducts" xml:space="preserve">
+    <value>Return of products</value>
+  </data>
+  <data name="CompleteReturn" xml:space="preserve">
+    <value>Complete return</value>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="ChooseReturnSale" xml:space="preserve">
+    <value>Choose sale</value>
+  </data>
+  <data name="ViewSale" xml:space="preserve">
+    <value>View sale</value>
+  </data>
+  <data name="SelectReturnCustomer" xml:space="preserve">
+    <value>Choose customer</value>
+  </data>
+  <data name="ChooseCustomer" xml:space="preserve">
+    <value>Choose customer</value>
+  </data>
+  <data name="ReturnCustomerRequired" xml:space="preserve">
+    <value>Choose a customer before scanning products.</value>
+  </data>
+  <data name="ReturnCustomerNotFound" xml:space="preserve">
+    <value>The selected customer does not have completed sales.</value>
+  </data>
+  <data name="NoEligibleSalesForReturn" xml:space="preserve">
+    <value>This customer has no available completed sale containing this product.</value>
+  </data>
+  <data name="ChooseReturnSaleMessage" xml:space="preserve">
+    <value>Choose the completed sale that this product is being returned from.</value>
+  </data>
+  <data name="NoProductsSelectedForReturn" xml:space="preserve">
+    <value>Add at least one product before completing the return.</value>
+  </data>
+  <data name="InvalidReturnSelection" xml:space="preserve">
+    <value>One of the selected products does not have a valid source sale.</value>
+  </data>
+  <data name="ReturnSaleChanged" xml:space="preserve">
+    <value>The original sale changed. Refresh the return and try again.</value>
+  </data>
+  <data name="ProductsReturnedSuccessfully" xml:space="preserve">
+    <value>Return completed successfully. Returned products: {0}.</value>
+  </data>
+  <data name="UnableToCompleteReturn" xml:space="preserve">
+    <value>Unable to complete the return. Please try again.</value>
+  </data>
+  <data name="NotificationProductReturn" xml:space="preserve">
+    <value>Products returned</value>
+  </data>
+  <data name="NotificationProductReturnDetails" xml:space="preserve">
+    <value>Quantity returned: {0} | Return time: {1}</value>
+  </data>
+  <data name="NotificationEmployeeSaleQuantityChanged" xml:space="preserve">
+    <value>Employee changed sold-product quantity</value>
+  </data>
+  <data name="NotificationEmployeeSaleAddedToExistingGroup" xml:space="preserve">
+    <value>Employee added products to an existing sale</value>
+  </data>
+  <data name="NotificationEmployeeReservationChanged" xml:space="preserve">
+    <value>Employee changed reservation</value>
+  </data>
+  <data name="NotificationEmployeeReservationMovedToSales" xml:space="preserve">
+    <value>Employee moved reservation to sales</value>
+  </data>
+  <data name="ShowOnTV" xml:space="preserve">
+    <value>Show on TV</value>
+  </data>
+  <data name="StopTV" xml:space="preserve">
+    <value>Stop TV</value>
+  </data>
+  <data name="SelectTVDisplay" xml:space="preserve">
+    <value>Select TV display</value>
+  </data>
+  <data name="SelectTVDisplayInstructions" xml:space="preserve">
+    <value>Choose a ready TV to show the current cart.</value>
+  </data>
+  <data name="NoAvailableTVDisplays" xml:space="preserve">
+    <value>No ready TV displays found. Open the customer display on the TV and pair it by scanning its QR code.</value>
+  </data>
+  <data name="LiveCartDisplayLoadError" xml:space="preserve">
+    <value>Unable to load TV displays. Please try again.</value>
+  </data>
+  <data name="LiveCartDisplayStopConfirmation" xml:space="preserve">
+    <value>Do you want to stop the TV display?</value>
+  </data>
+  <data name="LiveCartDisplayUnavailable" xml:space="preserve">
+    <value>This TV is no longer available. Open the display page on the TV and try again.</value>
+  </data>
+  <data name="LiveCartDisplayBusy" xml:space="preserve">
+    <value>This TV is already displaying another cart.</value>
+  </data>
+  <data name="LiveCartDisplayInstructions" xml:space="preserve">
+    <value>Open this address on the TV, then enter the code below.</value>
+  </data>
+  <data name="LiveCartDisplayUpdates" xml:space="preserve">
+    <value>The display automatically updates while you scan products.</value>
+  </data>
+  <data name="LiveCartDisplayStartError" xml:space="preserve">
+    <value>Unable to start the customer display. Please try again.</value>
+  </data>
+  <data name="Refund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="ChooseReturnOption" xml:space="preserve">
+    <value>Choose return option</value>
+  </data>
+  <data name="ReturnWithoutSale" xml:space="preserve">
+    <value>Return without selecting a sale</value>
+  </data>
+  <data name="ReturnWithoutSaleMessage" xml:space="preserve">
+    <value>Return the product to inventory without changing historical sales. The discounted amount will be recorded as a refund for this customer.</value>
+  </data>
+  <data name="AddRefundReturn" xml:space="preserve">
+    <value>Return to inventory</value>
+  </data>
+  <data name="PreviousMonth" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="NextMonth" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="ErrorLoadingData" xml:space="preserve">
+    <value>Error loading data.</value>
+  </data>
+  <data name="PrintQrPdf" xml:space="preserve">
+    <value>Print QR PDF</value>
+  </data>
+  <data name="QrScannerStartError" xml:space="preserve">
+    <value>Unable to start QR scanner. Please refresh the page and allow camera access.</value>
+  </data>
+  <data name="QrCameraSwitchError" xml:space="preserve">
+    <value>Unable to switch camera. Please try a different camera.</value>
+  </data>
+  <data name="QrScannerStateError" xml:space="preserve">
+    <value>Unable to change scanner state. Please try again.</value>
+  </data>
+  <data name="ChooseCamera" xml:space="preserve">
+    <value>Choose camera</value>
+  </data>
+  <data name="InventoryRowColorsLegend" xml:space="preserve">
+    <value>Inventory row colors legend</value>
+  </data>
+  <data name="SalesRowColorsLegend" xml:space="preserve">
+    <value>Sales row colors legend</value>
+  </data>
+  <data name="StorefrontCatalogRowColorsLegend" xml:space="preserve">
+    <value>Storefront catalog row colors legend</value>
+  </data>
+  <data name="WebOrderStatusLegend" xml:space="preserve">
+    <value>Web order status legend</value>
+  </data>
+  <data name="StartScanning" xml:space="preserve">
+    <value>Start scanning</value>
+  </data>
+  <data name="StopScanning" xml:space="preserve">
+    <value>Stop scanning</value>
+  </data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve">
+    <value>An error occurred while processing your request.</value>
+  </data>
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Privacy Policy</value>
+  </data>
+  <data name="BuyerActivity" xml:space="preserve">
+    <value>Buyer Activity</value>
+  </data>
+  <data name="DeletePayment" xml:space="preserve">
+    <value>Delete payment</value>
+  </data>
+  <data name="DeleteDebt" xml:space="preserve">
+    <value>Delete debt</value>
+  </data>
+  <data name="EditPayment" xml:space="preserve">
+    <value>Edit payment</value>
+  </data>
+  <data name="EditDebt" xml:space="preserve">
+    <value>Edit debt</value>
+  </data>
+  <data name="StorefrontOrder" xml:space="preserve">
+    <value>Storefront Order</value>
+  </data>
+  <data name="WebCustomers" xml:space="preserve">
+    <value>Web Customers</value>
+  </data>
+  <data name="SalesDetailsGrouped" xml:space="preserve">
+    <value>Sales Detail (Grouped)</value>
+  </data>
+  <data name="SalesDetailsUngrouped" xml:space="preserve">
+    <value>Sales Detail (Ungrouped)</value>
+  </data>
+  <data name="Returns" xml:space="preserve">
+    <value>Returns</value>
+  </data>
+  <data name="ReturnTime" xml:space="preserve">
+    <value>Return time</value>
+  </data>
+  <data name="ReturnType" xml:space="preserve">
+    <value>Return type</value>
+  </data>
+  <data name="ReturnValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="SourceSale" xml:space="preserve">
+    <value>Source sale</value>
+  </data>
+  <data name="SaleAdjustedReturn" xml:space="preserve">
+    <value>Sale adjusted</value>
+  </data>
+  <data name="IndependentRefundReturn" xml:space="preserve">
+    <value>Independent refund</value>
+  </data>
+  <data name="StartReturn" xml:space="preserve">
+    <value>Start return</value>
+  </data>
+  <data name="NoReturnsFound" xml:space="preserve">
+    <value>No returns have been recorded yet.</value>
+  </data>
+  <data name="ReturnDetails" xml:space="preserve">
+    <value>Return details</value>
+  </data>
+  <data name="UndoReturn" xml:space="preserve">
+    <value>Undo return</value>
+  </data>
+  <data name="ReturnedBy" xml:space="preserve">
+    <value>Returned by</value>
+  </data>
+  <data name="ReturnWasUndone" xml:space="preserve">
+    <value>This return has been undone.</value>
+  </data>
+  <data name="ReturnAlreadyUndone" xml:space="preserve">
+    <value>This return has already been undone.</value>
+  </data>
+  <data name="ReturnCannotBeUndone" xml:space="preserve">
+    <value>This return cannot be undone automatically because a required original record is unavailable or has changed.</value>
+  </data>
+  <data name="ReturnUndone" xml:space="preserve">
+    <value>The return was undone successfully.</value>
+  </data>
+  <data name="UnableToUndoReturn" xml:space="preserve">
+    <value>Unable to undo the return. Please try again.</value>
+  </data>
+  <data name="UndoReturnConfirmation" xml:space="preserve">
+    <value>Are you sure you want to undo this return? Inventory and the original sale will be restored.</value>
+  </data>
+  <data name="LegacyReturnCannotBeUndone" xml:space="preserve">
+    <value>This historical return can be viewed, but it does not contain the data required for an automatic undo.</value>
+  </data>
+  <data name="Catalog" xml:space="preserve">
+    <value>Catalog</value>
+  </data>
+  <data name="ProductCatalog" xml:space="preserve">
+    <value>Product Catalog</value>
+  </data>
+  <data name="OpenCatalogModal" xml:space="preserve">
+    <value>Open Catalog</value>
+  </data>
+  <data name="CreateCatalog" xml:space="preserve">
+    <value>Create Catalog</value>
+  </data>
+  <data name="SelectProductForCatalog" xml:space="preserve">
+    <value>Choose a product name before creating a catalog.</value>
+  </data>
+  <data name="NoAvailableCatalogProducts" xml:space="preserve">
+    <value>Catalog cannot be created because no available products match the selected product name, warehouses, and product types.</value>
+  </data>
+  <data name="NoCatalogImages" xml:space="preserve">
+    <value>Catalog cannot be created because none of the available model/color groups for the selected product has gallery images.</value>
   </data>
 </root>

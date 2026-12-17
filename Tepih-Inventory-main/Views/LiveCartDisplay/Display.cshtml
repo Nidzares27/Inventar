@@ -1,0 +1,344 @@
+@model string
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trenutna korpa</title>
+    <link rel="stylesheet" href="~/css/LiveCartDisplay.css" asp-append-version="true" />
+</head>
+<body class="live-cart-display-page">
+    <main class="live-cart-display">
+        <section class="live-cart-display__table-wrap" aria-live="polite" tabindex="0" aria-label="Tabela trenutne korpe">
+            <table class="live-cart-display__table">
+                <colgroup>
+                    <col class="live-cart-display__product-column" />
+                    <col class="live-cart-display__size-column" />
+                    <col class="live-cart-display__quantity-column" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Ime Roba</th>
+                        <th>Veličina</th>
+                        <th>Količina</th>
+                    </tr>
+                </thead>
+                <tbody id="liveCartRows"></tbody>
+            </table>
+            <p id="liveCartEmpty" class="live-cart-display__empty" hidden>Još nema skeniranih proizvoda.</p>
+        </section>
+
+        <footer class="live-cart-display__totals">
+            <span class="live-cart-display__total-quantity">Ukupna količina: <strong id="liveCartTotalQuantity">0</strong></span>
+        </footer>
+    </main>
+
+    <script>
+        (() => {
+            const code = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model));
+            const rows = document.getElementById('liveCartRows');
+            const empty = document.getElementById('liveCartEmpty');
+            const totalQuantity = document.getElementById('liveCartTotalQuantity');
+            const tableWrap = document.querySelector('.live-cart-display__table-wrap');
+            const deviceStateUrl = '@Url.Action("DeviceState", "LiveCartDisplay")';
+            const autoScrollPauseMs = 3000;
+            const autoScrollPixelsPerSecond = 42;
+            const manualScrollResumeMs = 10000;
+            let autoScrollTimerId = 0;
+            let autoScrollFrameId = 0;
+            let manualScrollTimerId = 0;
+            let isManualScrollActive = false;
+            let lastSnapshotSignature = '';
+            let hasRenderedCart = false;
+            let displayedGroupQuantities = new Map();
+
+            function textCell(value) {
+                const cell = document.createElement('td');
+                cell.textContent = value;
+                return cell;
+            }
+
+            function stopAutomaticScroll() {
+                if (autoScrollTimerId) {
+                    window.clearTimeout(autoScrollTimerId);
+                    autoScrollTimerId = 0;
+                }
+
+                if (autoScrollFrameId) {
+                    window.cancelAnimationFrame(autoScrollFrameId);
+                    autoScrollFrameId = 0;
+                }
+            }
+
+            function maximumScrollTop() {
+                return Math.max(0, tableWrap.scrollHeight - tableWrap.clientHeight);
+            }
+
+            function scheduleAutomaticScroll(delay) {
+                if (!tableWrap) {
+                    return;
+                }
+
+                stopAutomaticScroll();
+                if (isManualScrollActive) {
+                    return;
+                }
+
+                autoScrollTimerId = window.setTimeout(() => {
+                    autoScrollTimerId = 0;
+                    animateAutomaticScroll(maximumScrollTop());
+                }, delay);
+            }
+
+            function finishAutomaticPass() {
+                autoScrollTimerId = window.setTimeout(() => {
+                    if (isManualScrollActive || !tableWrap) {
+                        return;
+                    }
+
+                    // Returning to the first rows is intentionally immediate; only the trip
+                    // down the list is slow enough for customers to read it.
+                    tableWrap.scrollTop = 0;
+                    scheduleAutomaticScroll(autoScrollPauseMs);
+                }, autoScrollPauseMs);
+            }
+
+            function animateAutomaticScroll(targetScrollTop) {
+                if (!tableWrap || isManualScrollActive) {
+                    return;
+                }
+
+                const startingScrollTop = tableWrap.scrollTop;
+                const distance = targetScrollTop - startingScrollTop;
+                if (Math.abs(distance) <= 1) {
+                    finishAutomaticPass();
+                    return;
+                }
+
+                const durationMs = Math.max(3500, (Math.abs(distance) / autoScrollPixelsPerSecond) * 1000);
+                const startedAt = performance.now();
+
+                function move(currentTime) {
+                    const progress = Math.min(1, (currentTime - startedAt) / durationMs);
+                    tableWrap.scrollTop = startingScrollTop + (distance * progress);
+
+                    if (progress < 1) {
+                        autoScrollFrameId = window.requestAnimationFrame(move);
+                        return;
+                    }
+
+                    autoScrollFrameId = 0;
+                    finishAutomaticPass();
+                }
+
+                autoScrollFrameId = window.requestAnimationFrame(move);
+            }
+
+            function resetAutomaticScroll() {
+                stopAutomaticScroll();
+                if (manualScrollTimerId) {
+                    window.clearTimeout(manualScrollTimerId);
+                    manualScrollTimerId = 0;
+                }
+                isManualScrollActive = false;
+                if (!tableWrap) {
+                    return;
+                }
+
+                tableWrap.scrollTop = 0;
+                window.requestAnimationFrame(() => {
+                    if (maximumScrollTop() > 1) {
+                        scheduleAutomaticScroll(autoScrollPauseMs);
+                    }
+                });
+            }
+
+            function pauseForManualScroll() {
+                if (!tableWrap) {
+                    return;
+                }
+
+                stopAutomaticScroll();
+                isManualScrollActive = true;
+                if (manualScrollTimerId) {
+                    window.clearTimeout(manualScrollTimerId);
+                }
+
+                // Mouse, touch, and TV remote input take priority. Once the viewer is idle,
+                // automatic scrolling resumes from the current position.
+                manualScrollTimerId = window.setTimeout(() => {
+                    manualScrollTimerId = 0;
+                    isManualScrollActive = false;
+                    scheduleAutomaticScroll(autoScrollPauseMs);
+                }, manualScrollResumeMs);
+            }
+
+            function scrollManually(distance) {
+                pauseForManualScroll();
+                tableWrap.scrollBy({ top: distance, behavior: 'smooth' });
+            }
+
+            function snapshotSignature(snapshot) {
+                return JSON.stringify({
+                    totalQuantity: snapshot.totalQuantity,
+                    totalPrice: snapshot.totalPrice,
+                    items: (snapshot.items || []).map(item => [item.productName, item.size, item.quantity])
+                });
+            }
+
+            function normalizeDisplayGroupValue(value) {
+                return String(value || '').trim().toUpperCase();
+            }
+
+            function groupDisplayItems(items, changedLineId) {
+                const groups = new Map();
+
+                items.forEach((item) => {
+                    const productName = String(item.productName || '').trim();
+                    const size = String(item.size || '').trim();
+                    const key = `${normalizeDisplayGroupValue(productName)}\u001F${normalizeDisplayGroupValue(size)}`;
+                    let group = groups.get(key);
+
+                    if (!group) {
+                        group = {
+                            key,
+                            productName,
+                            size,
+                            quantity: 0,
+                            containsChangedLine: false
+                        };
+                        groups.set(key, group);
+                    }
+
+                    group.quantity += Number(item.quantity) || 0;
+                    group.containsChangedLine ||= item.lineId === changedLineId;
+                });
+
+                return Array.from(groups.values());
+            }
+
+            function quantityCell(quantity, quantityChange) {
+                const cell = document.createElement('td');
+                const display = document.createElement('span');
+                display.className = 'live-cart-display__quantity-display';
+                const value = document.createElement('span');
+                value.className = 'live-cart-display__quantity-value';
+                value.textContent = quantity;
+                display.append(value);
+
+                if (quantityChange !== 0) {
+                    const change = document.createElement('span');
+                    change.className = quantityChange > 0
+                        ? 'live-cart-display__quantity-change live-cart-display__quantity-change--increase'
+                        : 'live-cart-display__quantity-change live-cart-display__quantity-change--decrease';
+                    change.textContent = `${quantityChange > 0 ? '+' : ''}${quantityChange}`;
+                    display.append(change);
+                }
+
+                cell.append(display);
+                return cell;
+            }
+
+            function render(snapshot, highlightLatestChange) {
+                rows.replaceChildren();
+                const items = groupDisplayItems(snapshot.items || [], snapshot.changedLineId);
+                const currentGroupQuantities = new Map(items.map(item => [item.key, item.quantity]));
+                empty.hidden = items.length > 0;
+
+                items.forEach((item) => {
+                    const row = document.createElement('tr');
+                    const quantityChange = highlightLatestChange && item.containsChangedLine
+                        ? item.quantity - (displayedGroupQuantities.get(item.key) || 0)
+                        : 0;
+                    if (highlightLatestChange && item.containsChangedLine) {
+                        row.classList.add('live-cart-display__row--changed');
+                    }
+                    row.append(
+                        textCell(item.productName || ''),
+                        textCell(item.size || ''),
+                        quantityCell(item.quantity || 0, quantityChange));
+                    rows.append(row);
+                });
+
+                displayedGroupQuantities = currentGroupQuantities;
+                totalQuantity.textContent = snapshot.totalQuantity || 0;
+                resetAutomaticScroll();
+                hasRenderedCart = true;
+            }
+
+            async function refresh() {
+                try {
+                    const response = await fetch(`@Url.Action("Snapshot", "LiveCartDisplay")?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+                    const snapshot = await response.json();
+                    if (!snapshot.active) {
+                        window.location.replace('@Url.Action("Index", "LiveCartDisplay")');
+                        return;
+                    }
+
+                    const signature = snapshotSignature(snapshot);
+                    if (signature !== lastSnapshotSignature) {
+                        const highlightLatestChange = hasRenderedCart;
+                        lastSnapshotSignature = signature;
+                        render(snapshot, highlightLatestChange);
+                    }
+                } catch {
+                    // Keep the last successful cart visible while the TV reconnects.
+                }
+            }
+
+            async function heartbeatDisplay() {
+                try {
+                    // The display remains available for another phone to recover or replace
+                    // its session even while this page is showing the cart instead of the QR.
+                    await fetch(deviceStateUrl, { cache: 'no-store' });
+                } catch {
+                    // Snapshot polling will independently handle a lost connection.
+                }
+            }
+
+            refresh();
+            heartbeatDisplay();
+            window.setInterval(refresh, 1000);
+            window.setInterval(heartbeatDisplay, 10000);
+            window.addEventListener('resize', resetAutomaticScroll);
+            tableWrap.addEventListener('wheel', pauseForManualScroll, { passive: true });
+            tableWrap.addEventListener('touchstart', pauseForManualScroll, { passive: true });
+            tableWrap.addEventListener('pointerdown', pauseForManualScroll, { passive: true });
+            window.addEventListener('keydown', event => {
+                const pageStep = Math.max(120, tableWrap.clientHeight * .8);
+                switch (event.key) {
+                    case 'ArrowDown':
+                        event.preventDefault();
+                        scrollManually(90);
+                        break;
+                    case 'ArrowUp':
+                        event.preventDefault();
+                        scrollManually(-90);
+                        break;
+                    case 'PageDown':
+                        event.preventDefault();
+                        scrollManually(pageStep);
+                        break;
+                    case 'PageUp':
+                        event.preventDefault();
+                        scrollManually(-pageStep);
+                        break;
+                    case 'Home':
+                        event.preventDefault();
+                        pauseForManualScroll();
+                        tableWrap.scrollTop = 0;
+                        break;
+                    case 'End':
+                        event.preventDefault();
+                        pauseForManualScroll();
+                        tableWrap.scrollTop = maximumScrollTop();
+                        break;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

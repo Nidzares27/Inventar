@@ -15,8 +15,8 @@
             <th></th>
         </tr>
         <tr class="filters">
-            <th><input style="width:5rem" type="text" placeholder="Id" /></th>
-            <th><input style="width:7.5rem" type="text" placeholder="Customer Name" /></th>
+            <th><input class="buyer-filter-input" data-column-index="0" style="width:5rem" type="text" placeholder="Id" /></th>
+            <th><input class="buyer-filter-input" data-column-index="1" style="width:7.5rem" type="text" placeholder="Customer Name" /></th>
             <th></th>
             <th></th>
             <th></th>
@@ -65,13 +65,23 @@
                 "orderCellsTop": true,
                 "fixedHeader": true
             });
-            $('#BuyersTable thead tr:eq(1) th').each(function (i) {
-                $('input', this).on('keyup change', function () {
-                    if (table.column(i).search() !== this.value) {
-                        table.column(i).search(this.value).draw();
+            $(document)
+                .off('keyup change.buyerFilters', '.buyer-filter-input')
+                .on('keyup change.buyerFilters', '.buyer-filter-input', function () {
+                    var input = $(this);
+                    var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                    if (Number.isNaN(columnIndex) || !table.column(columnIndex).visible()) {
+                        return;
+                    }
+
+                    $('.buyer-filter-input[data-column-index="' + columnIndex + '"]')
+                        .not(this)
+                        .val(input.val());
+
+                    if (table.column(columnIndex).search() !== input.val()) {
+                        table.column(columnIndex).search(input.val()).draw();
                     }
                 });
-            });
         });
     </script>
     <style>

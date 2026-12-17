@@ -7,6 +7,7 @@ namespace Inventar.ViewModels.Inventory
     public class EditTepihViewModel
     {
         public int Id { get; set; }
+        public string? ReturnUrl { get; set; }
         public string Name { get; set; }
         public string ProductNumber { get; set; }
         public string Model { get; set; }
@@ -22,6 +23,7 @@ namespace Inventar.ViewModels.Inventory
         public string? Shape { get; set; } = Tepih.DefaultShapeValue;
         [StringLength(20)]
         public string? Warehouse { get; set; }
+        public bool ApplyWarehouseToProductGroup { get; set; }
 
         [DisplayFormat(DataFormatString = "{0:dd-MM-yyyy HH:mm:ss}", ApplyFormatInEditMode = true)]
         public string? DateTime { get; set; }

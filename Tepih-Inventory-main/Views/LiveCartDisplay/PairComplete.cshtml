@@ -1,0 +1,23 @@
+@model Inventar.ViewModels.Inventory.LiveCartDisplayPairViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TV prikaz je povezan</title>
+    <link rel="stylesheet" href="~/css/LiveCartDisplay.css" asp-append-version="true" />
+</head>
+<body class="live-cart-display-page">
+    <main class="live-cart-display-connect">
+        <p class="live-cart-display__eyebrow">KASMIR HOME</p>
+        <h1>TV prikaz je povezan</h1>
+        <div class="live-cart-display__ready">
+            <p class="live-cart-display__ready-title">@Model.DisplayName</p>
+            <p>Vratite se u skener i odaberite ovaj TV kroz dugme „Prikaži na TV-u“.</p>
+        </div>
+    </main>
+</body>
+</html>

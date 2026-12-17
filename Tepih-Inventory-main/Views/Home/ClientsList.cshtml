@@ -1,0 +1,476 @@
+@model IReadOnlyList<Inventar.ViewModels.Login_Register.ClientListItemViewModel>
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var clientsListText = resourceManager.GetString("ClientsList") ?? "Clients List";
+    var editText = Inventar.Resources.Resource.Edit;
+    var updateText = resourceManager.GetString("Update") ?? "Update";
+    var closeText = Inventar.Resources.Resource.Close;
+    ViewData["Title"] = clientsListText;
+}
+
+<style>
+    .clients-list-page {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .clients-list-page .inventory-page-header h2 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .clients-list-page .inventory-page-header {
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.06);
+    }
+
+    .clients-list__surface {
+        padding: 0.55rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
+    #ClientsListTable thead tr.filters th {
+        padding: 1px;
+    }
+
+    #ClientsListTable thead tr.filters input {
+        box-sizing: border-box;
+        width: 100% !important;
+    }
+
+    #ClientsListTable .clients-list__action {
+        text-align: center;
+        white-space: nowrap;
+        width: 1%;
+    }
+
+    #ClientsListTable .clients-list__balance-selection {
+        display: none;
+        width: 1%;
+        min-width: 2.35rem;
+        text-align: center;
+    }
+
+    .clients-list-page.is-balance-sheet-selection-visible #ClientsListTable .clients-list__balance-selection {
+        display: table-cell;
+    }
+
+    #ClientsListTable .clients-list__balance-checkbox {
+        width: 1.15rem;
+        height: 1.15rem;
+        margin: 0;
+        accent-color: #087f5b;
+        cursor: pointer;
+    }
+
+    .clients-list__balance-sheet-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: center;
+        gap: 0.65rem 1rem;
+        margin: 0.85rem 0;
+        padding: 0.65rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 0.9rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.25rem 0.65rem rgb(15 23 42 / 0.06);
+    }
+
+    .clients-list__balance-date-field {
+        min-width: 10rem;
+    }
+
+    .clients-list__balance-date-field label {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .clients-list__balance-date-field input {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+    }
+
+    .clients-list__balance-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.45rem;
+    }
+
+    .clients-list__balance-button {
+        border: 1px solid #b79ac0;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, #fff 0%, #f3e8f5 100%);
+        color: #3b2341;
+        font-weight: 750;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.18rem 0.42rem rgb(84 37 92 / 0.12);
+    }
+
+    .clients-list__balance-button:hover:not(:disabled),
+    .clients-list__balance-button:focus-visible:not(:disabled) {
+        border-color: #885091;
+        background: linear-gradient(135deg, #fff 0%, #ead8ed 100%);
+        color: #25162a;
+    }
+
+    .clients-list__balance-button--excel {
+        border-color: #187846;
+        background: linear-gradient(135deg, #86d5a9, #218855);
+        color: #fff;
+    }
+
+    .clients-list__balance-button--excel:hover:not(:disabled),
+    .clients-list__balance-button--excel:focus-visible:not(:disabled) {
+        border-color: #105c33;
+        background: linear-gradient(135deg, #a8e6c0, #288f5c);
+        color: #fff;
+    }
+
+    /* Sorting remains available by clicking the header without the separate icon. */
+    #ClientsListTable thead tr:first-child .dt-column-order {
+        display: none !important;
+    }
+
+    #ClientsListTable th,
+    #ClientsListTable td {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #ClientsListTable thead tr:first-child th {
+        color: #075f46;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+        font-weight: 750;
+    }
+
+    #ClientsListTable tbody tr:nth-child(even) > td {
+        background-color: rgb(238 245 246 / 0.48);
+    }
+
+    #ClientsListTable thead tr.filters input {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #ClientsListTable .clients-list__name-link {
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+    }
+
+    #ClientsListTable .clients-list__name-link:hover,
+    #ClientsListTable .clients-list__name-link:focus {
+        color: var(--bs-primary, #0d6efd);
+    }
+
+    #ClientsListTable .clients-list__edit-customer-button {
+        border: 0;
+        padding: 0.15rem;
+        color: var(--bs-primary, #0d6efd);
+        border-radius: 0.45rem;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.35rem rgb(15 23 42 / 0.1);
+        line-height: 1;
+    }
+
+    #ClientsListTable .clients-list__edit-customer-button:hover,
+    #ClientsListTable .clients-list__edit-customer-button:focus {
+        color: #087f5b;
+        transform: translateY(-1px);
+    }
+
+    @@media (max-width: 767.98px) {
+        .clients-list__balance-sheet-controls {
+            gap: 0.55rem;
+            margin-right: 0.25rem;
+            margin-left: 0.25rem;
+        }
+
+        .clients-list__balance-date-field {
+            width: min(10rem, calc(50vw - 1rem));
+            min-width: 0;
+        }
+    }
+</style>
+
+<div class="container-fluid clients-list-page">
+    <div class="inventory-page-header">
+        <h2>@clientsListText</h2>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="table-responsive clients-list__surface">
+        <table id="ClientsListTable" class="table table-bordered stripe tabela" style="width:100%;">
+            <thead>
+                <tr>
+                    <th class="clients-list__balance-selection"><span class="visually-hidden">@Inventar.Resources.Resource.CheckAll</span></th>
+                    <th>@Inventar.Resources.Resource.CustomerFullName</th>
+                    <th class="clients-list__action"><span class="visually-hidden">@editText</span></th>
+                </tr>
+                <tr class="filters">
+                    <th class="clients-list__balance-selection"></th>
+                    <th><input type="text" placeholder="@Inventar.Resources.Resource.CustomerFullName" /></th>
+                    <th class="clients-list__action"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var client in Model)
+                {
+                    <tr>
+                        <td class="clients-list__balance-selection">
+                            <input class="clients-list__balance-checkbox"
+                                   type="checkbox"
+                                   value="@client.FullName"
+                                   aria-label="@client.FullName"
+                                   checked />
+                        </td>
+                        <td>
+                            <a class="clients-list__name-link"
+                               asp-controller="Home"
+                               asp-action="Customer"
+                               asp-route-customerFullName="@client.FullName"
+                               data-loading="true">
+                                @client.FullName
+                            </a>
+                        </td>
+                        <td class="clients-list__action">
+                            <button type="button"
+                                    class="clients-list__edit-customer-button"
+                                    data-customer-name="@client.FullName"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#updateCustomerNameModal"
+                                    title="@editText @Inventar.Resources.Resource.CustomerFullName"
+                                    aria-label="@editText @Inventar.Resources.Resource.CustomerFullName">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div id="clientsBalanceSheetControls" class="clients-list__balance-sheet-controls">
+        <div class="clients-list__balance-date-field">
+            <label for="clientsBalanceSheetStartDate">@Inventar.Resources.Resource.StartDate</label>
+            <input id="clientsBalanceSheetStartDate" type="date" class="form-control" />
+        </div>
+        <div class="clients-list__balance-date-field">
+            <label for="clientsBalanceSheetEndDate">@Inventar.Resources.Resource.EndDate</label>
+            <input id="clientsBalanceSheetEndDate" type="date" class="form-control" />
+        </div>
+        <div id="clientsBalanceSheetActions" class="clients-list__balance-actions" hidden>
+            <button id="clientsBalanceSheetCheckAll" type="button" class="btn clients-list__balance-button">@Inventar.Resources.Resource.CheckAll</button>
+            <button id="clientsBalanceSheetUncheckAll" type="button" class="btn clients-list__balance-button">@Inventar.Resources.Resource.UncheckAll</button>
+            <button id="clientsBalanceSheetExcel" type="button" class="btn clients-list__balance-button clients-list__balance-button--excel">@(resourceManager.GetString("BalanceSheetExcel") ?? "Balance Sheet - Excel")</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="updateCustomerNameModal" tabindex="-1" aria-labelledby="updateCustomerNameModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="UpdateCustomerFullName" asp-controller="Home" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="updateCustomerNameModalLabel">@editText @Inventar.Resources.Resource.CustomerFullName</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@closeText"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="currentCustomerFullName" name="currentFullName" />
+                    <label class="form-label" for="updatedCustomerFullName">@Inventar.Resources.Resource.CustomerFullName</label>
+                    <input id="updatedCustomerFullName" class="form-control" name="updatedFullName" maxlength="50" required autocomplete="off" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@closeText</button>
+                    <button type="submit" class="btn btn-primary">@updateText</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var table = $('#ClientsListTable').DataTable({
+                paging: true,
+                pageLength: 25,
+                order: [[1, 'asc']],
+                orderCellsTop: true,
+                fixedHeader: true,
+                searching: false,
+                columnDefs: [
+                    { targets: [0, 2], orderable: false, searchable: false }
+                ]
+            });
+
+            // Sorting remains available by clicking the column header itself.
+            $('#ClientsListTable thead tr:first-child .dt-column-order').remove();
+
+            $('#ClientsListTable thead tr.filters th:eq(1) input').on('keyup change', function () {
+                table.column(1).search(this.value).draw();
+            });
+
+            var clientsListPage = document.querySelector('.clients-list-page');
+            var startDate = document.getElementById('clientsBalanceSheetStartDate');
+            var endDate = document.getElementById('clientsBalanceSheetEndDate');
+            var balanceSheetActions = document.getElementById('clientsBalanceSheetActions');
+            var checkAllButton = document.getElementById('clientsBalanceSheetCheckAll');
+            var uncheckAllButton = document.getElementById('clientsBalanceSheetUncheckAll');
+            var excelButton = document.getElementById('clientsBalanceSheetExcel');
+            var exportUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ExportClientBalanceSheetsExcel", "Home")));
+            var exportErrorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting the file."));
+            var dateRangeRequiredText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("BalanceSheetDateRangeRequired") ?? "Select both a start date and an end date."));
+            var wasDateRangeValid = false;
+
+            function hasValidDateRange() {
+                return Boolean(startDate.value) &&
+                    Boolean(endDate.value) &&
+                    startDate.value <= endDate.value;
+            }
+
+            function getBalanceSheetCheckboxes() {
+                return table.$('.clients-list__balance-checkbox');
+            }
+
+            function updateBalanceSheetControls() {
+                var isDateRangeValid = hasValidDateRange();
+                clientsListPage.classList.toggle('is-balance-sheet-selection-visible', isDateRangeValid);
+                balanceSheetActions.hidden = !isDateRangeValid;
+
+                // Let DataTables remove the column from its layout while date selection is inactive.
+                // CSS alone leaves its calculated width reserved, which creates a blank table area.
+                if (table.column(0).visible() !== isDateRangeValid) {
+                    table.column(0).visible(isDateRangeValid, false);
+                    table.columns.adjust().draw(false);
+                }
+
+                if (isDateRangeValid && !wasDateRangeValid) {
+                    getBalanceSheetCheckboxes().prop('checked', true);
+                }
+
+                excelButton.disabled = !isDateRangeValid || getBalanceSheetCheckboxes().filter(':checked').length === 0;
+                wasDateRangeValid = isDateRangeValid;
+                table.columns.adjust();
+            }
+
+            function getDownloadFileName(response, fallbackFileName) {
+                var contentDisposition = response.headers.get('content-disposition') || '';
+                var encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+                if (encodedMatch && encodedMatch[1]) {
+                    return decodeURIComponent(encodedMatch[1]);
+                }
+
+                var fileNameMatch = contentDisposition.match(/filename="?([^;"]+)"?/i);
+                return fileNameMatch && fileNameMatch[1] ? fileNameMatch[1] : fallbackFileName;
+            }
+
+            async function downloadBalanceSheets() {
+                if (!hasValidDateRange()) {
+                    alert(dateRangeRequiredText);
+                    return;
+                }
+
+                var selectedCustomerNames = getBalanceSheetCheckboxes()
+                    .filter(':checked')
+                    .map(function () { return this.value; })
+                    .get();
+                if (selectedCustomerNames.length === 0) {
+                    return;
+                }
+
+                var formData = new FormData();
+                formData.append('startDate', startDate.value);
+                formData.append('endDate', endDate.value);
+                selectedCustomerNames.forEach(function (customerName) {
+                    formData.append('customerFullNames', customerName);
+                });
+
+                var exportTask = window.InventarPageLoader?.beginExport('excel');
+                try {
+                    var response = await fetch(exportUrl, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (!response.ok) {
+                        throw new Error((await response.text()) || exportErrorText);
+                    }
+
+                    var objectUrl = window.URL.createObjectURL(await response.blob());
+                    var link = document.createElement('a');
+                    link.href = objectUrl;
+                    link.download = getDownloadFileName(response, 'balance-sheets.xlsx');
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    window.setTimeout(function () { window.URL.revokeObjectURL(objectUrl); }, 0);
+                } catch (error) {
+                    console.error(error);
+                    alert(error.message || exportErrorText);
+                } finally {
+                    window.InventarPageLoader?.finishExport(exportTask);
+                }
+            }
+
+            startDate.addEventListener('change', updateBalanceSheetControls);
+            endDate.addEventListener('change', updateBalanceSheetControls);
+            checkAllButton.addEventListener('click', function () {
+                getBalanceSheetCheckboxes().prop('checked', true);
+                updateBalanceSheetControls();
+            });
+            uncheckAllButton.addEventListener('click', function () {
+                getBalanceSheetCheckboxes().prop('checked', false);
+                updateBalanceSheetControls();
+            });
+            $('#ClientsListTable').on('change', '.clients-list__balance-checkbox', updateBalanceSheetControls);
+            excelButton.addEventListener('click', downloadBalanceSheets);
+            updateBalanceSheetControls();
+
+            var customerNameModalElement = document.getElementById('updateCustomerNameModal');
+            var currentCustomerFullNameInput = document.getElementById('currentCustomerFullName');
+            var updatedCustomerFullNameInput = document.getElementById('updatedCustomerFullName');
+
+            $('#ClientsListTable').on('click', '.clients-list__edit-customer-button', function () {
+                var customerName = this.getAttribute('data-customer-name') || '';
+                currentCustomerFullNameInput.value = customerName;
+                updatedCustomerFullNameInput.value = customerName;
+            });
+
+            customerNameModalElement?.addEventListener('shown.bs.modal', function () {
+                updatedCustomerFullNameInput.focus();
+                updatedCustomerFullNameInput.select();
+            });
+        });
+    </script>
+}

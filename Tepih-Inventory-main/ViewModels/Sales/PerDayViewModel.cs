@@ -2,12 +2,13 @@
 {
     public class PerDayViewModel
     {
-        public DateOnly? Date { get; set; }
-        public decimal TotalSpentSum { get; set; }
-        public decimal TotalM2 { get; set; }
-        public int TotalQuantity { get; set; }
-        public int TotalQuantityPerM2 { get; set; }
-        public int TotalQuantityPerUnit { get; set; }
-        public List<PerDayCustomersPurchaseSummary> SalesReport { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public bool IncludeKasmir { get; set; } = true;
+        public bool IncludeNagrada { get; set; } = true;
+        public int RequestedRowLimit { get; set; } = 300;
+        public bool HasMoreRows { get; set; }
+        public List<PerDayDailyReportViewModel> DailyReports { get; set; } = new();
+        public List<PerDayWarningViewModel> Warnings { get; set; } = new();
     }
 }

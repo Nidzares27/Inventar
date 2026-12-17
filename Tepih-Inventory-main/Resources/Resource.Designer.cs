@@ -79,6 +79,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Actual Earnings.
+        /// </summary>
+        public static string ActualEarnings {
+            get {
+                return ResourceManager.GetString("ActualEarnings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add.
         /// </summary>
         public static string Add {
@@ -111,6 +120,15 @@ namespace Inventar.Resources {
         public static string AddDebt {
             get {
                 return ResourceManager.GetString("AddDebt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Products.
+        /// </summary>
+        public static string AddMultipleProducts {
+            get {
+                return ResourceManager.GetString("AddMultipleProducts", resourceCulture);
             }
         }
         
@@ -178,6 +196,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add Product/s.
+        /// </summary>
+        public static string AddProductOrProducts {
+            get {
+                return ResourceManager.GetString("AddProductOrProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Products.
+        /// </summary>
+        public static string AddProducts {
+            get {
+                return ResourceManager.GetString("AddProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add product to order.
         /// </summary>
         public static string AddProductToOrder {
@@ -205,6 +241,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add 1 Product.
+        /// </summary>
+        public static string AddSingleProduct {
+            get {
+                return ResourceManager.GetString("AddSingleProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add size to a new table.
         /// </summary>
         public static string AddSizeToNewTable {
@@ -219,6 +264,15 @@ namespace Inventar.Resources {
         public static string AllAccounts {
             get {
                 return ResourceManager.GetString("AllAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Sales.
+        /// </summary>
+        public static string AllSales {
+            get {
+                return ResourceManager.GetString("AllSales", resourceCulture);
             }
         }
         
@@ -277,11 +331,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Do you want to apply this rabat to all other sold products with the same name and product code in this sale?.
+        /// </summary>
+        public static string ApplyRabatToMatchingSalesPrompt {
+            get {
+                return ResourceManager.GetString("ApplyRabatToMatchingSalesPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Apply selection.
         /// </summary>
         public static string ApplySackSelection {
             get {
                 return ResourceManager.GetString("ApplySackSelection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you also want to change the warehouse for all other products with the same Product Number and Name?.
+        /// </summary>
+        public static string ApplyWarehouseToProductGroup {
+            get {
+                return ResourceManager.GetString("ApplyWarehouseToProductGroup", resourceCulture);
             }
         }
         
@@ -322,6 +394,33 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Some products were skipped because they require an individual selection or have no available quantity..
+        /// </summary>
+        public static string BulkAddSkippedProducts {
+            get {
+                return ResourceManager.GetString("BulkAddSkippedProducts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This product must be added individually..
+        /// </summary>
+        public static string BulkProductRequiresIndividualSelection {
+            get {
+                return ResourceManager.GetString("BulkProductRequiresIndividualSelection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Buyer has been selected and will be created when the purchase is confirmed..
+        /// </summary>
+        public static string BuyerCreated {
+            get {
+                return ResourceManager.GetString("BuyerCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Buyer Information.
         /// </summary>
         public static string BuyerInfo {
@@ -336,6 +435,33 @@ namespace Inventar.Resources {
         public static string BuyerName {
             get {
                 return ResourceManager.GetString("BuyerName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A buyer with this name already exists..
+        /// </summary>
+        public static string BuyerNameAlreadyExists {
+            get {
+                return ResourceManager.GetString("BuyerNameAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Buyer name is required..
+        /// </summary>
+        public static string BuyerNameRequired {
+            get {
+                return ResourceManager.GetString("BuyerNameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Buyer name cannot be longer than 50 characters..
+        /// </summary>
+        public static string BuyerNameTooLong {
+            get {
+                return ResourceManager.GetString("BuyerNameTooLong", resourceCulture);
             }
         }
         
@@ -502,6 +628,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Client Prices.
+        /// </summary>
+        public static string ClientPrices {
+            get {
+                return ResourceManager.GetString("ClientPrices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clients List.
+        /// </summary>
+        public static string ClientsList {
+            get {
+                return ResourceManager.GetString("ClientsList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Close.
         /// </summary>
         public static string Close {
@@ -628,11 +772,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Create.
+        /// </summary>
+        public static string Create {
+            get {
+                return ResourceManager.GetString("Create", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Create Account.
         /// </summary>
         public static string CreateAccount {
             get {
                 return ResourceManager.GetString("CreateAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create buyer.
+        /// </summary>
+        public static string CreateBuyer {
+            get {
+                return ResourceManager.GetString("CreateBuyer", resourceCulture);
             }
         }
         
@@ -732,6 +894,51 @@ namespace Inventar.Resources {
         public static string CustomerGoal {
             get {
                 return ResourceManager.GetString("CustomerGoal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customer was not found..
+        /// </summary>
+        public static string CustomerNameNotFound {
+            get {
+                return ResourceManager.GetString("CustomerNameNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customer name updated..
+        /// </summary>
+        public static string CustomerNameUpdated {
+            get {
+                return ResourceManager.GetString("CustomerNameUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Parameters.
+        /// </summary>
+        public static string CustomerParameters {
+            get {
+                return ResourceManager.GetString("CustomerParameters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customer Rabat.
+        /// </summary>
+        public static string CustomerRabat {
+            get {
+                return ResourceManager.GetString("CustomerRabat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customer Rabats.
+        /// </summary>
+        public static string CustomerRabats {
+            get {
+                return ResourceManager.GetString("CustomerRabats", resourceCulture);
             }
         }
         
@@ -959,6 +1166,15 @@ namespace Inventar.Resources {
                 return ResourceManager.GetString("DeleteRecordsPrompt", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized explanation of the old-record archiving action.
+        /// </summary>
+        public static string DisableOldYearExplanation {
+            get {
+                return ResourceManager.GetString("DisableOldYearExplanation", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Delete Sale.
@@ -1056,6 +1272,15 @@ namespace Inventar.Resources {
         public static string DzakTab {
             get {
                 return ResourceManager.GetString("DzakTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Difference.
+        /// </summary>
+        public static string EarningsDifference {
+            get {
+                return ResourceManager.GetString("EarningsDifference", resourceCulture);
             }
         }
         
@@ -1195,6 +1420,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An error occurred while validating the buyer..
+        /// </summary>
+        public static string ErrorCreatingBuyer {
+            get {
+                return ResourceManager.GetString("ErrorCreatingBuyer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Error creating product..
         /// </summary>
         public static string ErrorCreatingProduct {
@@ -1308,6 +1542,15 @@ namespace Inventar.Resources {
         public static string ExistingProductUpdatedAndSacksAdded {
             get {
                 return ResourceManager.GetString("ExistingProductUpdatedAndSacksAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Existing Rabat.
+        /// </summary>
+        public static string ExistingRabat {
+            get {
+                return ResourceManager.GetString("ExistingRabat", resourceCulture);
             }
         }
         
@@ -1483,11 +1726,47 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to General Prices.
+        /// </summary>
+        public static string GeneralPrices {
+            get {
+                return ResourceManager.GetString("GeneralPrices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grouped.
+        /// </summary>
+        public static string Grouped {
+            get {
+                return ResourceManager.GetString("Grouped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grouped by day.
+        /// </summary>
+        public static string GroupedByDay {
+            get {
+                return ResourceManager.GetString("GroupedByDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Grouped PDF.
         /// </summary>
         public static string GroupedPDF {
             get {
                 return ResourceManager.GetString("GroupedPDF", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grouped Sales.
+        /// </summary>
+        public static string GroupedSales {
+            get {
+                return ResourceManager.GetString("GroupedSales", resourceCulture);
             }
         }
         
@@ -1573,6 +1852,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Discounted price cannot be greater than the original price..
+        /// </summary>
+        public static string InvalidDiscountedPrice {
+            get {
+                return ResourceManager.GetString("InvalidDiscountedPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid price..
+        /// </summary>
+        public static string InvalidGeneralPrice {
+            get {
+                return ResourceManager.GetString("InvalidGeneralPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter a valid length..
         /// </summary>
         public static string InvalidLength {
@@ -1609,11 +1906,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Purchase price must be zero or greater..
+        /// </summary>
+        public static string InvalidPurchasePrice {
+            get {
+                return ResourceManager.GetString("InvalidPurchasePrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter a valid quantity..
         /// </summary>
         public static string InvalidQuantity {
             get {
                 return ResourceManager.GetString("InvalidQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a rabat between 0 and 100..
+        /// </summary>
+        public static string InvalidRabat {
+            get {
+                return ResourceManager.GetString("InvalidRabat", resourceCulture);
             }
         }
         
@@ -1924,6 +2239,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Totals.
+        /// </summary>
+        public static string InventoryTotalsPermission {
+            get {
+                return ResourceManager.GetString("InventoryTotalsPermission", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Items can only be edited for active orders.
         /// </summary>
         public static string ItemsCanOnlyBeEditedForActiveOrders {
@@ -1978,6 +2302,33 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Kašmir Warehouse.
+        /// </summary>
+        public static string KasmirWarehouse {
+            get {
+                return ResourceManager.GetString("KasmirWarehouse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep existing rabats.
+        /// </summary>
+        public static string KeepExistingRabats {
+            get {
+                return ResourceManager.GetString("KeepExistingRabats", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last completed month.
+        /// </summary>
+        public static string LastCompletedMonth {
+            get {
+                return ResourceManager.GetString("LastCompletedMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Last Name.
         /// </summary>
         public static string LastName {
@@ -2001,6 +2352,15 @@ namespace Inventar.Resources {
         public static string Length {
             get {
                 return ResourceManager.GetString("Length", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to List.
+        /// </summary>
+        public static string List {
+            get {
+                return ResourceManager.GetString("List", resourceCulture);
             }
         }
         
@@ -2167,11 +2527,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Monthly Notice.
+        /// </summary>
+        public static string MonthlyNotice {
+            get {
+                return ResourceManager.GetString("MonthlyNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to more.
         /// </summary>
         public static string more {
             get {
                 return ResourceManager.GetString("more", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nagrada Warehouse.
+        /// </summary>
+        public static string NagradaWarehouse {
+            get {
+                return ResourceManager.GetString("NagradaWarehouse", resourceCulture);
             }
         }
         
@@ -2194,6 +2572,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New buyer name.
+        /// </summary>
+        public static string NewBuyerName {
+            get {
+                return ResourceManager.GetString("NewBuyerName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to New Password.
         /// </summary>
         public static string NewPassword {
@@ -2203,11 +2590,38 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New price.
+        /// </summary>
+        public static string NewPrice {
+            get {
+                return ResourceManager.GetString("NewPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to New quantity.
         /// </summary>
         public static string NewQuantity {
             get {
                 return ResourceManager.GetString("NewQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Rabat.
+        /// </summary>
+        public static string NewRabat {
+            get {
+                return ResourceManager.GetString("NewRabat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to By clicking on the &quot;Save changes&quot; button, values from the New Rabat column will be applied, so please carefully check before submitting!.
+        /// </summary>
+        public static string NewRabatSaveWarning {
+            get {
+                return ResourceManager.GetString("NewRabatSaveWarning", resourceCulture);
             }
         }
         
@@ -2239,6 +2653,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No.
+        /// </summary>
+        public static string No {
+            get {
+                return ResourceManager.GetString("No", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Don&apos;t have an account?.
         /// </summary>
         public static string NoAccount {
@@ -2253,6 +2676,15 @@ namespace Inventar.Resources {
         public static string NoAltText {
             get {
                 return ResourceManager.GetString("NoAltText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No configurable permissions are available for this account..
+        /// </summary>
+        public static string NoConfigurablePermissions {
+            get {
+                return ResourceManager.GetString("NoConfigurablePermissions", resourceCulture);
             }
         }
         
@@ -2280,6 +2712,15 @@ namespace Inventar.Resources {
         public static string NoInventoryReservationsRecordedForThisOrderYet {
             get {
                 return ResourceManager.GetString("NoInventoryReservationsRecordedForThisOrderYet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No selected products with available inventory could be added..
+        /// </summary>
+        public static string NoProductsAvailableToAdd {
+            get {
+                return ResourceManager.GetString("NoProductsAvailableToAdd", resourceCulture);
             }
         }
         
@@ -2370,6 +2811,15 @@ namespace Inventar.Resources {
         public static string Note {
             get {
                 return ResourceManager.GetString("Note", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Old price.
+        /// </summary>
+        public static string OldPrice {
+            get {
+                return ResourceManager.GetString("OldPrice", resourceCulture);
             }
         }
         
@@ -2572,7 +3022,7 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Per Day.
+        ///   Looks up a localized string similar to Diary.
         /// </summary>
         public static string PerDay {
             get {
@@ -2613,6 +3063,15 @@ namespace Inventar.Resources {
         public static string PerMeasureProduct {
             get {
                 return ResourceManager.GetString("PerMeasureProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permissions.
+        /// </summary>
+        public static string Permissions {
+            get {
+                return ResourceManager.GetString("Permissions", resourceCulture);
             }
         }
         
@@ -2671,6 +3130,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to pcs.
+        /// </summary>
+        public static string PiecesAbbreviation {
+            get {
+                return ResourceManager.GetString("PiecesAbbreviation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to pieces for a given product.
         /// </summary>
         public static string PiecesForGivenProduct {
@@ -2725,6 +3193,51 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Possible Earnings (without Rabat).
+        /// </summary>
+        public static string PossibleEarnings {
+            get {
+                return ResourceManager.GetString("PossibleEarnings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Possible Earnings.
+        /// </summary>
+        public static string PossibleEarningsShort {
+            get {
+                return ResourceManager.GetString("PossibleEarningsShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Potential Earnings.
+        /// </summary>
+        public static string PotentialEarnings {
+            get {
+                return ResourceManager.GetString("PotentialEarnings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The end date must be on or after the start date..
+        /// </summary>
+        public static string PotentialEarningsInvalidDateRange {
+            get {
+                return ResourceManager.GetString("PotentialEarningsInvalidDateRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No sales were found for the selected period and filters..
+        /// </summary>
+        public static string PotentialEarningsNoSales {
+            get {
+                return ResourceManager.GetString("PotentialEarningsNoSales", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Previous debt.
         /// </summary>
         public static string PreviousDebt {
@@ -2743,6 +3256,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Price change.
+        /// </summary>
+        public static string PriceChange {
+            get {
+                return ResourceManager.GetString("PriceChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If you changed a price, it will only be saved after you click the &quot;Save changes&quot; button. To cancel the price change, just close this window..
+        /// </summary>
+        public static string PriceSaveWarning {
+            get {
+                return ResourceManager.GetString("PriceSaveWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Price Total.
         /// </summary>
         public static string PriceTotal {
@@ -2752,11 +3283,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Price with Rabat.
+        /// </summary>
+        public static string PriceWithRabat {
+            get {
+                return ResourceManager.GetString("PriceWithRabat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Primary.
         /// </summary>
         public static string Primary {
             get {
                 return ResourceManager.GetString("Primary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Print date.
+        /// </summary>
+        public static string PrintDate {
+            get {
+                return ResourceManager.GetString("PrintDate", resourceCulture);
             }
         }
         
@@ -2833,6 +3382,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The selected product is not in the cart..
+        /// </summary>
+        public static string ProductNotInCartForSubtraction {
+            get {
+                return ResourceManager.GetString("ProductNotInCartForSubtraction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Product Number.
         /// </summary>
         public static string ProductNumber {
@@ -2851,6 +3409,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Product updated successfully. The warehouse was also updated for all products with the same Product Number and Name..
+        /// </summary>
+        public static string ProductUpdatedAndWarehouseAppliedToProductGroup {
+            get {
+                return ResourceManager.GetString("ProductUpdatedAndWarehouseAppliedToProductGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Product updated successfully..
+        /// </summary>
+        public static string ProductUpdatedSuccessfully {
+            get {
+                return ResourceManager.GetString("ProductUpdatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Published.
         /// </summary>
         public static string Published {
@@ -2865,6 +3441,24 @@ namespace Inventar.Resources {
         public static string PurchasePayments {
             get {
                 return ResourceManager.GetString("PurchasePayments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase Price.
+        /// </summary>
+        public static string PurchasePrice {
+            get {
+                return ResourceManager.GetString("PurchasePrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase prices were saved successfully..
+        /// </summary>
+        public static string PurchasePricesSaved {
+            get {
+                return ResourceManager.GetString("PurchasePricesSaved", resourceCulture);
             }
         }
         
@@ -2914,6 +3508,24 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Quantity / m².
+        /// </summary>
+        public static string QuantityOrM2 {
+            get {
+                return ResourceManager.GetString("QuantityOrM2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rabat.
+        /// </summary>
+        public static string Rabat {
+            get {
+                return ResourceManager.GetString("Rabat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Rear camera.
         /// </summary>
         public static string RearCamera {
@@ -2937,6 +3549,15 @@ namespace Inventar.Resources {
         public static string Register {
             get {
                 return ResourceManager.GetString("Register", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Regular Mode.
+        /// </summary>
+        public static string RegularMode {
+            get {
+                return ResourceManager.GetString("RegularMode", resourceCulture);
             }
         }
         
@@ -3211,6 +3832,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Changes saved successfully..
+        /// </summary>
+        public static string SalesChangesSaved {
+            get {
+                return ResourceManager.GetString("SalesChangesSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Grouped sales.
         /// </summary>
         public static string SalesGrouped {
@@ -3238,11 +3868,47 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string Save {
+            get {
+                return ResourceManager.GetString("Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save changes.
+        /// </summary>
+        public static string SaveChanges {
+            get {
+                return ResourceManager.GetString("SaveChanges", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save the price before setting the discounted price..
+        /// </summary>
+        public static string SavePriceBeforeDiscountedPrice {
+            get {
+                return ResourceManager.GetString("SavePriceBeforeDiscountedPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Save Update.
         /// </summary>
         public static string SaveUpdate {
             get {
                 return ResourceManager.GetString("SaveUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scanning stopped after 30 seconds without detecting a QR code. Tap Start scanning to continue..
+        /// </summary>
+        public static string ScannerStoppedAfterInactivity {
+            get {
+                return ResourceManager.GetString("ScannerStoppedAfterInactivity", resourceCulture);
             }
         }
         
@@ -3288,6 +3954,24 @@ namespace Inventar.Resources {
         public static string Searching {
             get {
                 return ResourceManager.GetString("Searching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select at least one product..
+        /// </summary>
+        public static string SelectAtLeastOneProduct {
+            get {
+                return ResourceManager.GetString("SelectAtLeastOneProduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select or create a buyer name..
+        /// </summary>
+        public static string SelectBuyerName {
+            get {
+                return ResourceManager.GetString("SelectBuyerName", resourceCulture);
             }
         }
         
@@ -3364,11 +4048,29 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Separated by day.
+        /// </summary>
+        public static string SeparatedByDay {
+            get {
+                return ResourceManager.GetString("SeparatedByDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Set Primary.
         /// </summary>
         public static string SetPrimary {
             get {
                 return ResourceManager.GetString("SetPrimary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set rabats to 0.
+        /// </summary>
+        public static string SetRabatsToZero {
+            get {
+                return ResourceManager.GetString("SetRabatsToZero", resourceCulture);
             }
         }
         
@@ -3495,6 +4197,15 @@ namespace Inventar.Resources {
         public static string Submit {
             get {
                 return ResourceManager.GetString("Submit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subtraction Mode.
+        /// </summary>
+        public static string SubtractionMode {
+            get {
+                return ResourceManager.GetString("SubtractionMode", resourceCulture);
             }
         }
         
@@ -3652,6 +4363,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Time of sale.
+        /// </summary>
+        public static string TimeOfSale {
+            get {
+                return ResourceManager.GetString("TimeOfSale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to To.
         /// </summary>
         public static string To {
@@ -3742,6 +4462,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Transfer -&gt;.
+        /// </summary>
+        public static string Transfer {
+            get {
+                return ResourceManager.GetString("Transfer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Try again.
         /// </summary>
         public static string TryAgain {
@@ -3765,6 +4494,15 @@ namespace Inventar.Resources {
         public static string UnableToChangeScannerState {
             get {
                 return ResourceManager.GetString("UnableToChangeScannerState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unable to save changes..
+        /// </summary>
+        public static string UnableToSaveChanges {
+            get {
+                return ResourceManager.GetString("UnableToSaveChanges", resourceCulture);
             }
         }
         
@@ -3796,11 +4534,38 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Ungrouped.
+        /// </summary>
+        public static string Ungrouped {
+            get {
+                return ResourceManager.GetString("Ungrouped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Ungrouped PDF.
         /// </summary>
         public static string UngroupedPDF {
             get {
                 return ResourceManager.GetString("UngroupedPDF", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unit.
+        /// </summary>
+        public static string Unit {
+            get {
+                return ResourceManager.GetString("Unit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string Update {
+            get {
+                return ResourceManager.GetString("Update", resourceCulture);
             }
         }
         
@@ -3828,6 +4593,15 @@ namespace Inventar.Resources {
         public static string UploadProductPhotos {
             get {
                 return ResourceManager.GetString("UploadProductPhotos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select at least one warehouse and at least one product type for a User account..
+        /// </summary>
+        public static string UserInventoryVisibilityRequired {
+            get {
+                return ResourceManager.GetString("UserInventoryVisibilityRequired", resourceCulture);
             }
         }
         
@@ -3868,6 +4642,15 @@ namespace Inventar.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to View Prices.
+        /// </summary>
+        public static string ViewPrices {
+            get {
+                return ResourceManager.GetString("ViewPrices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to View Sales Report.
         /// </summary>
         public static string ViewSalesReport {
@@ -3900,6 +4683,15 @@ namespace Inventar.Resources {
         public static string Warehouse {
             get {
                 return ResourceManager.GetString("Warehouse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warehouse is required..
+        /// </summary>
+        public static string WarehouseRequired {
+            get {
+                return ResourceManager.GetString("WarehouseRequired", resourceCulture);
             }
         }
         
@@ -4107,6 +4899,15 @@ namespace Inventar.Resources {
         public static string WithYourNewPassword {
             get {
                 return ResourceManager.GetString("WithYourNewPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes.
+        /// </summary>
+        public static string Yes {
+            get {
+                return ResourceManager.GetString("Yes", resourceCulture);
             }
         }
         

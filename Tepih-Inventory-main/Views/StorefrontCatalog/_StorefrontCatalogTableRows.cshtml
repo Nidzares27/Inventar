@@ -1,0 +1,53 @@
+@using Inventar.Utils
+@using Inventar.ViewModels.Inventory
+@model StorefrontCatalogTableRowsViewModel
+@foreach (var item in Model.Products)
+{
+    var effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(item.Quantity, item.Dzaks);
+    var itemM2 = PoMjeriHelper.CalculateInventoryDisplayM2PerUnit(item, Model.RemainingLengths);
+    var itemM2Total = PoMjeriHelper.CalculateInventoryDisplayM2Total(item, Model.RemainingLengths, effectiveQuantity);
+    var availableQuantity = Math.Max(effectiveQuantity - item.ReservedQuantity, 0);
+    var rowClass = item.PoMjeri
+        ? "inventory-row--po-mjeri"
+        : effectiveQuantity < 0
+            ? "inventory-row--negative"
+            : effectiveQuantity == 0
+                ? "inventory-row--empty"
+                : effectiveQuantity <= 2
+                    ? "inventory-row--low"
+                    : "inventory-row--healthy";
+    var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+        ? "kasmir"
+        : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+            ? "nagrada"
+            : "none";
+    <tr class="inventory-row @rowClass"
+        data-quantity-type="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
+        data-quantity-per-m2-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? effectiveQuantity : 0)"
+        data-quantity-per-unit-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : effectiveQuantity)"
+        data-warehouse-filter-key="@warehouseFilterKey">
+        <td>@if (Model.IsAdminLike) { <a asp-controller="StorefrontCatalog" asp-action="Details" asp-route-id="@item.Id"></a> }</td>
+        <td>@item.Id</td>
+        <td>@if (Model.IsAdminLike) { @item.ProductNumber }</td>
+        <td>@if (Model.IsEmployee) { <a asp-controller="StorefrontCatalog" asp-action="Details" asp-route-id="@item.Id">@item.Name</a> } else { @item.Name }</td>
+        <td>@item.Model</td>
+        <td>@item.Color</td>
+        <td>@((item.Width != null && item.Length != null) ? $"{item.Width}X{item.Length}" : "")</td>
+        <td>@(item.PoMjeri && Model.RemainingSizeDisplay.TryGetValue(item.Id, out var remainingSize) ? remainingSize : "-")</td>
+        <td>@(itemM2?.ToString("0.00") ?? "")</td>
+        <td>@(itemM2Total?.ToString("0.00") ?? "")</td>
+        <td style="color:@(item.PerM2 ? "green" : "black")">@if (Model.IsAdminLike) { @($"{item.Price:0.00} €") }</td>
+        <td>@if (Model.IsAdminLike) { @($"{(item.OnlinePrice ?? item.Price):0.00} €") }</td>
+        <td data-order="@effectiveQuantity">@effectiveQuantity</td>
+        <td>@(Model.ReservedDisplay.TryGetValue(item.Id, out var reservedValue) ? reservedValue : item.ReservedQuantity.ToString())</td>
+        <td>@availableQuantity</td>
+        <td>@item.UnID</td>
+        <td>@(item.IsPublished ? "Yes" : "No")</td>
+        <td>
+            @if (Model.IsAdminLike)
+            {
+                <a class="storefront-catalog-index__edit-product-link" asp-controller="StorefrontCatalog" asp-action="Edit" asp-route-id="@item.Id" title="@Inventar.Resources.Resource.Edit" aria-label="@Inventar.Resources.Resource.Edit"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">@Inventar.Resources.Resource.Edit</span></a>
+            }
+        </td>
+    </tr>
+}

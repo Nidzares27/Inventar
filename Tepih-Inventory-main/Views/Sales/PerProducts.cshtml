@@ -1,9 +1,20 @@
 ﻿@using Inventar.ViewModels.Sales
 @model PerProductViewModel
 @{
-    ViewData["Title"] = "Sales Report";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    ViewData["Title"] = resourceManager.GetString("SalesReport") ?? "Sales Report";
+    var ungroupedText = resourceManager.GetString("Ungrouped") ?? "Ungrouped";
+    var groupedText = resourceManager.GetString("Grouped") ?? "Grouped";
+    var errorLoadingDataText = resourceManager.GetString("ErrorLoadingData") ?? "Error loading data.";
 }
 <style>
+    .sales-per-products-page {
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
     #PerProductsTable thead tr.filters th {
         padding: 1px;
     }
@@ -13,20 +24,138 @@
         box-sizing: border-box;
     }
 
-    #myForm {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
+    .sales-per-products__heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
+        gap: 0.75rem;
         margin-bottom: 1rem;
     }
 
-    #myForm label {
-        margin: 0 !important;
+    .sales-per-products__heading h2 {
+        margin: 0;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .sales-per-products__mode-selector {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .sales-per-products__mode-label {
+        color: #7b8794;
+        font-size: 0.94rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        transition: color 180ms ease, transform 180ms ease;
+        white-space: nowrap;
+    }
+
+    .sales-per-products__mode-label--ungrouped {
+        color: #d9480f;
+        transform: scale(1.04);
+    }
+
+    .sales-per-products__mode-selector--grouped .sales-per-products__mode-label--ungrouped {
+        color: #7b8794;
+        transform: scale(1);
+    }
+
+    .sales-per-products__mode-selector--grouped .sales-per-products__mode-label--grouped {
+        color: #087f5b;
+        transform: scale(1.04);
+    }
+
+    .sales-per-products__mode-switch {
+        position: relative;
+        width: 3.35rem;
+        height: 1.8rem;
+        flex: 0 0 auto;
+        padding: 0.15rem;
+        border: 0;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f08c00, #e8590c);
+        box-shadow: inset 0 0.08rem 0.18rem rgb(0 0 0 / 0.2), 0 0.18rem 0.38rem rgb(230 85 13 / 0.28);
+        transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .sales-per-products__mode-switch:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    .sales-per-products__mode-switch:focus-visible {
+        outline: 3px solid rgb(20 184 166 / 0.34);
+        outline-offset: 3px;
+    }
+
+    .sales-per-products__mode-selector--grouped .sales-per-products__mode-switch {
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        box-shadow: inset 0 0.08rem 0.18rem rgb(0 0 0 / 0.2), 0 0.18rem 0.38rem rgb(8 127 91 / 0.28);
+    }
+
+    .sales-per-products__mode-switch-thumb {
+        display: block;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0.12rem 0.28rem rgb(15 23 42 / 0.34);
+        transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .sales-per-products__mode-selector--grouped .sales-per-products__mode-switch-thumb {
+        transform: translateX(1.55rem);
+    }
+
+    #myForm {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 16rem));
+        gap: 0.75rem;
+        align-items: end;
+        margin-bottom: 1rem;
+    }
+
+    .sales-per-products__date-field {
+        display: grid;
+        gap: 0.28rem;
+    }
+
+    .sales-per-products__date-field label {
+        margin: 0;
+        color: #263238;
+        font-weight: 750;
+    }
+
+    .sales-per-products__date-field input {
+        min-height: 2.5rem;
+        padding: 0.35rem 0.6rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.7rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.12rem 0.32rem rgb(15 23 42 / 0.07);
+    }
+
+    .sales-per-products__date-field input:focus {
+        border-color: #12b886;
+        background: #fff;
+        box-shadow: 0 0 0 0.22rem rgb(18 184 134 / 0.16), 0 0.2rem 0.5rem rgb(15 23 42 / 0.1);
+        outline: 0;
     }
 
     .sales-per-products__actions {
-        display: inline-flex;
+        display: flex;
         flex-wrap: wrap;
         gap: 0.75rem;
         margin-top: 0.5rem;
@@ -43,10 +172,70 @@
 
     .sales-report-table-zoom {
         width: 100%;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
     }
 
     .sales-report-table-zoom table {
         width: 100% !important;
+        margin-bottom: 0;
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #PerProductsTable thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    #PerProductsTable tbody tr:nth-child(even):not(.sale-row--direct):not(.sale-row--disabled) td {
+        background-color: rgb(124 58 132 / 0.035);
+    }
+
+    #PerProductsTable thead tr.filters th {
+        background: #faf7fb;
+    }
+
+    #PerProductsTable thead tr.filters input,
+    .sales-per-products-page .dt-length select,
+    .sales-per-products-page .dataTables_length select {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #PerProductsTable thead tr:first-child .dt-column-order,
+    #PerProductsTable thead tr:first-child th.sorting::before,
+    #PerProductsTable thead tr:first-child th.sorting::after,
+    #PerProductsTable thead tr:first-child th.sorting_asc::before,
+    #PerProductsTable thead tr:first-child th.sorting_asc::after,
+    #PerProductsTable thead tr:first-child th.sorting_desc::before,
+    #PerProductsTable thead tr:first-child th.sorting_desc::after {
+        display: none !important;
+    }
+
+    .sales-per-products__actions .btn,
+    .sales-per-products-page .btn-secondary {
+        border-radius: 0.78rem;
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .sales-per-products__actions .btn:hover:not(:disabled),
+    .sales-per-products-page .btn-secondary:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
     }
 
     @@media (max-width: 768px) {
@@ -58,55 +247,169 @@
             font-size: 2rem;
         }
 
-        .container-fluid {
+        .sales-per-products-page {
             padding-right: 0;
             padding-left: 0;
         }
 
-        #myForm {
-            flex-direction: column;
-            align-items: stretch;
+        .sales-per-products__heading {
+            gap: 0.35rem;
+            margin: 0 0.35rem 0.8rem;
         }
 
-        #myForm input[type="date"],
-        #myForm .btn {
+        .sales-per-products__heading h2 {
+            font-size: large;
+        }
+
+        .sales-per-products__mode-selector {
+            gap: 0.25rem;
+            padding: 0.3rem 0.4rem;
+        }
+
+        .sales-per-products__mode-label {
+            font-size: 0.63rem;
+        }
+
+        .sales-per-products__mode-switch {
+            width: 2.55rem;
+            height: 1.45rem;
+            padding: 0.12rem;
+        }
+
+        .sales-per-products__mode-switch-thumb {
+            width: 1.21rem;
+            height: 1.21rem;
+        }
+
+        .sales-per-products__mode-selector--grouped .sales-per-products__mode-switch-thumb {
+            transform: translateX(1.1rem);
+        }
+
+        #myForm {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+            margin-right: 0.35rem;
+            margin-left: 0.35rem;
+        }
+
+        .sales-per-products__date-field input {
             width: 100%;
+            min-height: 2.25rem;
+            padding: 0.25rem 0.4rem;
+        }
+
+        #PerProductsTable {
+            font-size: x-large;
+        }
+
+        #PerProductsTable th,
+        #PerProductsTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #PerProductsTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #PerProductsTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #PerProductsTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #PerProductsTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #PerProductsTable_wrapper .dt-length,
+        #PerProductsTable_wrapper .dt-info,
+        #PerProductsTable_wrapper .dt-paging,
+        #PerProductsTable_wrapper .dataTables_length,
+        #PerProductsTable_wrapper .dataTables_info,
+        #PerProductsTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #PerProductsTable_wrapper .dt-length select,
+        #PerProductsTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #PerProductsTable_wrapper .dt-paging .dt-paging-button,
+        #PerProductsTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        .sales-report-table-zoom {
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
         }
 
         .sales-per-products__actions {
-            display: flex;
             width: 100%;
-            flex-direction: column;
+            justify-content: center;
         }
 
         .sales-per-products__actions .btn {
-            width: 100%;
+            width: 80%;
+            margin-right: auto !important;
+            margin-left: auto !important;
         }
     }
 </style>
-<h2>@Inventar.Resources.Resource.PerProducts</h2>
-<p id="salesReportWithName">
+<div class="container-fluid sales-per-products-page inventory-mobile-full-bleed">
+<div class="sales-per-products__heading">
+    <h2>@Inventar.Resources.Resource.PerProducts</h2>
+    <div id="perProductsGroupingSelector" class="sales-per-products__mode-selector @(Model.IsGrouped ? "sales-per-products__mode-selector--grouped" : string.Empty)">
+        <span class="sales-per-products__mode-label sales-per-products__mode-label--ungrouped">@ungroupedText</span>
+        <button id="perProductsGroupingToggle"
+                type="button"
+                class="sales-per-products__mode-switch"
+                role="switch"
+                aria-checked="@Model.IsGrouped.ToString().ToLowerInvariant()"
+                aria-label="@Inventar.Resources.Resource.Grouping">
+            <span class="sales-per-products__mode-switch-thumb"></span>
+        </button>
+        <span class="sales-per-products__mode-label sales-per-products__mode-label--grouped">@groupedText</span>
+    </div>
+</div>
+<div id="salesReportWithName" class="mb-3">
     @Inventar.Resources.Resource.SalesReport: <strong style="font-weight:900">@Model.CustomerFullName</strong>
-</p>
+</div>
 
-<form id="myForm">
+<form id="myForm" onsubmit="return false;">
     @if (!string.IsNullOrEmpty(Model.CustomerFullName))
     {
         <input type="hidden" name="customerFullName" value="@Model.CustomerFullName" />
     }
 
-    <label>@Inventar.Resources.Resource.StartDate:</label>
-    <input type="date" name="startDate" />
-
-    <label style="margin-left:1rem">@Inventar.Resources.Resource.EndDate:</label>
-    <input type="date" name="endDate" />
-
-    <label style="margin-right:1rem; margin-left:1rem">
-        @Inventar.Resources.Resource.Grouping:
-        <input type="checkbox" name="grouped" value="true" />
-    </label>
-
-    <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.Filter</button>
+    <input id="perProductsGroupedInput" type="hidden" name="grouped" value="@Model.IsGrouped.ToString().ToLowerInvariant()" />
+    <div class="sales-per-products__date-field">
+        <label for="perProductsStartDate">@Inventar.Resources.Resource.StartDate</label>
+        <input id="perProductsStartDate" type="date" name="startDate" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="sales-per-products__date-field">
+        <label for="perProductsEndDate">@Inventar.Resources.Resource.EndDate</label>
+        <input id="perProductsEndDate" type="date" name="endDate" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" />
+    </div>
 </form>
 
 <div id="salesReportTable">
@@ -114,10 +417,10 @@
 </div>
 
 <div class="sales-per-products__actions">
-    <button id="downloadSalesUngroupedPDF" class="btn btn-danger btn-sm" style="margin-top: 10px; display:none;">
+    <button id="downloadSalesUngroupedPDF" class="btn btn-danger btn-sm" style="display:none;">
         @Inventar.Resources.Resource.UngroupedPDF
     </button>
-    <button id="downloadSalesGroupedPDF" class="btn btn-info btn-sm" style="margin-top: 10px; display:none;">
+    <button id="downloadSalesGroupedPDF" class="btn btn-info btn-sm" style="display:none;">
         @Inventar.Resources.Resource.GroupedPDF
     </button>
 </div>
@@ -128,30 +431,62 @@
         <a asp-action="Index" asp-controller="Buyer" class="btn btn-secondary btn-sm" style="margin-top:1rem">@Inventar.Resources.Resource.BackToList</a>
     </div>
 }
-<div id="loading-spinner" class="spinner-wrapper" style="display:none; text-align: center;">
-    <div class="spinner-border text-danger" role="status">
-        <span class="sr-only" id="loadingText"></span>
-    </div>
-    <div style="color:firebrick; font-size:larger">@Inventar.Resources.Resource.Searching</div>
 </div>
 
 @section Scripts {
     <script>
         $(function () {
-            $('#myForm').submit(function (e) {
-                e.preventDefault();
+            var form = $('#myForm');
+            var groupedInput = $('#perProductsGroupedInput');
+            var groupingSelector = $('#perProductsGroupingSelector');
+            var groupingToggle = $('#perProductsGroupingToggle');
+            var activeRequest = null;
 
-                $('#loading-spinner').css('display', 'flex');
+            function isGrouped() {
+                return groupedInput.val() === 'true';
+            }
 
-                $.ajax({
+            function setGroupingMode(grouped) {
+                groupedInput.val(grouped ? 'true' : 'false');
+                groupingSelector.toggleClass('sales-per-products__mode-selector--grouped', grouped);
+                groupingToggle.attr('aria-checked', grouped.toString());
+            }
+
+            window.getPerProductsDateRangeText = function () {
+                function formatDate(value) {
+                    if (!value) {
+                        return '';
+                    }
+
+                    var parts = value.split('-');
+                    return parts.length === 3 ? parts[2] + '-' + parts[1] + '-' + parts[0] : value;
+                }
+
+                var startDate = formatDate($('#perProductsStartDate').val());
+                var endDate = formatDate($('#perProductsEndDate').val());
+                return startDate && endDate ? startDate + ' --- ' + endDate : startDate || endDate;
+            };
+
+            function refreshSalesReport() {
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+
+                if ($.fn.dataTable.isDataTable('#PerProductsTable')) {
+                    $('#PerProductsTable').DataTable().destroy();
+                }
+
+                var loadingTask = window.InventarPageLoader?.beginTask('sales-per-products:' + Date.now());
+
+                var request = $.ajax({
                     url: '@Url.Action("PerProductsPartial", "Sales")',
                     type: 'POST',
-                    data: $(this).serialize(),
+                    data: form.serialize(),
                     success: function (result) {
                         $('#salesReportTable').html(result);
 
-                        // Show only the relevant PDF button based on the checkbox state
-                        if ($('input[name="grouped"]').is(':checked')) {
+                        // Show only the export for the currently selected table mode.
+                        if (isGrouped()) {
                             $('#downloadSalesGroupedPDF').show();
                             $('#downloadSalesUngroupedPDF').hide();
                         } else {
@@ -159,7 +494,12 @@
                             $('#downloadSalesUngroupedPDF').show();
                         }
 
-                        $(document).ready(function () {
+                        if (!$('#PerProductsTable').length) {
+                            $('#downloadSalesGroupedPDF, #downloadSalesUngroupedPDF').hide();
+                            return;
+                        }
+
+                        {
                             const columnCount = $('#PerProductsTable thead tr:first th').length;
                             const columnDefs = [];
 
@@ -173,8 +513,12 @@
                                 "order": [[1, "desc"]],
                                 "orderCellsTop": true,
                                 "fixedHeader": true,
+                                "dom": "ltip",
                                 "columnDefs": columnDefs
                             });
+
+                            // Header clicks still sort; the visual arrow wastes useful mobile space.
+                            $('#PerProductsTable thead tr:first-child .dt-column-order').remove();
                             $('#PerProductsTable')
                                 .off('keyup change.perProductsFilters', '.per-products-filter-input')
                                 .on('keyup change.perProductsFilters', '.per-products-filter-input', function () {
@@ -265,16 +609,42 @@
                             updateTotals();
                             table.draw();
 
-                        });
+                        }
                     },
-                    error: function () {
-                        alert("Error loading data.");
+                    error: function (_, status) {
+                        if (status === 'abort') {
+                            return;
+                        }
+
+                        alert(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(errorLoadingDataText)));
                     },
                     complete: function () {
-                        $('#loading-spinner').css('display', 'none');
+                        if (activeRequest === request) {
+                            activeRequest = null;
+                        }
+
+                        window.InventarPageLoader?.finishTask(loadingTask);
                     }
                 });
+
+                activeRequest = request;
+
+            }
+
+            form.on('submit', function (event) {
+                event.preventDefault();
+                refreshSalesReport();
             });
+
+            $('#perProductsStartDate, #perProductsEndDate').on('change', refreshSalesReport);
+
+            groupingToggle.on('click', function () {
+                setGroupingMode(!isGrouped());
+                refreshSalesReport();
+            });
+
+            setGroupingMode(isGrouped());
+            refreshSalesReport();
         });
        </script>
     <script>
@@ -314,9 +684,9 @@
                 });
 
                 // Get heading text
-                var heading1 = $('h2').text();
+                var heading1 = $('.sales-per-products__heading h2').text();
                 var heading2 = $('#salesReportWithName').text();
-                var heading3 = $('#dateStartEnd').text();
+                var heading3 = window.getPerProductsDateRangeText?.() || '';
 
 
                 // Get column headers (excluding last one)
@@ -405,9 +775,9 @@
                 });
 
                 // Get heading text
-                var heading1 = $('h2').text();
+                var heading1 = $('.sales-per-products__heading h2').text();
                 var heading2 = $('#salesReportWithName').text();
-                var heading3 = $('#dateStartEnd').text();
+                var heading3 = window.getPerProductsDateRangeText?.() || '';
 
 
                 // Get column headers (excluding last one)
@@ -458,9 +828,4 @@
             });
         });
     </script>
-    <style>
-        #PerProductsTable thead tr:first-child th {
-            background-color: khaki;
-        }
-    </style>
 }

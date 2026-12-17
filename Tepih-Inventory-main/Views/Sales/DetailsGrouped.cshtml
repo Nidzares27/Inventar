@@ -1,13 +1,48 @@
 ﻿@using Inventar.ViewModels.Sales
 @model SalesEntryGroupViewModel
 @{
-    ViewData["Title"] = "Sales Detail (Grouped)";
+    ViewData["Title"] = Inventar.Resources.Resource.ResourceManager.GetString("SalesDetailsGrouped") ?? "Sales Detail (Grouped)";
 }
 @{
     bool anyPerM2 = Model.Entries != null && Model.Entries.Any(e => e.PerM2);
+    var groupedText = Inventar.Resources.Resource.ResourceManager.GetString("Grouped") ?? "Grouped";
 }
 
 <style>
+    .sales-report-detail-page {
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .sales-report-detail__heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.6rem 0 1rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .sales-report-detail__heading h2 {
+        margin: 0;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .sales-report-detail__date-range {
+        color: #0f766e;
+        font-weight: 800;
+        text-align: right;
+        white-space: nowrap;
+    }
+
     #detailsGroupedTable thead tr.filters th {
         padding: 1px;
     }
@@ -18,12 +53,109 @@
     }
 
     .sales-report-detail__totals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.6rem;
         margin-top: 10px;
         margin-left: 5px;
         font-weight: bold;
-        white-space: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
+        white-space: normal;
+    }
+
+    .sales-report-detail-page .sales-labels-zoom {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .sales-report-detail-page #labele {
+        width: 100%;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+        color: #263238;
+    }
+
+    .sales-report-detail-page #labele th,
+    .sales-report-detail-page #labele td {
+        padding: 0.5rem;
+        border: 1px solid #c9d9dc;
+        text-align: center;
+    }
+
+    .sales-report-detail-page #labele thead th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    .sales-mobile-zoom--report {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #detailsGroupedTable {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin-bottom: 0;
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #detailsGroupedTable thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    #detailsGroupedTable tbody tr:nth-child(even):not(.sale-row--dzak):not(.sale-row--disabled) td {
+        background-color: rgb(124 58 132 / 0.035);
+    }
+
+    #detailsGroupedTable thead tr.filters th {
+        background: #faf7fb;
+    }
+
+    #detailsGroupedTable thead tr.filters input,
+    .sales-report-detail-page .dt-length select,
+    .sales-report-detail-page .dataTables_length select {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #detailsGroupedTable thead tr:first-child .dt-column-order,
+    #detailsGroupedTable thead tr:first-child th.sorting::before,
+    #detailsGroupedTable thead tr:first-child th.sorting::after,
+    #detailsGroupedTable thead tr:first-child th.sorting_asc::before,
+    #detailsGroupedTable thead tr:first-child th.sorting_asc::after,
+    #detailsGroupedTable thead tr:first-child th.sorting_desc::before,
+    #detailsGroupedTable thead tr:first-child th.sorting_desc::after {
+        display: none !important;
+    }
+
+    #downloadDetailsGroupedPDF {
+        border-radius: 0.78rem;
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    #downloadDetailsGroupedPDF:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
     }
 
     @@media (max-width: 768px) {
@@ -32,39 +164,121 @@
         }
 
         .sales-mobile-zoom--report {
-            zoom: 0.39;
+            /* Match the compact mobile scale used by the main Sales Details table. */
+            zoom: 0.35;
         }
 
         .sales-report-detail__totals {
             font-size: 2rem;
         }
 
-        .container-fluid {
+        .sales-report-detail-page {
             padding-right: 0;
             padding-left: 0;
         }
 
+        .sales-report-detail__heading {
+            gap: 0.35rem;
+            margin-right: 0.35rem;
+            margin-left: 0.35rem;
+            padding: 0.45rem 0.35rem;
+        }
+
+        .sales-report-detail__heading h2,
+        .sales-report-detail__date-range {
+            font-size: large;
+        }
+
+        #detailsGroupedTable {
+            font-size: x-large;
+        }
+
+        #detailsGroupedTable th,
+        #detailsGroupedTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #detailsGroupedTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #detailsGroupedTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #detailsGroupedTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #detailsGroupedTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #detailsGroupedTable_wrapper .dt-length,
+        #detailsGroupedTable_wrapper .dt-info,
+        #detailsGroupedTable_wrapper .dt-paging,
+        #detailsGroupedTable_wrapper .dataTables_length,
+        #detailsGroupedTable_wrapper .dataTables_info,
+        #detailsGroupedTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #detailsGroupedTable_wrapper .dt-length select,
+        #detailsGroupedTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #detailsGroupedTable_wrapper .dt-paging .dt-paging-button,
+        #detailsGroupedTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        .sales-mobile-zoom--report,
+        .sales-report-detail-page .sales-labels-zoom {
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
+        }
+
         #downloadDetailsGroupedPDF {
-            width: 100%;
-            margin-top: 0.35rem;
+            display: block;
+            width: 80%;
+            margin: 0.8rem auto 0.35rem;
         }
     }
 </style>
 
-<h2>@Inventar.Resources.Resource.PerProductsDetailedGrouped</h2>
+<div class="container-fluid sales-report-detail-page inventory-mobile-full-bleed">
+<div class="sales-report-detail__heading">
+    <h2>@groupedText</h2>
+    @if (Model.StartDate.HasValue && Model.EndDate.HasValue)
+    {
+        <div id="dateStartEnd" class="sales-report-detail__date-range">
+            @Model.StartDate.Value.ToString("dd-MM-yyyy") — @Model.EndDate.Value.ToString("dd-MM-yyyy")
+        </div>
+    }
+</div>
 
 @if (Model.Labels.CustName != null)
 {
     <div style="margin-bottom:1rem">
         <strong style="color:blue">@Inventar.Resources.Resource.FullName: </strong><span id="custName">@Model.Labels.CustName</span>
     </div>
-}
-
-@if (Model.StartDate.HasValue && Model.EndDate.HasValue)
-{
-    <p id="dateStartEnd">
-        <b style="color:mediumblue">@Model.StartDate.Value.ToString("dd-MM-yyyy")</b> — <b style="color:mediumblue">@Model.EndDate.Value.ToString("dd-MM-yyyy")</b>      
-    </p>
 }
 
 <div class="sales-labels-zoom">
@@ -93,7 +307,6 @@
     <thead>
         <tr>
             <th>#</th>
-            <th>@Inventar.Resources.Resource.SaleTime</th>
             @if (Model.Labels.CustName == null)
             {
                 <th>@Inventar.Resources.Resource.CustomerFullName</th>
@@ -108,30 +321,28 @@
             <th>@Inventar.Resources.Resource.TotalPrice</th>
         </tr>
         <tr class="filters">
-            <th><input type="text" placeholder="" disabled></th>
-            <th><input style="width:8rem" type="date" id="minDate" placeholder=""></th>
+            <th><input type="text" disabled></th>
             @if (Model.Labels.CustName == null)
             {
-                <th><input type="text" placeholder="Customer" /></th>
+                <th><input type="text" /></th>
             }
-            <th><input style="width:5rem" type="text" placeholder="Product ID" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Model" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Color" /></th>
-            <th><input style="width:5rem" type="text" placeholder="M² Total" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Rabat" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Price" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Quantity" /></th>
-            <th><input style="width:5rem" type="text" placeholder="Total Price" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
+            <th><input type="text" /></th>
         </tr>
     </thead>
     <tbody>
         @foreach (var entry in Model.Entries)
         {
-            <tr class="@(entry.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+            <tr class="@(entry.IsDzakSale ? "sale-row--dzak" : string.Empty) @(entry.IsProductDisabled ? "sale-row--disabled" : string.Empty)"
                 data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(entry.PerM2, entry.PoMjeri) ? entry.Quantity : 0)"
                 data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(entry.PerM2, entry.PoMjeri) ? 0 : entry.Quantity)">
                 <td></td>
-                <td>@entry.VrijemeProdaje.ToString("dd-MM-yyyy HH:mm")</td>
                 @if (Model.Labels.CustName == null)
                 {
                     <td>@entry.CustomerFullName</td>
@@ -140,7 +351,7 @@
                 <td>@entry.Model</td>
                 <td>@entry.Color</td>
                 <td>@(entry.PerM2 ? entry.M2Total : "")</td>
-                <td>@entry.Rabat</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(entry.Rabat ?? 0m)</td>
                 <td style="color:@(entry.PerM2 ? "green" : "black")">@entry.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)€</td>
                 <td>@entry.Quantity</td>
                 <td style="color:@(entry.PerM2 ? "green" : "black")">
@@ -159,6 +370,7 @@
 </div>
 
 <button id="downloadDetailsGroupedPDF" class="btn btn-primary mb-3">@Inventar.Resources.Resource.PrintPDF</button>
+</div>
 
 @section Scripts {
     <script>
@@ -166,49 +378,16 @@
             var table = $('#detailsGroupedTable').DataTable({
                 paging: true,
                 pageLength: 10,
-                order: [[1, "desc"]],
+                order: [],
                 orderCellsTop: true,
-                fixedHeader: true
+                fixedHeader: true,
+                dom: 'ltip'
             });
 
-            function parseCustomDate(dateString) {
-                if (!dateString) return null;
-
-                var parts = dateString.split(' ');
-                var dateParts = parts[0].split('-');
-                var timeParts = parts[1] ? parts[1].split(':') : [0, 0];
-
-                return new Date(dateParts[2], dateParts[1] - 1, dateParts[0], timeParts[0], timeParts[1]);
-            }
-
-            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-                var minDate = $('#minDate').val();
-                var saleTime = data[1];
-
-                if (!saleTime) return false;
-
-                var saleDate = parseCustomDate(saleTime);
-                if (!saleDate) return false;
-
-                if (!minDate) return true;
-
-                var filterDate = new Date(minDate + "T00:00:00");
-
-                var saleDateOnly = new Date(saleDate.getFullYear(), saleDate.getMonth(), saleDate.getDate());
-
-                return saleDateOnly.getTime() === filterDate.getTime();
-            });
-
-            $('#minDate').on('change', function () {
-                table.draw();
-                updateTotals();
-            });
+            $('#detailsGroupedTable thead tr:first-child .dt-column-order').remove();
 
             $('#detailsGroupedTable thead tr:eq(1) th').each(function (i) {
                 $('input', this).on('keyup change', function () {
-                    if (i === 1) {
-                        return;
-                    }
                     table.column(i).search(this.value).draw();
                 });
             });
@@ -220,23 +399,9 @@
                 var totalPrice = 0;
                 var totalM2 = 0;
 
-                // Determine table type by checking number of columns
-                const columnCount = $('#detailsGroupedTable thead tr:first th').length;
-
-                // Index mapping based on table mode
-                let indexes = {
-                    quantity: 9,//8
-                    price: 10,//9
-                    m2: 6
-                };
-
-                if (columnCount === 10) { // ungrouped table 9
-                    indexes = {
-                        quantity: 8,//7
-                        price: 9,//8
-                        m2: 5
-                    };
-                }
+                const indexes = @(Model.Labels.CustName == null
+                    ? Html.Raw("{ quantity: 8, price: 9, m2: 5 }")
+                    : Html.Raw("{ quantity: 7, price: 8, m2: 4 }"));
 
                 table.rows({ filter: 'applied' }).every(function () {
                     var row = this.node();
@@ -308,11 +473,8 @@
                     }
                 });
 
-                // Get date range
-                var minDate = $('#minDate').val();
-
                 // Get heading text
-                var heading1 = $('h2').text();
+                var heading1 = $('.sales-report-detail__heading h2').text();
                 var heading2 = $('#custName').text();
                 var heading3 = $('#dateStartEnd').text();
 
@@ -351,7 +513,6 @@
                         customerName: customerName,
                         data: data,
                         filters: filters,
-                        minDate: minDate,
                         columnHeaders: columnHeaders,
                         totalQuantity: totalQuantity,
                         totalQuantityPerM2: totalQuantityPerM2,
@@ -380,28 +541,3 @@
         });
     </script>
 }
-<style>
-    #detailsGroupedTable thead tr:first-child th {
-        background-color: khaki;
-    }
-    #labele {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: center;
-    }
-
-        #labele th,
-        #labele td {
-            border: 1px solid #ccc; /* Light inner borders */
-            padding: 8px;
-        }
-
-        #labele thead th {
-            background-color: #f2f2f2;
-            font-weight: bold;
-        }
-
-    #labele {
-        border: none;
-    }
-</style>

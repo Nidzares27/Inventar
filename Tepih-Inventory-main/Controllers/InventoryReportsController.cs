@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using Inventar.Data;
+using Inventar.Helpers;
 using Inventar.Models;
 using Inventar.Utils;
 using Inventar.ViewModels.InventoryReports;
@@ -15,13 +16,15 @@ using iText.Layout.Properties;
 using iText.Layout.Renderer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Path = System.IO.Path;
+using System.Security.Claims;
 using static iText.Kernel.Font.PdfFontFactory;
 
 namespace Inventar.Controllers
 {
-    [Authorize(Roles = "admin,superadmin")]
+    [Authorize]
     public class InventoryReportsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -38,12 +41,34 @@ namespace Inventar.Controllers
             _logger = logger;
         }
 
+        private bool IsAdminLike() => User.IsInRole("admin") || User.IsInRole("superadmin");
+
+        public override void OnActionExecuting(ActionExecutingContext context)
+        {
+            var actionName = context.ActionDescriptor.RouteValues["action"];
+            if (!IsAdminLike() && !string.Equals(actionName, nameof(GeneralPrices), StringComparison.Ordinal))
+            {
+                context.Result = Forbid();
+                return;
+            }
+
+            base.OnActionExecuting(context);
+        }
+
         [HttpGet]
-        public async Task<IActionResult> ByName(bool? includeKasmir, bool? includeNagrada)
+        public async Task<IActionResult> ByName(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
-            var groups = await BuildNameReportGroupsAsync(warehouseFilter: warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+            var groups = await BuildNameReportGroupsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new InventoryNameReportPageViewModel
             {
@@ -87,11 +112,19 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> BySize(bool? includeKasmir, bool? includeNagrada)
+        public async Task<IActionResult> BySize(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
-            var groups = await BuildSizeReportGroupsAsync(warehouseFilter: warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+            var groups = await BuildSizeReportGroupsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new InventorySizeReportPageViewModel
             {
@@ -103,11 +136,19 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ByColor(bool? includeKasmir, bool? includeNagrada)
+        public async Task<IActionResult> ByColor(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
-            var groups = await BuildColorReportGroupsAsync(warehouseFilter: warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+            var groups = await BuildColorReportGroupsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new InventoryColorReportPageViewModel
             {
@@ -119,11 +160,26 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ByErrors(bool? includeKasmir, bool? includeNagrada)
+        public async Task<IActionResult> ByErrors(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
-            var groups = await BuildErrorReportGroupsAsync(warehouseFilter: warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+            var groups = await BuildErrorReportGroupsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
+            ViewBag.ReturnFromDetails = Url.Action(nameof(ByErrors), new
+            {
+                includeKasmir = warehouseFilter.IncludeKasmir,
+                includeNagrada = warehouseFilter.IncludeNagrada,
+                includeUnit = typeFilter.IncludeUnit,
+                includeM2 = typeFilter.IncludeM2
+            });
             return View(new InventoryErrorReportPageViewModel
             {
                 Groups = groups
@@ -131,11 +187,470 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ByCode(bool? includeKasmir, bool? includeNagrada)
+        public async Task<IActionResult> GeneralPrices(
+            string? customerFullName,
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
+        {
+            var isReadOnly = false;
+            if (!IsAdminLike())
+            {
+                if (!User.IsInRole("employee"))
+                {
+                    return Forbid();
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return Forbid();
+                }
+
+                isReadOnly = await _context.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId)
+                    .Select(user => user.CanViewGeneralPrices)
+                    .FirstOrDefaultAsync();
+
+                if (!isReadOnly)
+                {
+                    return Forbid();
+                }
+
+                // Employee access is deliberately limited to the shared price list.
+                customerFullName = null;
+            }
+
+            var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetGeneralPricesFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+
+            var selectedCustomerFullName = customerFullName?.Trim();
+            var customerNames = await GetDistinctCustomerNamesAsync();
+            if (!string.IsNullOrWhiteSpace(selectedCustomerFullName))
+            {
+                selectedCustomerFullName = customerNames.FirstOrDefault(customerName =>
+                    string.Equals(customerName, selectedCustomerFullName, StringComparison.Ordinal));
+
+                if (selectedCustomerFullName == null)
+                {
+                    return NotFound();
+                }
+            }
+
+            var productGroups = await ApplyInventoryTypeFilter(
+                    GetActiveProductsQuery(warehouseFilter),
+                    typeFilter.IncludeUnit,
+                    typeFilter.IncludeM2)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => new
+                {
+                    product.ProductNumber,
+                    ProductName = product.Name,
+                    product.Price,
+                    product.GeneralRabat,
+                    product.PerM2,
+                    product.PoMjeri,
+                    product.Width,
+                    product.Length,
+                    EffectiveQuantity = (long)product.Quantity + (product.Dzaks.Sum(dzak => (long?)dzak.Sacks * dzak.Quantity) ?? 0L)
+                })
+                .ToListAsync();
+
+            var rabatsByPriceGroup = new Dictionary<PriceGroupKey, decimal>();
+            if (!string.IsNullOrWhiteSpace(selectedCustomerFullName))
+            {
+                var existingRabats = await _context.CustomerProductRabats
+                    .AsNoTracking()
+                    .Where(rabat => rabat.CustomerFullName == selectedCustomerFullName)
+                    .ToListAsync();
+
+                rabatsByPriceGroup = existingRabats
+                    .GroupBy(rabat => new PriceGroupKey(
+                        NormalizePriceGroupText(rabat.ProductNumber),
+                        NormalizePriceGroupText(rabat.ProductName),
+                        NormalizePriceGroupSize(rabat.ProductSize)))
+                    .ToDictionary(group => group.Key, group => group.First().Rabat);
+            }
+
+            var model = productGroups
+                .Where(product =>
+                    !string.IsNullOrWhiteSpace(product.ProductNumber) &&
+                    !string.IsNullOrWhiteSpace(product.ProductName))
+                .GroupBy(product => CreatePriceGroupKey(
+                    product.ProductNumber,
+                    product.ProductName,
+                    product.PerM2,
+                    product.PoMjeri,
+                    product.Width,
+                    product.Length))
+                .Select(group =>
+                {
+                    var product = group.First();
+                    var priceGroup = group.Key;
+                    var hasPersonalRabat = rabatsByPriceGroup.TryGetValue(priceGroup, out var personalRabat);
+                    if (!hasPersonalRabat && priceGroup.IsUnitPriceGroup)
+                    {
+                        hasPersonalRabat = rabatsByPriceGroup.TryGetValue(
+                            priceGroup with { ProductSize = null },
+                            out personalRabat);
+                    }
+
+                    var effectiveRabat = hasPersonalRabat ? personalRabat : product.GeneralRabat;
+                    var displaySize = ProductPriceGroupHelper.GetDisplaySize(priceGroup.ProductSize);
+
+                    return new ProductGroupPriceListItemViewModel
+                    {
+                        ProductNumber = priceGroup.ProductNumber,
+                        ProductName = priceGroup.ProductName,
+                        ProductSize = priceGroup.ProductSize,
+                        IsUnitPriceGroup = priceGroup.IsUnitPriceGroup,
+                        DisplayProductName = displaySize == null
+                            ? priceGroup.ProductName
+                            : $"{priceGroup.ProductName} ({displaySize})",
+                        TotalQuantity = group.Sum(item => item.EffectiveQuantity),
+                        // The oldest active product provides the starting group price.
+                        Price = product.Price,
+                        PriceWithRabat = CalculatePriceWithRabat(product.Price, effectiveRabat),
+                        GeneralRabat = product.GeneralRabat,
+                        // On a client's page, zero means the group rabat remains in effect.
+                        Rabat = hasPersonalRabat ? personalRabat : 0
+                    };
+                })
+                .OrderBy(product => product.DisplayProductName, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(product => product.ProductNumber, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            ViewData["GeneralPricesCustomerFullName"] = selectedCustomerFullName;
+            ViewData["GeneralPricesReadOnly"] = isReadOnly;
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveGeneralPrice([FromForm] ProductGroupPriceUpdateRequestViewModel request)
+        {
+            var invalidGroupMessage = Inventar.Resources.Resource.ResourceManager.GetString("InvalidGeneralPrice")
+                ?? "The product group is invalid.";
+
+            if (!TryGetPriceGroup(
+                    request.ProductNumber,
+                    request.ProductName,
+                    request.ProductSize,
+                    request.IsUnitPriceGroup,
+                    out var priceGroup))
+            {
+                return BadRequest(new { success = false, message = invalidGroupMessage });
+            }
+
+            if (!request.Price.HasValue || request.Price < 0)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = Inventar.Resources.Resource.ResourceManager.GetString("InvalidGeneralPrice") ?? "Enter a valid price."
+                });
+            }
+
+            var normalizedPrice = decimal.Round(request.Price.Value, 2, MidpointRounding.AwayFromZero);
+            var customerNames = await GetDistinctCustomerNamesAsync();
+            if (!TryCreateRabatMap(request.Rabats, customerNames, out var rabatsByCustomer, out var rabatValidationMessage))
+            {
+                return BadRequest(new { success = false, message = rabatValidationMessage });
+            }
+
+            var executionStrategy = _context.Database.CreateExecutionStrategy();
+            var affectedProducts = await executionStrategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                var productsToUpdate = await GetPriceGroupProductsQuery(priceGroup)
+                    .ToListAsync();
+
+                if (productsToUpdate.Count == 0)
+                {
+                    return 0;
+                }
+
+                foreach (var product in productsToUpdate)
+                {
+                    product.Price = normalizedPrice;
+                }
+
+                await SaveProductGroupRabatsAsync(priceGroup, rabatsByCustomer);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return productsToUpdate.Count;
+            });
+
+            if (affectedProducts == 0)
+            {
+                return NotFound(new { success = false, message = invalidGroupMessage });
+            }
+
+            var generalRabat = await GetPriceGroupProductsQuery(priceGroup)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => product.GeneralRabat)
+                .FirstOrDefaultAsync();
+
+            return Json(new
+            {
+                success = true,
+                price = normalizedPrice,
+                priceWithRabat = CalculatePriceWithRabat(normalizedPrice, generalRabat)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveGeneralRabat([FromForm] ProductGroupGeneralRabatSaveRequestViewModel request)
+        {
+            if (!TryGetPriceGroup(request.ProductNumber, request.ProductName, request.ProductSize, request.IsUnitPriceGroup, out var priceGroup) ||
+                !request.Rabat.HasValue ||
+                request.Rabat is < 0 or > 100)
+            {
+                return BadRequest(new { success = false, message = GetInvalidRabatMessage() });
+            }
+
+            var generalRabat = request.Rabat.Value;
+            var productsToUpdate = await GetPriceGroupProductsQuery(priceGroup)
+                .ToListAsync();
+
+            if (productsToUpdate.Count == 0)
+            {
+                return NotFound(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            foreach (var product in productsToUpdate)
+            {
+                product.GeneralRabat = generalRabat;
+            }
+
+            await _context.SaveChangesAsync();
+
+            var price = await GetPriceGroupProductsQuery(priceGroup)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => product.Price)
+                .FirstAsync();
+
+            return Json(new
+            {
+                success = true,
+                rabat = generalRabat,
+                priceWithRabat = CalculatePriceWithRabat(price, generalRabat)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SavePriceWithRabat([FromForm] ProductGroupPriceWithRabatSaveRequestViewModel request)
+        {
+            if (!TryGetPriceGroup(request.ProductNumber, request.ProductName, request.ProductSize, request.IsUnitPriceGroup, out var priceGroup) ||
+                !request.PriceWithRabat.HasValue ||
+                request.PriceWithRabat < 0)
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var priceAndGeneralRabat = await GetPriceGroupProductsQuery(priceGroup)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => new { product.Price, product.GeneralRabat })
+                .FirstOrDefaultAsync();
+            if (priceAndGeneralRabat == null || request.PriceWithRabat > priceAndGeneralRabat.Price)
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var priceWithRabat = decimal.Round(request.PriceWithRabat.Value, 2, MidpointRounding.AwayFromZero);
+            var rabat = priceAndGeneralRabat.Price == 0
+                ? 0m
+                : decimal.Round(
+                    (priceAndGeneralRabat.Price - priceWithRabat) / priceAndGeneralRabat.Price * 100m,
+                    2,
+                    MidpointRounding.AwayFromZero);
+
+            if (string.IsNullOrWhiteSpace(request.CustomerFullName))
+            {
+                var productsToUpdate = await GetPriceGroupProductsQuery(priceGroup)
+                    .ToListAsync();
+                if (productsToUpdate.Count == 0)
+                {
+                    return NotFound(new { success = false, message = GetInvalidGeneralPriceMessage() });
+                }
+
+                foreach (var product in productsToUpdate)
+                {
+                    product.GeneralRabat = rabat;
+                }
+
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                var customerName = request.CustomerFullName.Trim();
+                var matchedCustomerName = (await GetDistinctCustomerNamesAsync())
+                    .FirstOrDefault(existingCustomerName =>
+                        string.Equals(existingCustomerName, customerName, StringComparison.OrdinalIgnoreCase));
+                if (matchedCustomerName == null)
+                {
+                    return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+                }
+
+                await SaveProductGroupRabatsAsync(
+                    priceGroup,
+                    new Dictionary<string, decimal>(StringComparer.Ordinal)
+                    {
+                        [matchedCustomerName] = rabat
+                    });
+                await _context.SaveChangesAsync();
+            }
+
+            return Json(new
+            {
+                success = true,
+                rabat,
+                priceWithRabat = CalculatePriceWithRabat(priceAndGeneralRabat.Price, rabat)
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetGeneralPriceRabats(
+            string? productNumber,
+            string? productName,
+            string? productSize,
+            bool isUnitPriceGroup)
+        {
+            if (!TryGetPriceGroup(productNumber, productName, productSize, isUnitPriceGroup, out var priceGroup))
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var customerNames = await GetDistinctCustomerNamesAsync();
+            var existingRabats = await _context.CustomerProductRabats
+                .AsNoTracking()
+                .Where(rabat =>
+                    rabat.ProductNumber.Trim().ToUpper() == priceGroup.ProductNumber &&
+                    rabat.ProductName.Trim().ToUpper() == priceGroup.ProductName &&
+                    (rabat.ProductSize == priceGroup.ProductSize ||
+                     (priceGroup.IsUnitPriceGroup && rabat.ProductSize == null)))
+                .ToListAsync();
+            var productPrice = await GetPriceGroupProductsQuery(priceGroup)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => product.Price)
+                .FirstOrDefaultAsync();
+            var rabatsByCustomer = existingRabats
+                .GroupBy(rabat => rabat.CustomerFullName.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.FirstOrDefault(rabat => rabat.ProductSize == priceGroup.ProductSize)?.Rabat ??
+                             group.FirstOrDefault(rabat => rabat.ProductSize == null)?.Rabat ??
+                             0m,
+                    StringComparer.OrdinalIgnoreCase);
+
+            return Json(new
+            {
+                success = true,
+                price = productPrice,
+                customers = customerNames.Select(customerName => new
+                {
+                    fullName = customerName,
+                    rabat = rabatsByCustomer.GetValueOrDefault(customerName)
+                })
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveGeneralPriceRabats([FromForm] ProductGroupRabatsUpdateRequestViewModel request)
+        {
+            if (!TryGetPriceGroup(request.ProductNumber, request.ProductName, request.ProductSize, request.IsUnitPriceGroup, out var priceGroup))
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var customerNames = await GetDistinctCustomerNamesAsync();
+            if (!TryCreateRabatMap(request.Rabats, customerNames, out var rabatsByCustomer, out var rabatValidationMessage))
+            {
+                return BadRequest(new { success = false, message = rabatValidationMessage });
+            }
+
+            await SaveProductGroupRabatsAsync(priceGroup, rabatsByCustomer);
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveCustomerProductRabat([FromForm] CustomerProductRabatSaveRequestViewModel request)
+        {
+            if (!TryGetPriceGroup(request.ProductNumber, request.ProductName, request.ProductSize, request.IsUnitPriceGroup, out var priceGroup) ||
+                string.IsNullOrWhiteSpace(request.CustomerFullName) ||
+                !request.Rabat.HasValue ||
+                request.Rabat is < 0 or > 100)
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var customerName = request.CustomerFullName.Trim();
+            var customerNames = await GetDistinctCustomerNamesAsync();
+            var matchedCustomerName = customerNames.FirstOrDefault(existingCustomerName =>
+                string.Equals(existingCustomerName, customerName, StringComparison.OrdinalIgnoreCase));
+            if (matchedCustomerName == null)
+            {
+                return BadRequest(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            await SaveProductGroupRabatsAsync(
+                priceGroup,
+                new Dictionary<string, decimal>(StringComparer.Ordinal)
+                {
+                    [matchedCustomerName] = request.Rabat.Value
+                });
+            await _context.SaveChangesAsync();
+
+            var priceAndGeneralRabat = await GetPriceGroupProductsQuery(priceGroup)
+                .AsNoTracking()
+                .OrderBy(product => product.Id)
+                .Select(product => new { product.Price, product.GeneralRabat })
+                .FirstOrDefaultAsync();
+            if (priceAndGeneralRabat == null)
+            {
+                return NotFound(new { success = false, message = GetInvalidGeneralPriceMessage() });
+            }
+
+            var effectiveRabat = request.Rabat.Value > 0
+                ? request.Rabat.Value
+                : priceAndGeneralRabat.GeneralRabat;
+
+            return Json(new
+            {
+                success = true,
+                rabat = request.Rabat.Value,
+                priceWithRabat = CalculatePriceWithRabat(priceAndGeneralRabat.Price, effectiveRabat)
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ByCode(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
             var warehouseFilter = WarehouseReportFilter.FromInputs(includeKasmir, includeNagrada);
-            SetWarehouseFilterViewData(warehouseFilter);
-            var groups = await BuildCodeReportGroupsAsync(warehouseFilter: warehouseFilter);
+            var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+            SetWarehouseFilterViewData(warehouseFilter, typeFilter.IncludeUnit, typeFilter.IncludeM2);
+            var groups = await BuildCodeReportGroupsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: typeFilter.IncludeUnit,
+                includeM2: typeFilter.IncludeM2);
 
             return View(new InventoryPrimaryReportPageViewModel
             {
@@ -147,9 +662,13 @@ namespace Inventar.Controllers
         }
 
         [HttpGet]
-        public IActionResult ByProductName(bool? includeKasmir, bool? includeNagrada)
+        public IActionResult ByProductName(
+            bool? includeKasmir,
+            bool? includeNagrada,
+            bool? includeUnit,
+            bool? includeM2)
         {
-            return RedirectToAction(nameof(ByCode), new { includeKasmir, includeNagrada });
+            return RedirectToAction(nameof(ByCode), new { includeKasmir, includeNagrada, includeUnit, includeM2 });
         }
 
         [HttpPost]
@@ -164,15 +683,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildCodeReportGroupsAsync(
                     request.Keys,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByProductNumber,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri_inventar.pdf"
                     : "Izvjestaj_po_sifri_inventar.pdf";
@@ -201,15 +724,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildCodeReportGroupsAsync(
                     request.Keys,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByProductNumber,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_sifri_inventar.xlsx"
                     : "Izvjestaj_po_sifri_inventar.xlsx";
@@ -242,15 +769,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildNameReportGroupsAsync(
                     request.ProductNames,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByName,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_Imenu.pdf"
                     : "Izvjestaj_po_Imenu.pdf";
@@ -276,15 +807,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildNameReportGroupsAsync(
                     request.ProductNames,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByName,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_Imenu.xlsx"
                     : "Izvjestaj_po_Imenu.xlsx";
@@ -457,15 +992,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildSizeReportGroupsAsync(
                     request.Sizes,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportBySize,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini.pdf"
                     : "Izvjestaj_po_velicini.pdf";
@@ -491,15 +1030,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildSizeReportGroupsAsync(
                     request.Sizes,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportBySize,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_velicini.xlsx"
                     : "Izvjestaj_po_velicini.xlsx";
@@ -528,15 +1071,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildColorReportGroupsAsync(
                     request.Colors,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByColor,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji.pdf"
                     : "Izvjestaj_po_boji.pdf";
@@ -562,15 +1109,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildColorReportGroupsAsync(
                     request.Colors,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No grouped rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByColor,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 var fileName = request.UseCustomTable
                     ? "NovaTabela_Izvjestaj_po_boji.xlsx"
                     : "Izvjestaj_po_boji.xlsx";
@@ -599,15 +1150,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildErrorReportGroupsAsync(
                     request.ProductNames,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No error-report rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByErrors,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 return File(GenerateErrorReportPdf(groups, heading), "application/pdf", "Izvjestaj_po_greskama.pdf");
             }
             catch (Exception ex)
@@ -629,15 +1184,19 @@ namespace Inventar.Controllers
             {
                 var groups = await BuildErrorReportGroupsAsync(
                     request.ProductNames,
-                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    warehouseFilter: WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    includeUnit: request.IncludeUnit,
+                    includeM2: request.IncludeM2);
                 if (groups.Count == 0)
                 {
                     return BadRequest("No error-report rows were found for the requested export.");
                 }
 
-                var heading = BuildHeadingWithWarehouseFilter(
+                var heading = BuildHeadingWithReportFilters(
                     @Inventar.Resources.Resource.ReportByErrors,
-                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada));
+                    WarehouseReportFilter.FromInputs(request.IncludeKasmir, request.IncludeNagrada),
+                    request.IncludeUnit,
+                    request.IncludeM2);
                 return File(
                     GenerateErrorReportExcel(groups, heading),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -653,9 +1212,15 @@ namespace Inventar.Controllers
         private async Task<List<InventoryNameReportGroupViewModel>> BuildNameReportGroupsAsync(
             IReadOnlyCollection<string>? selectedNames = null,
             bool onlyPerM2 = false,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var products = await GetActiveInventoryReportRowsAsync(onlyPerM2, warehouseFilter);
+            var products = await GetActiveInventoryReportRowsAsync(
+                onlyPerM2,
+                warehouseFilter,
+                includeUnit,
+                includeM2);
             var selected = NormalizeSelection(selectedNames);
             return products
                 .GroupBy(
@@ -699,9 +1264,14 @@ namespace Inventar.Controllers
 
         private async Task<List<InventoryPrimaryReportGroupViewModel>> BuildCodeReportGroupsAsync(
             IReadOnlyCollection<string>? selectedProductNumbers = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var rows = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
+            var rows = await GetActiveInventoryReportRowsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: includeUnit,
+                includeM2: includeM2);
             var selected = NormalizeSelection(selectedProductNumbers);
 
             return rows
@@ -754,9 +1324,14 @@ namespace Inventar.Controllers
 
         private async Task<List<InventorySizeReportGroupViewModel>> BuildSizeReportGroupsAsync(
             IReadOnlyCollection<string>? selectedSizes = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
+            var products = await GetActiveInventoryReportRowsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: includeUnit,
+                includeM2: includeM2);
             var selected = NormalizeSelection(selectedSizes);
             return products
                 .GroupBy(item => BuildInventorySizeLabel(item), StringComparer.OrdinalIgnoreCase)
@@ -798,9 +1373,14 @@ namespace Inventar.Controllers
 
         private async Task<List<InventoryColorReportGroupViewModel>> BuildColorReportGroupsAsync(
             IReadOnlyCollection<string>? selectedColors = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
+            var products = await GetActiveInventoryReportRowsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: includeUnit,
+                includeM2: includeM2);
             var selected = NormalizeSelection(selectedColors);
             return products
                 .GroupBy(item => BuildColorLabel(item.Color), StringComparer.OrdinalIgnoreCase)
@@ -856,19 +1436,31 @@ namespace Inventar.Controllers
 
         private async Task<List<InventoryErrorReportGroupViewModel>> BuildErrorReportGroupsAsync(
             IReadOnlyCollection<string>? selectedNames = null,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
-            var products = await GetActiveInventoryReportRowsAsync(warehouseFilter: warehouseFilter);
+            var products = await GetActiveInventoryReportRowsAsync(
+                warehouseFilter: warehouseFilter,
+                includeUnit: includeUnit,
+                includeM2: includeM2);
             var selected = NormalizeSelection(selectedNames);
 
-            var errorNames = products
+            var negativeItems = products
                 .Where(item => item.BaseQuantity < 0)
-                .Select(item => item.ProductName)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (negativeItems.Count == 0)
+            {
+                return new List<InventoryErrorReportGroupViewModel>();
+            }
+
+            var errorMatchKeys = negativeItems
+                .Select(BuildInventoryErrorMatchKey)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var negativeSaleSourcesByProductId = await BuildNegativeQuantitySaleSourcesAsync(negativeItems);
 
             return products
-                .Where(item => errorNames.Contains(item.ProductName))
+                .Where(item => errorMatchKeys.Contains(BuildInventoryErrorMatchKey(item)))
                 .GroupBy(item => item.ProductName, StringComparer.OrdinalIgnoreCase)
                 .Where(group => IsSelected(group.Key, selected))
                 .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
@@ -885,19 +1477,75 @@ namespace Inventar.Controllers
                         .ThenBy(item => item.OriginalLength ?? int.MaxValue)
                         .Select(item => new InventoryErrorReportItemViewModel
                         {
+                            ProductId = item.ProductId,
                             ProductNumber = item.ProductNumber ?? string.Empty,
                             Model = item.Model ?? string.Empty,
                             Color = BuildColorLabel(item.Color),
                             SizeLabel = BuildInventorySizeLabel(item),
                             M2 = Math.Round(CalculateItemM2PerUnit(item), 2),
                             Quantity = item.BaseQuantity,
-                            M2Total = Math.Round(CalculateItemM2Total(item, item.BaseQuantity), 2)
+                            M2Total = Math.Round(CalculateItemM2Total(item, item.BaseQuantity), 2),
+                            HasNegativeQuantity = item.BaseQuantity < 0,
+                            NegativeSaleSources = negativeSaleSourcesByProductId.GetValueOrDefault(item.ProductId) ?? new List<InventoryNegativeQuantitySaleSourceViewModel>()
                         })
                         .ToList(),
                     TotalM2 = Math.Round(group.Sum(item => CalculateItemM2Total(item, item.BaseQuantity)), 2),
                     TotalQuantity = group.Sum(item => item.BaseQuantity)
                 })
                 .ToList();
+        }
+
+        private async Task<Dictionary<int, List<InventoryNegativeQuantitySaleSourceViewModel>>> BuildNegativeQuantitySaleSourcesAsync(
+            IReadOnlyCollection<InventoryReportRow> negativeItems)
+        {
+            var negativeQuantityByProductId = negativeItems
+                .GroupBy(item => item.ProductId)
+                .ToDictionary(group => group.Key, group => group.First().BaseQuantity);
+            var productIds = negativeQuantityByProductId.Keys.ToList();
+            var sales = await _context.Prodaje
+                .AsNoTracking()
+                .Include(sale => sale.DzakAllocations)
+                .Where(sale => !sale.Disabled && productIds.Contains(sale.TepihId))
+                .ToListAsync();
+
+            var sourcesByProductId = new Dictionary<int, List<InventoryNegativeQuantitySaleSourceViewModel>>();
+            foreach (var productSales in sales
+                         .Where(sale => sale.Quantity > 0 && sale.DzakAllocations.Count == 0)
+                         .GroupBy(sale => sale.TepihId))
+            {
+                var currentQuantity = negativeQuantityByProductId[productSales.Key] + productSales.Sum(sale => sale.Quantity);
+                var saleGroups = productSales
+                    .GroupBy(sale => new { sale.CustomerFullName, sale.VrijemeProdaje })
+                    .OrderBy(group => group.Key.VrijemeProdaje)
+                    .ThenBy(group => group.Min(sale => sale.Id))
+                    .ToList();
+                var negativeSources = new List<InventoryNegativeQuantitySaleSourceViewModel>();
+
+                foreach (var saleGroup in saleGroups)
+                {
+                    var quantitySold = saleGroup.Sum(sale => sale.Quantity);
+                    currentQuantity -= quantitySold;
+
+                    // Once the running stock reaches a negative value, this separated sale group
+                    // either crossed below zero or made the existing shortage larger.
+                    if (currentQuantity < 0)
+                    {
+                        negativeSources.Add(new InventoryNegativeQuantitySaleSourceViewModel
+                        {
+                            CustomerFullName = saleGroup.Key.CustomerFullName,
+                            SaleTime = saleGroup.Key.VrijemeProdaje,
+                            QuantitySold = quantitySold
+                        });
+                    }
+                }
+
+                if (negativeSources.Count > 0)
+                {
+                    sourcesByProductId[productSales.Key] = negativeSources;
+                }
+            }
+
+            return sourcesByProductId;
         }
 
         private byte[] GenerateNameReportPdf(
@@ -915,6 +1563,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -955,6 +1604,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -995,6 +1645,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -1031,9 +1682,11 @@ namespace Inventar.Controllers
             using var pdf = new PdfDocument(writer);
             using var document = new Document(pdf, PageSize.A4.Rotate());
 
+            var pdfFont = GetPdfFont();
             document.SetMargins(20, 20, 20, 20);
-            document.SetFont(GetPdfFont());
+            document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -1065,13 +1718,29 @@ namespace Inventar.Controllers
 
                 foreach (var item in group.Items)
                 {
-                    table.AddCell(CreatePdfBodyCell(item.ProductNumber));
-                    table.AddCell(CreatePdfBodyCell(item.Model));
-                    table.AddCell(CreatePdfBodyCell(item.Color));
-                    table.AddCell(CreatePdfBodyCell(item.SizeLabel));
-                    table.AddCell(CreatePdfBodyCell(item.M2.ToString("0.00")));
-                    table.AddCell(CreatePdfBodyCell(item.Quantity.ToString()));
-                    table.AddCell(CreatePdfBodyCell(item.M2Total.ToString("0.00")));
+                    var cells = new[]
+                    {
+                        CreatePdfBodyCell(item.ProductNumber),
+                        CreatePdfBodyCell(item.Model),
+                        CreatePdfBodyCell(item.Color),
+                        CreatePdfBodyCell(item.SizeLabel),
+                        CreatePdfBodyCell(item.M2.ToString("0.00")),
+                        CreatePdfBodyCell(item.Quantity.ToString()),
+                        CreatePdfBodyCell(item.M2Total.ToString("0.00"))
+                    };
+
+                    if (item.HasNegativeQuantity)
+                    {
+                        foreach (var cell in cells)
+                        {
+                            cell.SetBackgroundColor(new DeviceRgb(255, 209, 209));
+                        }
+                    }
+
+                    foreach (var cell in cells)
+                    {
+                        table.AddCell(cell);
+                    }
                 }
 
                 table.AddCell(CreatePdfTotalCell(@Inventar.Resources.Resource.Total, 5));
@@ -1102,9 +1771,11 @@ namespace Inventar.Controllers
             using var pdf = new PdfDocument(writer);
             using var document = new Document(pdf, PageSize.A4.Rotate());
 
+            var pdfFont = GetPdfFont();
             document.SetMargins(20, 20, 20, 20);
-            document.SetFont(GetPdfFont());
+            document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -1239,6 +1910,7 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1342,6 +2014,7 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1474,6 +2147,7 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1514,6 +2188,10 @@ namespace Inventar.Controllers
                     worksheet.Cell(currentRow, 6).Style.NumberFormat.Format = "0";
                     worksheet.Cell(currentRow, 7).Value = item.M2Total;
                     worksheet.Cell(currentRow, 7).Style.NumberFormat.Format = "0.00";
+                    if (item.HasNegativeQuantity)
+                    {
+                        worksheet.Range(currentRow, 1, currentRow, 7).Style.Fill.BackgroundColor = XLColor.FromHtml("#ffd1d1");
+                    }
                     currentRow++;
                 }
 
@@ -1547,6 +2225,7 @@ namespace Inventar.Controllers
             worksheet.Column(7).Width = 12;
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1585,6 +2264,7 @@ namespace Inventar.Controllers
             worksheet.Column(2).Width = 14;
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -1604,6 +2284,7 @@ namespace Inventar.Controllers
             document.SetMargins(20, 20, 20, 20);
             document.SetFont(pdfFont);
             document.SetFontSize(10);
+            ExportPrintDateHelper.AddPdfHeader(pdf, pdfFont);
             AddPdfHeading(document, heading);
 
             if (groups.Count == 0)
@@ -1737,6 +2418,7 @@ namespace Inventar.Controllers
             worksheet.Column(perUnitHelperColumn).Hide();
 
             using var stream = new MemoryStream();
+            ExcelColumnSizing.FitVisibleColumns(workbook);
             workbook.SaveAs(stream);
             return stream.ToArray();
         }
@@ -2486,7 +3168,7 @@ namespace Inventar.Controllers
             var exportHeading = ReportExportHeading.Parse(heading);
             IRenderer renderer;
 
-            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (!exportHeading.HasFilterSummary)
             {
                 renderer = new Paragraph(exportHeading.Title)
                     .SetFont(font)
@@ -2590,16 +3272,285 @@ namespace Inventar.Controllers
                 : productGroup.SizeRows;
         }
 
-        private void SetWarehouseFilterViewData(WarehouseReportFilter warehouseFilter)
+        private void SetWarehouseFilterViewData(
+            WarehouseReportFilter warehouseFilter,
+            bool? includeUnit = null,
+            bool? includeM2 = null)
         {
             ViewData["WarehouseReportIncludeKasmir"] = warehouseFilter.IncludeKasmir;
             ViewData["WarehouseReportIncludeNagrada"] = warehouseFilter.IncludeNagrada;
+
+            if (includeUnit.HasValue && includeM2.HasValue)
+            {
+                ViewData["WarehouseReportShowProductTypeFilters"] = true;
+                ViewData["WarehouseReportIncludeUnit"] = includeUnit.Value;
+                ViewData["WarehouseReportIncludeM2"] = includeM2.Value;
+            }
+        }
+
+        private void SetGeneralPricesFilterViewData(
+            WarehouseReportFilter warehouseFilter,
+            bool includeUnit,
+            bool includeM2)
+        {
+            ViewData["GeneralPricesIncludeKasmir"] = warehouseFilter.IncludeKasmir;
+            ViewData["GeneralPricesIncludeNagrada"] = warehouseFilter.IncludeNagrada;
+            ViewData["GeneralPricesIncludeUnit"] = includeUnit;
+            ViewData["GeneralPricesIncludeM2"] = includeM2;
         }
 
         private static string BuildHeadingWithWarehouseFilter(string heading, WarehouseReportFilter warehouseFilter)
         {
             var warehouseLabel = @Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
             return ReportExportHeading.Combine(heading, warehouseFilter.ToDisplayLabel(warehouseLabel));
+        }
+
+        private static string BuildHeadingWithReportFilters(
+            string heading,
+            WarehouseReportFilter warehouseFilter,
+            bool includeUnit,
+            bool includeM2)
+        {
+            if (!includeUnit && !includeM2)
+            {
+                includeUnit = true;
+                includeM2 = true;
+            }
+
+            var resourceManager = @Inventar.Resources.Resource.ResourceManager;
+            var typeLabel = resourceManager.GetString("Type") ?? "Type";
+            var unitLabel = resourceManager.GetString("Unit") ?? "unit";
+            var warehouseLabel = resourceManager.GetString("Warehouse") ?? "Warehouse";
+            var selectedTypes = new List<string>();
+
+            if (includeUnit)
+            {
+                selectedTypes.Add(unitLabel);
+            }
+
+            if (includeM2)
+            {
+                selectedTypes.Add("m²");
+            }
+
+            var productTypeSummary = string.Concat(typeLabel, ": ", string.Join(" & ", selectedTypes));
+            return ReportExportHeading.Combine(
+                heading,
+                productTypeSummary,
+                warehouseFilter.ToDisplayLabel(warehouseLabel));
+        }
+
+        private async Task<List<string>> GetDistinctCustomerNamesAsync()
+        {
+            var rawCustomerNames = await _context.Prodaje
+                .AsNoTracking()
+                .Where(sale => !sale.Disabled && !string.IsNullOrWhiteSpace(sale.CustomerFullName))
+                .Select(sale => sale.CustomerFullName)
+                .ToListAsync();
+
+            return rawCustomerNames
+                .Select(customerName => customerName.Trim())
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(customerName => customerName, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+
+        private bool TryCreateRabatMap(
+            IReadOnlyList<CustomerProductRabatUpdateViewModel> rabatUpdates,
+            IReadOnlyList<string> customerNames,
+            out IReadOnlyDictionary<string, decimal> rabatsByCustomer,
+            out string validationMessage)
+        {
+            var validCustomerNames = customerNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var resolvedRabats = customerNames.ToDictionary(
+                customerName => customerName,
+                _ => 0m,
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var rabatUpdate in rabatUpdates)
+            {
+                var customerName = rabatUpdate.CustomerFullName?.Trim();
+                if (string.IsNullOrWhiteSpace(customerName) ||
+                    !validCustomerNames.Contains(customerName) ||
+                    !rabatUpdate.Rabat.HasValue ||
+                    rabatUpdate.Rabat is < 0 or > 100)
+                {
+                    rabatsByCustomer = new Dictionary<string, decimal>(StringComparer.Ordinal);
+                    validationMessage = GetInvalidRabatMessage();
+                    return false;
+                }
+
+                resolvedRabats[customerName] = rabatUpdate.Rabat.Value;
+            }
+
+            rabatsByCustomer = resolvedRabats;
+            validationMessage = string.Empty;
+            return true;
+        }
+
+        private async Task SaveProductGroupRabatsAsync(
+            PriceGroupKey priceGroup,
+            IReadOnlyDictionary<string, decimal> rabatsByCustomer)
+        {
+            var existingRabats = await _context.CustomerProductRabats
+                .Where(rabat =>
+                    rabat.ProductNumber.Trim().ToUpper() == priceGroup.ProductNumber &&
+                    rabat.ProductName.Trim().ToUpper() == priceGroup.ProductName &&
+                    rabat.ProductSize == priceGroup.ProductSize)
+                .ToListAsync();
+            var existingRabatsByCustomer = existingRabats
+                .GroupBy(rabat => rabat.CustomerFullName.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (customerName, rabat) in rabatsByCustomer)
+            {
+                if (existingRabatsByCustomer.TryGetValue(customerName, out var existingRabat))
+                {
+                    if (rabat == 0)
+                    {
+                        _context.CustomerProductRabats.Remove(existingRabat);
+                    }
+                    else
+                    {
+                        existingRabat.Rabat = rabat;
+                    }
+
+                    continue;
+                }
+
+                if (rabat > 0)
+                {
+                    _context.CustomerProductRabats.Add(new CustomerProductRabat
+                    {
+                        CustomerFullName = customerName,
+                        ProductNumber = priceGroup.ProductNumber,
+                        ProductName = priceGroup.ProductName,
+                        ProductSize = priceGroup.ProductSize,
+                        Rabat = rabat
+                    });
+                }
+            }
+        }
+
+        private static bool TryGetPriceGroup(
+            string? productNumber,
+            string? productName,
+            string? productSize,
+            bool isUnitPriceGroup,
+            out PriceGroupKey priceGroup)
+        {
+            var normalizedProductNumber = NormalizePriceGroupText(productNumber);
+            var normalizedProductName = NormalizePriceGroupText(productName);
+            var normalizedProductSize = isUnitPriceGroup
+                ? NormalizePriceGroupSize(productSize) ?? string.Empty
+                : null;
+            priceGroup = new PriceGroupKey(
+                normalizedProductNumber,
+                normalizedProductName,
+                normalizedProductSize);
+
+            return !string.IsNullOrWhiteSpace(normalizedProductNumber) &&
+                   normalizedProductNumber.Length <= 20 &&
+                   !string.IsNullOrWhiteSpace(normalizedProductName) &&
+                   normalizedProductName.Length <= 50 &&
+                   (!isUnitPriceGroup ||
+                    (normalizedProductSize.Length <= 30 &&
+                     (normalizedProductSize.Length == 0 || TryParsePriceGroupSize(normalizedProductSize, out _, out _))));
+        }
+
+        private IQueryable<Tepih> GetPriceGroupProductsQuery(PriceGroupKey priceGroup)
+        {
+            var products = _context.Tepisi.Where(product =>
+                product.ProductNumber != null &&
+                product.Name != null &&
+                product.ProductNumber.Trim().ToUpper() == priceGroup.ProductNumber &&
+                product.Name.Trim().ToUpper() == priceGroup.ProductName);
+
+            if (!priceGroup.IsUnitPriceGroup)
+            {
+                return products.Where(product => product.PerM2 || product.PoMjeri);
+            }
+
+            products = products.Where(product => !product.PerM2 && !product.PoMjeri);
+            if (priceGroup.ProductSize!.Length == 0)
+            {
+                return products.Where(product => !product.Width.HasValue || !product.Length.HasValue);
+            }
+
+            return TryParsePriceGroupSize(priceGroup.ProductSize, out var width, out var length)
+                ? products.Where(product => product.Width == width && product.Length == length)
+                : products.Where(_ => false);
+        }
+
+        private static PriceGroupKey CreatePriceGroupKey(
+            string? productNumber,
+            string? productName,
+            bool perM2,
+            bool poMjeri,
+            int? width,
+            int? length) =>
+            new(
+                NormalizePriceGroupText(productNumber),
+                NormalizePriceGroupText(productName),
+                ProductPriceGroupHelper.GetSizeKey(perM2, poMjeri, width, length));
+
+        private static string NormalizePriceGroupText(string? value) =>
+            (value ?? string.Empty).Trim().ToUpperInvariant();
+
+        private static string? NormalizePriceGroupSize(string? value) =>
+            value == null ? null : value.Trim().ToUpperInvariant();
+
+        private static bool TryParsePriceGroupSize(string? value, out int width, out int length)
+        {
+            width = 0;
+            length = 0;
+            var parts = value?.Split('X', StringSplitOptions.TrimEntries) ?? [];
+            return parts.Length == 2 &&
+                   int.TryParse(parts[0], out width) && width > 0 &&
+                   int.TryParse(parts[1], out length) && length > 0;
+        }
+
+        private readonly record struct PriceGroupKey(string ProductNumber, string ProductName, string? ProductSize)
+        {
+            public bool IsUnitPriceGroup => ProductSize != null;
+        }
+
+        private string GetInvalidGeneralPriceMessage() =>
+            Inventar.Resources.Resource.ResourceManager.GetString("InvalidGeneralPrice") ??
+            "Enter a valid price.";
+
+        private string GetInvalidRabatMessage() =>
+            Inventar.Resources.Resource.ResourceManager.GetString("InvalidRabat") ??
+            "Enter a rabat between 0 and 100.";
+
+        private static decimal CalculatePriceWithRabat(decimal price, decimal rabat) =>
+            decimal.Round(price * (100 - rabat) / 100m, 2, MidpointRounding.AwayFromZero);
+
+        private static (bool IncludeUnit, bool IncludeM2) NormalizeInventoryTypeFilter(
+            bool? includeUnit,
+            bool? includeM2)
+        {
+            var showUnit = includeUnit ?? true;
+            var showM2 = includeM2 ?? true;
+
+            return !showUnit && !showM2
+                ? (true, true)
+                : (showUnit, showM2);
+        }
+
+        private static IQueryable<Tepih> ApplyInventoryTypeFilter(
+            IQueryable<Tepih> products,
+            bool includeUnit,
+            bool includeM2)
+        {
+            if (includeUnit && includeM2)
+            {
+                return products;
+            }
+
+            return includeM2
+                ? products.Where(product => product.PerM2 || product.PoMjeri)
+                : products.Where(product => !product.PerM2 && !product.PoMjeri);
         }
 
         private IQueryable<Tepih> GetActiveProductsQuery(WarehouseReportFilter? warehouseFilter = null)
@@ -2614,12 +3565,19 @@ namespace Inventar.Controllers
 
         private async Task<List<InventoryReportRow>> GetActiveInventoryReportRowsAsync(
             bool onlyPerM2 = false,
-            WarehouseReportFilter? warehouseFilter = null)
+            WarehouseReportFilter? warehouseFilter = null,
+            bool includeUnit = true,
+            bool includeM2 = true)
         {
             var query = GetActiveProductsQuery(warehouseFilter);
             if (onlyPerM2)
             {
                 query = query.Where(item => item.PerM2);
+            }
+            else
+            {
+                var typeFilter = NormalizeInventoryTypeFilter(includeUnit, includeM2);
+                query = ApplyInventoryTypeFilter(query, typeFilter.IncludeUnit, typeFilter.IncludeM2);
             }
 
             var products = await query.ToListAsync();
@@ -2637,7 +3595,8 @@ namespace Inventar.Controllers
                 ? new Dictionary<int, int>()
                 : await _context.Prodaje
                     .AsNoTracking()
-                    .Where(sale => !sale.Disabled && poMjeriIds.Contains(sale.TepihId))
+                    // Archived sales remain part of physical per-measure consumption.
+                    .Where(sale => poMjeriIds.Contains(sale.TepihId))
                     .GroupBy(sale => sale.TepihId)
                     .Select(group => new
                     {
@@ -2698,7 +3657,7 @@ namespace Inventar.Controllers
         private void AddPdfHeading(Document document, string heading)
         {
             var exportHeading = ReportExportHeading.Parse(heading);
-            if (string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (!exportHeading.HasFilterSummary)
             {
                 document.Add(new Paragraph(exportHeading.Title)
                     .SetTextAlignment(TextAlignment.CENTER)
@@ -2718,21 +3677,27 @@ namespace Inventar.Controllers
                 .SimulateBold()
                 .SetFontSize(13)
                 .SetTextAlignment(TextAlignment.CENTER);
-            var filter = new Paragraph(heading.FilterSummary)
+            var leftFilter = new Paragraph(heading.LeftFilterSummary)
+                .SetFontSize(9)
+                .SetTextAlignment(TextAlignment.LEFT);
+            var rightFilter = new Paragraph(heading.RightFilterSummary)
                 .SetFontSize(9)
                 .SetTextAlignment(TextAlignment.RIGHT);
 
             if (font != null)
             {
                 title.SetFont(font);
-                filter.SetFont(font);
+                leftFilter.SetFont(font);
+                rightFilter.SetFont(font);
             }
 
             var table = new Table(UnitValue.CreatePercentArray(new[] { 0.25f, 0.5f, 0.25f }))
                 .UseAllAvailableWidth();
             table.AddCell(new Cell()
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
-                .SetPadding(0));
+                .SetPadding(0)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .Add(leftFilter));
             table.AddCell(new Cell()
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
                 .SetPadding(0)
@@ -2741,7 +3706,7 @@ namespace Inventar.Controllers
                 .SetBorder(iText.Layout.Borders.Border.NO_BORDER)
                 .SetPadding(0)
                 .SetVerticalAlignment(VerticalAlignment.MIDDLE)
-                .Add(filter));
+                .Add(rightFilter));
             return table;
         }
 
@@ -2752,7 +3717,7 @@ namespace Inventar.Controllers
             titleRange.Value = exportHeading.Title;
             StyleSheetHeading(titleRange);
 
-            if (!string.IsNullOrWhiteSpace(exportHeading.FilterSummary))
+            if (exportHeading.HasFilterSummary)
             {
                 var filterRange = worksheet.Range(2, 1, 2, lastColumn).Merge();
                 filterRange.Value = exportHeading.FilterSummary;
@@ -3290,6 +4255,15 @@ namespace Inventar.Controllers
             }
 
             return $"{effectiveLabel} (orig. {originalLabel})";
+        }
+
+        private static string BuildInventoryErrorMatchKey(InventoryReportRow item)
+        {
+            return string.Join(
+                "\u001f",
+                BuildProductNumberLabel(item.ProductNumber).ToUpperInvariant(),
+                item.ProductName.Trim().ToUpperInvariant(),
+                BuildInventorySizeLabel(item).ToUpperInvariant());
         }
 
         private static string BuildColorLabel(string? color)

@@ -2,7 +2,7 @@
 @model BuyerActivityViewModel
 
 @{
-    ViewData["Title"] = "Buyer Activity";
+    ViewData["Title"] = Inventar.Resources.Resource.ResourceManager.GetString("BuyerActivity") ?? "Buyer Activity";
 }
 
 <h2>@Inventar.Resources.Resource.ActivityFor @Model.BuyerName</h2>

@@ -1,0 +1,55 @@
+@model Inventar.ViewModels.Inventory.LiveCartDisplayWaitingViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prikaz za kupca</title>
+    <link rel="stylesheet" href="~/css/LiveCartDisplay.css" asp-append-version="true" />
+</head>
+<body class="live-cart-display-page">
+    <main class="live-cart-display-connect">
+        <div class="live-cart-display__pairing">
+            @if (Model.IsPaired)
+            {
+                <p class="live-cart-display__ready-title">@Model.DisplayName</p>
+                <p>Skenirajte QR kod telefonom da odmah prikažete korpu na ovom TV-u.</p>
+            }
+            else
+            {
+                <p>Skenirajte QR kod telefonom i jednom nazovite ovaj TV prikaz. Nakon toga ćete isti QR kod koristiti za brzo povezivanje.</p>
+            }
+            <img class="live-cart-display__pairing-qr" src="@Model.PairingQrUrl" alt="QR kod za povezivanje TV prikaza" />
+        </div>
+        <p class="live-cart-display__waiting">Čekanje veze sa telefonom...</p>
+    </main>
+
+    <script>
+        (() => {
+            const wasPaired = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IsPaired));
+
+            async function refresh() {
+                try {
+                    const response = await fetch('@Url.Action("DeviceState", "LiveCartDisplay")', { cache: 'no-store' });
+                    const state = await response.json();
+                    if (state.paired && !wasPaired) {
+                        window.location.reload();
+                        return;
+                    }
+                    if (state.active && state.code) {
+                        window.location.replace(`@Url.Action("Display", "LiveCartDisplay")?code=${encodeURIComponent(state.code)}`);
+                    }
+                } catch {
+                    // Keep the TV on its ready screen until the network returns.
+                }
+            }
+
+            refresh();
+            window.setInterval(refresh, 3000);
+        })();
+    </script>
+</body>
+</html>

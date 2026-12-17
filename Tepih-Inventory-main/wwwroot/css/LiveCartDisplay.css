@@ -1,0 +1,339 @@
+:root {
+    --live-cart-ink: #153f3b;
+    --live-cart-forest: #1f655c;
+    --live-cart-mint: #d9eee8;
+    --live-cart-sand: #f5f0e6;
+    --live-cart-orange: #da6530;
+}
+
+html {
+    height: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.live-cart-display-page {
+    height: 100vh;
+    min-height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    color: var(--live-cart-ink);
+    font-family: Georgia, "Times New Roman", serif;
+    background:
+        radial-gradient(circle at 10% 5%, rgba(217, 238, 232, .9), transparent 33rem),
+        linear-gradient(145deg, #fffdf8, var(--live-cart-sand));
+}
+
+.live-cart-display,
+.live-cart-display-connect {
+    box-sizing: border-box;
+    width: min(100%, 1280px);
+    margin: 0 auto;
+    padding: clamp(1.4rem, 3vw, 3rem);
+}
+
+.live-cart-display {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1rem;
+    overflow: hidden;
+}
+
+.live-cart-display-connect {
+    height: 100vh;
+    min-height: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .75rem;
+    overflow: hidden;
+    max-width: 720px;
+}
+
+.live-cart-display__totals {
+    display: grid;
+    grid-template-columns: 52% 26% 22%;
+}
+
+.live-cart-display h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 4rem);
+    letter-spacing: -.04em;
+}
+
+.live-cart-display__eyebrow {
+    margin: 0;
+    color: var(--live-cart-orange);
+    font-family: "Trebuchet MS", sans-serif;
+    font-size: .85rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+}
+
+.live-cart-display__status {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0;
+    padding: .45rem .75rem;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--live-cart-forest);
+    font-family: "Trebuchet MS", sans-serif;
+    font-weight: 800;
+}
+
+.live-cart-display__status-dot {
+    width: .65rem;
+    height: .65rem;
+    border-radius: 50%;
+    background: #e33e35;
+    box-shadow: 0 0 0 .14rem rgba(255, 255, 255, .2);
+}
+
+.live-cart-display__status--offline {
+    background: var(--live-cart-orange);
+}
+
+.live-cart-display__table-wrap {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 2px solid var(--live-cart-forest);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .92);
+}
+
+.live-cart-display__table-wrap:focus-visible {
+    outline: 4px solid rgba(218, 101, 48, .45);
+    outline-offset: 3px;
+}
+
+.live-cart-display__table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-family: "Trebuchet MS", sans-serif;
+    font-size: clamp(.9rem, 1.6vw, 1.35rem);
+}
+
+.live-cart-display__product-column {
+    width: 52%;
+}
+
+.live-cart-display__size-column {
+    width: 26%;
+}
+
+.live-cart-display__quantity-column {
+    width: 22%;
+}
+
+.live-cart-display__table th,
+.live-cart-display__table td {
+    padding: .85rem .7rem;
+    border-bottom: 1px solid #d8e1dd;
+    text-align: center;
+}
+
+.live-cart-display__table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    color: #fff;
+    background: var(--live-cart-forest);
+    font-size: .82em;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.live-cart-display__table tbody tr:nth-child(even) {
+    background: #f4faf7;
+}
+
+.live-cart-display__table tbody tr.live-cart-display__row--changed {
+    animation: live-cart-row-changed 2.25s ease-out;
+}
+
+.live-cart-display__quantity-value {
+    grid-column: 2;
+    font-weight: 800;
+}
+
+.live-cart-display__quantity-display {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+}
+
+.live-cart-display__quantity-change {
+    grid-column: 3;
+    justify-self: start;
+    margin-left: .35rem;
+    font-size: .84em;
+    font-weight: 900;
+    animation: live-cart-quantity-change 2.25s ease-out forwards;
+}
+
+.live-cart-display__quantity-change--increase {
+    color: #137a46;
+}
+
+.live-cart-display__quantity-change--decrease {
+    color: #bd2f2f;
+}
+
+@keyframes live-cart-row-changed {
+    0%, 82% {
+        background: #fff0a8;
+        box-shadow: inset .45rem 0 #e07920;
+    }
+
+    100% {
+        background: inherit;
+        box-shadow: inset 0 0 transparent;
+    }
+}
+
+@keyframes live-cart-quantity-change {
+    0%, 82% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateX(.2rem);
+    }
+}
+
+.live-cart-display__empty {
+    margin: 0;
+    padding: 3rem 1rem;
+    text-align: center;
+    font-size: clamp(1.1rem, 2vw, 1.7rem);
+}
+
+.live-cart-display__totals {
+    position: relative;
+    margin: 0;
+    padding: 1rem 0;
+    border-radius: .8rem;
+    color: #fff;
+    background: var(--live-cart-ink);
+    font-family: "Trebuchet MS", sans-serif;
+    font-size: clamp(1.15rem, 2vw, 1.8rem);
+}
+
+.live-cart-display__total-quantity {
+    grid-column: 3;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.live-cart-display__connect-form {
+    display: grid;
+    gap: .65rem;
+    margin-top: 1rem;
+    font-family: "Trebuchet MS", sans-serif;
+}
+
+.live-cart-display__pairing,
+.live-cart-display__ready {
+    box-sizing: border-box;
+    padding: clamp(.75rem, 2vw, 1.25rem);
+    border: 2px solid var(--live-cart-forest);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .82);
+    font-family: "Trebuchet MS", sans-serif;
+    text-align: center;
+}
+
+.live-cart-display__pairing p,
+.live-cart-display__ready p {
+    margin: 0;
+}
+
+.live-cart-display__pairing-qr {
+    display: block;
+    box-sizing: border-box;
+    width: min(100%, 420px, calc(100vh - 14rem));
+    max-height: calc(100vh - 14rem);
+    width: min(100%, 420px, calc(100dvh - 14rem));
+    max-height: calc(100dvh - 14rem);
+    height: auto;
+    margin: clamp(.5rem, 2vh, 1.25rem) auto 0;
+    border: .75rem solid #fff;
+    border-radius: .75rem;
+    image-rendering: pixelated;
+    object-fit: contain;
+}
+
+.live-cart-display__ready-title {
+    margin-bottom: .55rem !important;
+    color: var(--live-cart-forest);
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 900;
+}
+
+.live-cart-display__waiting {
+    margin: 0;
+    color: var(--live-cart-forest);
+    font-family: "Trebuchet MS", sans-serif;
+    font-weight: 800;
+    text-align: center;
+}
+
+.live-cart-display__connect-form label {
+    font-weight: 800;
+}
+
+.live-cart-display__connect-form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: .85rem 1rem;
+    border: 2px solid var(--live-cart-forest);
+    border-radius: .65rem;
+    color: var(--live-cart-ink);
+    font: 800 1.7rem/1 "Trebuchet MS", sans-serif;
+    letter-spacing: .16em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.live-cart-display__connect-form button,
+.live-cart-display__link-button {
+    display: inline-block;
+    padding: .85rem 1.15rem;
+    border: 0;
+    border-radius: .65rem;
+    color: #fff;
+    background: var(--live-cart-forest);
+    font: 800 1rem/1 "Trebuchet MS", sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+
+.live-cart-display__error {
+    padding: .85rem 1rem;
+    border-left: 5px solid var(--live-cart-orange);
+    background: #fff2ed;
+    color: #7a2b18;
+    font-family: "Trebuchet MS", sans-serif;
+}
+
+@media (max-width: 760px) {
+    .live-cart-display__table-wrap {
+        overflow-x: auto;
+    }
+
+}

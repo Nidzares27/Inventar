@@ -13,6 +13,25 @@
     var removeRowText = resourceManager.GetString("RemoveRow") ?? "Remove row";
     var shapeText = resourceManager.GetString("Shape") ?? "Shape";
     var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var downloadProductImportTemplateText = resourceManager.GetString("DownloadProductImportTemplate") ?? "Download Excel";
+    var uploadProductsFromExcelText = resourceManager.GetString("UploadProductsFromExcel") ?? "Upload Excel";
+    var importProductsFromExcelText = resourceManager.GetString("ImportProductsFromExcel") ?? "Import products from Excel";
+    var selectExcelFileText = resourceManager.GetString("SelectExcelFile") ?? "Select the completed .xlsx template";
+    var excelImportHelpText = resourceManager.GetString("ExcelImportHelp") ?? "Every populated row is validated before any product is created. If one row is invalid, the entire import is cancelled.";
+    var excelImportErrorsText = resourceManager.GetString("ExcelImportErrors") ?? "The products were not imported:";
+    var bulkImportSuccess = TempData["BulkImportSuccess"] as string;
+    var bulkImportArchiveUrl = TempData["BulkImportArchiveUrl"] as string;
+    var bulkImportErrors = TempData["BulkImportErrors"] as string;
+    var bulkImportConflicts = ViewBag.BulkImportConflicts as IReadOnlyList<BulkProductImportConflict> ?? Array.Empty<BulkProductImportConflict>();
+    var bulkImportToken = ViewBag.BulkImportToken as string;
+    var bulkImportConflictTitleText = resourceManager.GetString("ExcelImportConflictTitle") ?? "Review differences with existing products";
+    var bulkImportConflictHelpText = resourceManager.GetString("ExcelImportConflictHelp") ?? "The listed product groups already exist in inventory with a different price.";
+    var existingGroupPriceAppliedText = resourceManager.GetString("ExcelImportExistingGroupPriceApplied") ?? "After confirmation, the existing price of each product group will be applied to all imported products in that group.";
+    var affectedRowsText = resourceManager.GetString("AffectedRows") ?? "Excel rows";
+    var existingValueText = resourceManager.GetString("ExistingValue") ?? "Existing value";
+    var excelValueText = resourceManager.GetString("ExcelValue") ?? "Excel value";
+    var confirmImportText = resourceManager.GetString("ConfirmImport") ?? "Confirm import";
+    var cancelText = resourceManager.GetString("Cancel") ?? "Cancel";
     var dzakEditorInitiallyOpen = dzakRows.Count > 0;
 
     if (dzakRows.Count == 0)
@@ -21,7 +40,7 @@
     }
 }
 
-<h2>@Inventar.Resources.Resource.CreateProduct</h2>
+<h2 class="inventory-product-form__title">@Inventar.Resources.Resource.CreateProduct</h2>
 @if (!string.IsNullOrWhiteSpace(createSuccessMessage))
 {
     <div id="createSuccessAlert"
@@ -29,7 +48,21 @@
          role="alert"
          data-auto-download-url="@createQrPdfUrl">
         <span>@createSuccessMessage</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(bulkImportSuccess))
+{
+    <div id="bulkImportSuccessAlert"
+         class="alert alert-success alert-dismissible fade show d-flex flex-wrap align-items-center gap-2"
+         role="alert"
+         data-auto-download-url="@bulkImportArchiveUrl">
+        <span>@bulkImportSuccess</span>
+        @if (!string.IsNullOrWhiteSpace(bulkImportArchiveUrl))
+        {
+            <a class="alert-link" href="@bulkImportArchiveUrl">QR labels ZIP</a>
+        }
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
 <small style="color:red">@Inventar.Resources.Resource.MandatoryFields</small>
@@ -37,12 +70,25 @@
 {
     <div class="alert alert-warning alert-dismissible fade show" role="alert">
         @TempData["MissingLengthWidth"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(bulkImportErrors))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>@excelImportErrorsText</strong>
+        <ul class="mb-0 mt-2">
+            @foreach (var error in bulkImportErrors.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries))
+            {
+                <li>@error</li>
+            }
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
 <br />
 
-<form id="createForm" class="row g-3" asp-action="Create" method="post" style="margin-top:0.5rem">
+<form id="createForm" class="row g-3 inventory-product-form" asp-action="Create" method="post" style="margin-top:0.5rem">
     <input type="hidden" class="form-control" asp-for="DateTime" />
     <input type="hidden" class="form-control" asp-for="Prodaje" />
     <div class="col-sm-3">
@@ -98,7 +144,7 @@
     </div>
     <div class="col-sm-6">
         <label asp-for="Warehouse">@warehouseText</label>
-        <select asp-for="Warehouse" class="form-select">
+        <select asp-for="Warehouse" class="form-select" required>
             <option value="">--</option>
             <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
             <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
@@ -106,14 +152,16 @@
         <span asp-validation-for="Warehouse" class="text-danger"></span>
     </div>
     <div class="col-12">
-        <div class="d-flex flex-wrap align-items-center gap-3">
-            <div class="form-check">
-                <input type="checkbox" id="PerM2" asp-for="PerM2" style="vertical-align:middle" />
-                <label for="PerM2" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerM2</label>
-            </div>
-            <div class="form-check">
-                <input type="checkbox" id="PoMjeri" asp-for="PoMjeri" style="vertical-align:middle" />
-                <label for="PoMjeri" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerMeasure</label>
+        <div class="d-flex flex-wrap align-items-center gap-3 create-product-type-controls">
+            <div class="create-product-type-controls__checks">
+                <div class="form-check">
+                    <input type="checkbox" id="PerM2" asp-for="PerM2" style="vertical-align:middle" />
+                    <label for="PerM2" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerM2</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" id="PoMjeri" asp-for="PoMjeri" style="vertical-align:middle" />
+                    <label for="PoMjeri" style="vertical-align:middle; margin-bottom:0">@Inventar.Resources.Resource.PerMeasure</label>
+                </div>
             </div>
             <button type="button"
                     id="toggleCreateDzakEditor"
@@ -162,16 +210,106 @@
         </div>
     </div>
     <div class="col-12">
-        <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.CreateProduct</button>
+        <div class="create-product-actions">
+            <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.CreateProduct</button>
+            <button type="button"
+                    class="btn btn-outline-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#bulkProductImportModal">
+                @uploadProductsFromExcelText
+            </button>
+            <a class="btn btn-outline-secondary"
+               asp-action="DownloadProductImportTemplate">
+                @downloadProductImportTemplateText
+            </a>
+        </div>
     </div>
 </form>
-<div id="loading-spinner-prodCreate" class="spinner-wrapper" style="display:none; text-align: center;">
-    <div class="spinner-border text-danger" role="status">
-        <span class="sr-only" id="loadingText"></span>
+
+<div class="modal fade" id="bulkProductImportModal" tabindex="-1" aria-labelledby="bulkProductImportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bulk-product-import-modal">
+            <form asp-action="ImportProductsFromExcel" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bulkProductImportModalTitle">@importProductsFromExcelText</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">@excelImportHelpText</p>
+                    <label for="bulkProductImportFile" class="form-label">@selectExcelFileText</label>
+                    <input id="bulkProductImportFile"
+                           class="form-control"
+                           type="file"
+                           name="file"
+                           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                           required />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">@uploadProductsFromExcelText</button>
+                </div>
+            </form>
+        </div>
     </div>
-    <div style="color:firebrick; font-size:larger">@Inventar.Resources.Resource.CreatingProduct</div>
 </div>
 
+@if (bulkImportConflicts.Count > 0 && !string.IsNullOrWhiteSpace(bulkImportToken))
+{
+    <div class="modal fade"
+         id="bulkProductImportConflictModal"
+         tabindex="-1"
+         aria-labelledby="bulkProductImportConflictModalTitle"
+         aria-hidden="true"
+         data-bs-backdrop="static"
+         data-bs-keyboard="false">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+            <div class="modal-content bulk-product-import-modal">
+                <form asp-action="ConfirmProductsFromExcel" method="post">
+                    <input type="hidden" name="Token" value="@bulkImportToken" />
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="bulkProductImportConflictModalTitle">@bulkImportConflictTitleText</h5>
+                    </div>
+                    <div class="modal-body">
+                        <p>@bulkImportConflictHelpText</p>
+                        <p class="bulk-import-conflict__notice">@existingGroupPriceAppliedText</p>
+
+                        @foreach (var conflict in bulkImportConflicts)
+                        {
+                            <section class="bulk-import-conflict">
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                    <strong>@conflict.ProductDescription</strong>
+                                    <span>@affectedRowsText: @conflict.AffectedRows</span>
+                                </div>
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>@(resourceManager.GetString("ProductNumber") ?? "Product group")</th>
+                                                <th>@existingValueText</th>
+                                                <th>@excelValueText</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>@conflict.ProductDescription</td>
+                                                <td>@conflict.Differences[0].ExistingValue</td>
+                                                <td>@conflict.Differences[0].ExcelValue</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <a class="btn btn-outline-secondary" asp-action="Create">@cancelText</a>
+                        <button type="submit" class="btn btn-success">@confirmImportText</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
 <script>
     function syncPoMjeriWithPerM2() {
         const poMjeriCheckbox = document.getElementById("PoMjeri");
@@ -252,10 +390,7 @@
     }
 
     document.getElementById("createForm").addEventListener("submit", function () {
-        document.getElementById("loading-spinner-prodCreate").style.display = "flex";
-        setTimeout(function () {
-            document.getElementById("loading-spinner-prodCreate").style.display = "none";
-        }, 3000);
+        window.InventarPageLoader?.showForNavigation();
     });
 
     document.getElementById("PoMjeri").addEventListener("change", syncPoMjeriWithPerM2);
@@ -299,16 +434,44 @@
 
     syncPoMjeriWithPerM2();
 
-    const createSuccessAlert = document.getElementById("createSuccessAlert");
-    const autoDownloadUrl = createSuccessAlert?.dataset.autoDownloadUrl;
+    function downloadWhenAvailable(alertId) {
+        const alert = document.getElementById(alertId);
+        const autoDownloadUrl = alert?.dataset.autoDownloadUrl;
+        if (!autoDownloadUrl) {
+            return;
+        }
 
-    if (autoDownloadUrl) {
         const downloadFrame = document.createElement("iframe");
         downloadFrame.style.display = "none";
         downloadFrame.src = autoDownloadUrl;
         downloadFrame.setAttribute("aria-hidden", "true");
         document.body.appendChild(downloadFrame);
     }
+
+    downloadWhenAvailable("createSuccessAlert");
+    downloadWhenAvailable("bulkImportSuccessAlert");
+
+      function showBulkImportConflictModal(attempt = 0) {
+          const bulkImportConflictModal = document.getElementById("bulkProductImportConflictModal");
+          if (!bulkImportConflictModal) {
+              return;
+          }
+
+          if (window.bootstrap && window.bootstrap.Modal) {
+              new window.bootstrap.Modal(bulkImportConflictModal).show();
+              return;
+          }
+
+          if (attempt < 20) {
+              window.setTimeout(() => showBulkImportConflictModal(attempt + 1), 50);
+          }
+      }
+
+      if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", () => showBulkImportConflictModal());
+      } else {
+          showBulkImportConflictModal();
+      }
 </script>
 
 <style>
@@ -335,6 +498,173 @@
         height: 2rem;
         border: 5px solid blueviolet !important;
         accent-color: #007bff;
+    }
+
+    .inventory-product-form__title,
+    .inventory-product-form {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    .inventory-product-form__title {
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .inventory-product-form {
+        padding: 1.1rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
+    .inventory-product-form .form-control,
+    .inventory-product-form .form-select,
+    .inventory-product-form textarea {
+        border: 1px solid #b9d5d4 !important;
+        border-radius: 0.6rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+        box-shadow: inset 0 1px 2px rgb(7 95 70 / 0.06);
+    }
+
+    .inventory-product-form .form-control:focus,
+    .inventory-product-form .form-select:focus,
+    .inventory-product-form textarea:focus {
+        border-color: #0b8b67 !important;
+        box-shadow: 0 0 0 0.18rem rgb(11 139 103 / 0.14);
+    }
+
+    .inventory-product-form .btn {
+        border-radius: 0.75rem;
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.2rem 0.48rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .inventory-product-form .btn:hover:not(:disabled),
+    .inventory-product-form .btn:focus-visible:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.34rem 0.75rem rgb(15 23 42 / 0.2);
+    }
+
+    .create-product-type-controls__checks {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .create-product-type-controls__checks .form-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .create-product-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        align-items: center;
+    }
+
+    .bulk-product-import-modal {
+        border: 1px solid #a9d5cb;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+    }
+
+    #bulkProductImportConflictModal .modal-dialog {
+        max-height: calc(100dvh - 2rem);
+    }
+
+    #bulkProductImportConflictModal .modal-content {
+        max-height: calc(100dvh - 2rem);
+    }
+
+    #bulkProductImportConflictModal .modal-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .bulk-product-import-modal .modal-header,
+    .bulk-product-import-modal .modal-footer {
+        border-color: #c9d9dc;
+    }
+
+    .bulk-product-import-modal .modal-title {
+        font-weight: 800;
+    }
+
+    .bulk-product-import-modal .form-control {
+        border: 1px solid #b9d5d4 !important;
+        border-radius: 0.6rem;
+        background: #fff;
+    }
+
+    .bulk-import-resolution {
+        padding: 0.85rem 1rem;
+        border: 1px solid #b9d5d4;
+        border-radius: 0.75rem;
+        background: rgb(255 255 255 / 0.7);
+    }
+
+    .bulk-import-resolution legend {
+        width: auto;
+        margin: 0;
+        padding: 0 0.35rem;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .bulk-import-resolution label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0.25rem 1rem 0.25rem 0;
+    }
+
+    .bulk-import-resolution input[type="radio"] {
+        width: 1rem;
+        height: 1rem;
+        border: 0 !important;
+    }
+
+    .bulk-import-resolution__new {
+        color: #9a3412;
+    }
+
+    .bulk-import-conflict {
+        margin-top: 0.8rem;
+        padding: 0.85rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+
+    .bulk-import-conflict--warning {
+        border-color: #fdba74;
+        background: #fff7ed;
+    }
+
+    .bulk-import-conflict__notice {
+        margin-bottom: 1rem;
+        padding: 0.75rem 0.9rem;
+        border-left: 0.3rem solid #0b8b67;
+        border-radius: 0.35rem;
+        background: #eaf8f2;
     }
 
     .dzak-editor-card {
@@ -365,6 +695,48 @@
 
         .dzak-editor-row__actions {
             justify-content: flex-end;
+        }
+
+        /* Keep labels and their controls together instead of stacking them on phones. */
+        #createForm > [class*="col-"]:not(.col-12) {
+            display: grid;
+            flex: 0 0 100%;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            width: 100%;
+            min-width: 0;
+            align-items: center;
+            column-gap: 0.6rem;
+            row-gap: 0.15rem;
+        }
+
+        #createForm > [class*="col-"]:not(.col-12) > label {
+            grid-column: 1;
+            margin-bottom: 0;
+        }
+
+        #createForm > [class*="col-"]:not(.col-12) > .form-control,
+        #createForm > [class*="col-"]:not(.col-12) > .form-select,
+        #createForm > [class*="col-"]:not(.col-12) > textarea {
+            grid-column: 2;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+        }
+
+        #createForm > [class*="col-"]:not(.col-12) > .text-danger {
+            grid-column: 2;
+        }
+
+        .create-product-type-controls {
+            gap: 0.7rem;
+        }
+
+        .create-product-type-controls__checks {
+            gap: 0.55rem;
+        }
+
+        .create-product-actions {
+            justify-content: center;
         }
     }
 </style>

@@ -1,0 +1,42 @@
+@using System.Globalization
+@using Inventar.ViewModels.Sales
+@model PerDayViewModel
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var warningTitle = resourceManager.GetString("DiaryWarningsTitle") ?? "New sales that need review:";
+    var zeroTotalSpentText = resourceManager.GetString("DiaryWarningZeroTotalSpent") ?? "Total spent is 0 €";
+    var zeroPriceText = resourceManager.GetString("DiaryWarningZeroPrice") ?? "A product has a total price of 0 €";
+}
+
+@if (Model.Warnings.Any())
+{
+    <section class="per-day__warnings" role="alert" aria-live="polite">
+        <div class="per-day__warning-title">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <strong>@warningTitle</strong>
+        </div>
+        <ul class="per-day__warning-list">
+            @foreach (var warning in Model.Warnings)
+            {
+                var reasons = new List<string>();
+                if (warning.HasZeroTotalSpent)
+                {
+                    reasons.Add(zeroTotalSpentText);
+                }
+                if (warning.HasZeroPriceProduct)
+                {
+                    reasons.Add(zeroPriceText);
+                }
+                if (warning.HasTemporaryProduct)
+                {
+                    reasons.Add(Inventar.Resources.Resource.TemporaryProduct);
+                }
+
+                <li>
+                    <strong>@warning.Date.ToDateTime(TimeOnly.MinValue).ToString("dd.MM.yyyy", CultureInfo.CurrentCulture)</strong>
+                    <span> - @warning.CustomerName: @string.Join("; ", reasons)</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

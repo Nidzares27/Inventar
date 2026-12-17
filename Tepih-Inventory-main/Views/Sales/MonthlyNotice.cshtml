@@ -1,0 +1,310 @@
+@using System.Globalization
+@using Inventar.ViewModels.Sales
+@model MonthlyNoticeViewModel
+@{
+    var monthlyNoticeText = Inventar.Resources.Resource.ResourceManager.GetString("MonthlyNotice") ?? "Monthly Notice";
+    var completedMonthText = Inventar.Resources.Resource.ResourceManager.GetString("LastCompletedMonth") ?? "Last completed month";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var includeKasmir = (bool?)ViewData["MonthlyNoticeIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["MonthlyNoticeIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["MonthlyNoticeIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["MonthlyNoticeIncludeM2"] ?? true;
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var unitText = resourceManager.GetString("Unit") ?? "unit";
+    ViewData["Title"] = monthlyNoticeText;
+}
+
+<style>
+    .monthly-notice-page {
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .monthly-notice__header {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.6rem 0 0.8rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .monthly-notice__header h2 {
+        margin: 0;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .monthly-notice__warehouse-filters,
+    .monthly-notice__type-filters {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: max-content;
+        margin: 0;
+        border: 1px solid #c9d9dc;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .monthly-notice__warehouse-filters {
+        padding: 0.2rem 0.45rem;
+    }
+
+    .monthly-notice__type-filters {
+        padding: 0.35rem 0.5rem;
+    }
+
+    .monthly-notice__period {
+        margin: 0 0 1rem;
+        color: #0f766e;
+        font-weight: 800;
+        text-align: center;
+    }
+
+    .monthly-notice__table-shell {
+        width: 100%;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .monthly-notice__table {
+        width: 100% !important;
+        margin-bottom: 0;
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .monthly-notice__table th,
+    .monthly-notice__table td {
+        overflow-wrap: anywhere;
+    }
+
+    .monthly-notice__table thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    .monthly-notice__table tbody tr:nth-child(even):not(.monthly-notice__row--m2) td {
+        background-color: rgb(124 58 132 / 0.035);
+    }
+
+    #MonthlyNoticeTable thead tr:first-child .dt-column-order,
+    #MonthlyNoticeTable thead tr:first-child th.sorting::before,
+    #MonthlyNoticeTable thead tr:first-child th.sorting::after,
+    #MonthlyNoticeTable thead tr:first-child th.sorting_asc::before,
+    #MonthlyNoticeTable thead tr:first-child th.sorting_asc::after,
+    #MonthlyNoticeTable thead tr:first-child th.sorting_desc::before,
+    #MonthlyNoticeTable thead tr:first-child th.sorting_desc::after {
+        display: none !important;
+    }
+
+    .monthly-notice__row--m2 > td {
+        background-color: #e4f7e7 !important;
+    }
+
+    .monthly-notice__row--sold > td {
+        color: deeppink !important;
+        font-weight: 900;
+    }
+
+    @@media (max-width: 768px) {
+        .monthly-notice-page {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .monthly-notice__header {
+            gap: 0.25rem;
+            margin-right: 0.35rem;
+            margin-left: 0.35rem;
+            padding: 0.45rem 0.25rem;
+        }
+
+        .monthly-notice__header h2 {
+            font-size: large;
+        }
+
+        .monthly-notice__warehouse-filters,
+        .monthly-notice__type-filters {
+            gap: 0.3rem;
+            font-size: 0.78rem;
+        }
+
+        /* Use the same dense-table scale as Sales Details so all columns fit the viewport. */
+        .monthly-notice__table-zoom {
+            zoom: 0.35;
+        }
+
+        .monthly-notice__table-shell {
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
+        }
+
+        .monthly-notice__table {
+            font-size: x-large;
+        }
+
+        .monthly-notice__table th,
+        .monthly-notice__table td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        .monthly-notice__table thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #MonthlyNoticeTable_wrapper .dt-length,
+        #MonthlyNoticeTable_wrapper .dt-info,
+        #MonthlyNoticeTable_wrapper .dt-paging,
+        #MonthlyNoticeTable_wrapper .dataTables_length,
+        #MonthlyNoticeTable_wrapper .dataTables_info,
+        #MonthlyNoticeTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #MonthlyNoticeTable_wrapper .dt-length select,
+        #MonthlyNoticeTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #MonthlyNoticeTable_wrapper .dt-paging .dt-paging-button,
+        #MonthlyNoticeTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+    }
+</style>
+
+<div class="container-fluid monthly-notice-page inventory-mobile-full-bleed">
+    <div class="monthly-notice__header">
+        <fieldset class="inventory-table__warehouse-filters monthly-notice__warehouse-filters"
+                  data-datatable-state-ignore="true">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="monthlyNoticeWarehouseKasmirFilter">
+                <input id="monthlyNoticeWarehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="monthlyNoticeWarehouseNagradaFilter">
+                <input id="monthlyNoticeWarehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        <h2>@monthlyNoticeText</h2>
+        <div class="inventory-table__type-filters monthly-notice__type-filters"
+             data-datatable-state-ignore="true">
+            <label class="inventory-table__type-filter" for="monthlyNoticeTypeFilterUnit">
+                <input id="monthlyNoticeTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter" for="monthlyNoticeTypeFilterM2">
+                <input id="monthlyNoticeTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
+        </div>
+    </div>
+
+<p class="monthly-notice__period">
+    <strong>@completedMonthText:</strong>
+    @Model.CompletedMonth.ToDateTime(TimeOnly.MinValue).ToString("MMMM yyyy", CultureInfo.CurrentCulture)
+</p>
+
+@if (Model.Products.Count == 0)
+{
+    <p class="text-muted">@Inventar.Resources.Resource.NoResultsFound</p>
+}
+else
+{
+    <div class="monthly-notice__table-shell monthly-notice__table-zoom">
+        <table id="MonthlyNoticeTable" class="table table-bordered stripe tabela monthly-notice__table" style="font-weight:500">
+            <thead>
+                <tr>
+                    <th>@Inventar.Resources.Resource.ProductNumber</th>
+                    <th>@Inventar.Resources.Resource.Name</th>
+                    <th>@Inventar.Resources.Resource.M2Total</th>
+                    <th>@Inventar.Resources.Resource.Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model.Products)
+                {
+                    var hasSales = product.M2Total.GetValueOrDefault() != 0m || product.Quantity.GetValueOrDefault() != 0;
+                    var rowClasses = string.Join(" ", new[]
+                    {
+                        product.M2Total.HasValue ? "monthly-notice__row--m2" : null,
+                        hasSales ? "monthly-notice__row--sold" : null
+                    }.Where(rowClass => rowClass is not null));
+
+                    <tr class="@rowClasses">
+                        <td>@product.ProductNumber</td>
+                        <td>@product.ProductName</td>
+                        <td>@(product.M2Total?.ToString("0.00") ?? string.Empty)</td>
+                        <td>@(product.Quantity?.ToString() ?? string.Empty)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var warehouseKasmirFilter = $('#monthlyNoticeWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#monthlyNoticeWarehouseNagradaFilter');
+            var typeFilterUnit = $('#monthlyNoticeTypeFilterUnit');
+            var typeFilterM2 = $('#monthlyNoticeTypeFilterM2');
+
+            $('#MonthlyNoticeTable').DataTable({
+                paging: true,
+                pageLength: 100,
+                order: [],
+                fixedHeader: true,
+                dom: 'ltip'
+            });
+
+            $('#MonthlyNoticeTable thead tr:first-child .dt-column-order').remove();
+
+            function reloadWithMonthlyNoticeFilters() {
+                var url = new URL(window.location.href);
+                url.searchParams.set('includeKasmir', warehouseKasmirFilter.is(':checked'));
+                url.searchParams.set('includeNagrada', warehouseNagradaFilter.is(':checked'));
+                url.searchParams.set('includeUnit', typeFilterUnit.is(':checked'));
+                url.searchParams.set('includeM2', typeFilterM2.is(':checked'));
+                window.InventarPageLoader?.showForNavigation();
+                window.location.assign(url.toString());
+            }
+
+            warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', reloadWithMonthlyNoticeFilters);
+            typeFilterUnit.add(typeFilterM2).on('change', function () {
+                if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                    $(this).prop('checked', true);
+                    return;
+                }
+
+                reloadWithMonthlyNoticeFilters();
+            });
+        });
+    </script>
+}

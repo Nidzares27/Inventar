@@ -607,7 +607,8 @@ public class StorefrontOrderAdminService
 
         var soldLengths = await _context.Prodaje
             .AsNoTracking()
-            .Where(sale => productIds.Contains(sale.TepihId) && !sale.Disabled)
+            // An archived sale is hidden from reports but its material remains sold.
+            .Where(sale => productIds.Contains(sale.TepihId))
             .GroupBy(sale => sale.TepihId)
             .Select(group => new
             {

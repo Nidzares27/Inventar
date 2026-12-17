@@ -11,8 +11,86 @@
 }
 
 <style>
+    .dzak-details-page {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .dzak-details-page h2 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .dzak-details-page > :not(.dzak-details-mobile-zoom) {
+        margin-right: 0.35rem;
+        margin-left: 0.35rem;
+    }
+
     .dzak-details-mobile-zoom {
         width: 100%;
+    }
+
+    .dzak-details-table {
+        border-color: #c9d9dc;
+    }
+
+    .dzak-details-table th,
+    .dzak-details-table td {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+    }
+
+    .dzak-details-table select,
+    .dzak-details-table input:not([type="hidden"]) {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+        text-align: center;
+    }
+
+    .dzak-details-table__icon-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.3rem;
+        line-height: 1;
+    }
+
+    .dzak-details-table button {
+        border-radius: 0.65rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.14rem 0.32rem rgb(15 23 42 / 0.12);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .dzak-details-table button:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.25rem 0.55rem rgb(15 23 42 / 0.18);
+    }
+
+    .dzak-details__back-action {
+        display: inline-block;
+        margin-top: 1.5rem !important;
+        border-radius: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .dzak-details__back-action:hover,
+    .dzak-details__back-action:focus {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
     }
 
     @@media (max-width: 768px) {
@@ -50,20 +128,20 @@
         }
 
         .dzak-details-table--admin .dzak-details-table__warehouse-column {
-            width: 14%;
+            width: 18%;
         }
 
         .dzak-details-table--admin .dzak-details-table__sacks-column {
-            width: 9%;
+            width: 8%;
         }
 
         .dzak-details-table--admin .dzak-details-table__quantity-column,
         .dzak-details-table--admin .dzak-details-table__amount-column {
-            width: 12%;
+            width: 11%;
         }
 
         .dzak-details-table--admin .dzak-details-table__action-column {
-            width: 12%;
+            width: 8%;
         }
 
         .dzak-details-table th,
@@ -91,14 +169,30 @@
             white-space: normal;
         }
 
-        .container-fluid {
+        .dzak-details-page {
             padding-right: 0;
             padding-left: 0;
+        }
+
+        .dzak-details-mobile-zoom,
+        .dzak-details-mobile-zoom .table-responsive,
+        .dzak-details-table {
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+
+        .dzak-details-table {
+            width: 100% !important;
+        }
+
+        .dzak-details-page > :not(.dzak-details-mobile-zoom) {
+            margin-right: 0.2rem;
+            margin-left: 0.2rem;
         }
     }
 </style>
 
-<div class="container-fluid">
+<div class="container-fluid dzak-details-page inventory-mobile-full-bleed">
     <h2>@dzakText - @Model.Name / @Model.Model</h2>
 
     @if (TempData["InventoryGallerySuccessMessage"] is string successMessage)
@@ -150,9 +244,9 @@
                         @if (!isEmployee)
                         {
                             <th>@amountToEmptyText</th>
-                            <th>@Inventar.Resources.Resource.Edit</th>
-                            <th>@Inventar.Resources.Resource.Delete</th>
-                            <th>@emptyText</th>
+                            <th aria-label="@Inventar.Resources.Resource.Edit"></th>
+                            <th aria-label="@Inventar.Resources.Resource.Delete"></th>
+                            <th aria-label="@emptyText"></th>
                         }
                     </tr>
                 </thead>
@@ -195,7 +289,14 @@
                                             <input type="hidden" name="id" value="@Model.ProductId" />
                                             <input type="hidden" name="dzakId" value="@item.Id" />
                                         </form>
-                                        <button type="submit" form="@updateFormId" class="btn btn-sm btn-primary">@Inventar.Resources.Resource.Edit</button>
+                                        <button type="submit"
+                                                form="@updateFormId"
+                                                class="btn btn-sm btn-primary dzak-details-table__icon-button"
+                                                title="@Inventar.Resources.Resource.Edit"
+                                                aria-label="@Inventar.Resources.Resource.Edit">
+                                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                            <span class="visually-hidden">@Inventar.Resources.Resource.Edit</span>
+                                        </button>
                                     </td>
                                     <td>
                                         <form id="@deleteFormId" asp-action="DeleteDzak" method="post">
@@ -203,7 +304,14 @@
                                             <input type="hidden" name="id" value="@Model.ProductId" />
                                             <input type="hidden" name="dzakId" value="@item.Id" />
                                         </form>
-                                        <button type="submit" form="@deleteFormId" class="btn btn-sm btn-danger">@Inventar.Resources.Resource.Delete</button>
+                                        <button type="submit"
+                                                form="@deleteFormId"
+                                                class="btn btn-sm btn-danger dzak-details-table__icon-button"
+                                                title="@Inventar.Resources.Resource.Delete"
+                                                aria-label="@Inventar.Resources.Resource.Delete">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <span class="visually-hidden">@Inventar.Resources.Resource.Delete</span>
+                                        </button>
                                     </td>
                                     <td>
                                         <form id="@emptyFormId" asp-action="EmptyDzak" method="post">
@@ -223,5 +331,5 @@
         </div>
     }
 
-    <a asp-action="Dzak" class="btn btn-secondary btn-sm">@Inventar.Resources.Resource.BackToList</a>
+    <a asp-action="Dzak" class="btn btn-secondary btn-sm dzak-details__back-action">@Inventar.Resources.Resource.BackToList</a>
 </div>

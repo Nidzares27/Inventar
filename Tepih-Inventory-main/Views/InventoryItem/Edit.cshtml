@@ -11,9 +11,30 @@
     var dzakText = resourceManager.GetString("DzakTab") ?? "Dzak";
     var shapeText = resourceManager.GetString("Shape") ?? "Shape";
     var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var yesText = resourceManager.GetString("Yes") ?? "Yes";
+    var noText = resourceManager.GetString("No") ?? "No";
+    var applyWarehouseToProductGroupText = resourceManager.GetString("ApplyWarehouseToProductGroup") ??
+        "Do you also want to change the warehouse for all other products with the same Product Number and Name?";
+    var highlightQuantity = string.Equals(Context.Request.Query["notification"], "quantity", StringComparison.OrdinalIgnoreCase);
+    var backToListUrl = !string.IsNullOrWhiteSpace(Model.ReturnUrl) && Url.IsLocalUrl(Model.ReturnUrl)
+        ? Model.ReturnUrl
+        : Url.Action("Index", "InventoryItem");
 }
 
-<h1>@Inventar.Resources.Resource.EditProduct</h1>
+<style>
+    .inventory-product-form .notification-highlight-field {
+        border-color: #c96c13;
+        background: #fff4df;
+        box-shadow: 0 0 0 0.25rem rgb(201 108 19 / 0.24);
+        animation: notification-target-pulse 1.35s ease-in-out 3;
+    }
+
+    @@keyframes notification-target-pulse {
+        50% { box-shadow: 0 0 0 0.45rem rgb(201 108 19 / 0.08); }
+    }
+</style>
+
+<h1 class="inventory-product-form__title">@Inventar.Resources.Resource.EditProduct</h1>
 
 @if (TempData["InventoryGallerySuccessMessage"] is string gallerySuccessMessage)
 {
@@ -27,10 +48,12 @@
 
 <hr />
 
-<form asp-action="Edit" class="row g-3">
+<form id="editProductForm" asp-action="Edit" class="row g-3 inventory-product-form" data-original-warehouse="@Model.Warehouse">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ReturnUrl" />
     <input type="hidden" asp-for="Disabled" />
+    <input type="hidden" asp-for="ApplyWarehouseToProductGroup" />
 
     <div class="col-sm-3">
         <label asp-for="ProductNumber" class="control-label">@Inventar.Resources.Resource.ProductNumber</label>
@@ -75,7 +98,7 @@
 
     <div class="col-lg-3 col-sm-6">
         <label asp-for="Warehouse" class="control-label">@warehouseText</label>
-        <select asp-for="Warehouse" class="form-select">
+        <select asp-for="Warehouse" class="form-select" required>
             <option value="">--</option>
             <option value="@Inventar.Models.Tepih.KasmirWarehouseValue">@Inventar.Models.Tepih.KasmirWarehouseValue</option>
             <option value="@Inventar.Models.Tepih.NagradaWarehouseValue">@Inventar.Models.Tepih.NagradaWarehouseValue</option>
@@ -102,7 +125,7 @@
 
     <div class="col-sm-3">
         <label asp-for="Quantity" class="control-label">@Inventar.Resources.Resource.Quantity</label>
-        <input asp-for="Quantity" class="form-control" readonly="@Model.PoMjeri" />
+        <input asp-for="Quantity" class="form-control @(highlightQuantity ? "notification-highlight-field" : string.Empty)" readonly="@Model.PoMjeri" />
         <span asp-validation-for="Quantity" class="text-danger"></span>
     </div>
 
@@ -165,8 +188,17 @@
         <div class="d-flex flex-wrap gap-2">
             <input type="submit" value="@Inventar.Resources.Resource.Edit" class="btn btn-primary" />
             <button type="button" id="toggleEditDzakEditor" class="btn btn-outline-secondary" disabled="@Model.PoMjeri">@addSacksText</button>
+            <button type="submit" form="deleteProductForm" class="btn btn-danger ms-auto">@Inventar.Resources.Resource.DeleteProduct</button>
         </div>
     </div>
+</form>
+
+<form id="deleteProductForm"
+      asp-action="Delete"
+      method="post"
+      class="d-none"
+      onsubmit="return confirm('@Inventar.Resources.Resource.DeleteThis');">
+    <input type="hidden" name="id" value="@Model.Id" />
 </form>
 
 @{
@@ -252,7 +284,7 @@
     </div>
 </div>
 
-<div class="card storefront-card mt-4">
+<div class="card storefront-card mt-4 inventory-product-gallery">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
@@ -261,9 +293,10 @@
             </div>
         </div>
 
-        <form asp-action="UploadInventoryGalleryMedia" method="post" enctype="multipart/form-data" class="row g-3 mt-2">
+        <form asp-action="UploadInventoryGalleryMedia" method="post" enctype="multipart/form-data" class="row g-3 mt-2 inventory-product-gallery__upload-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" asp-for="Id" />
+            <input type="hidden" name="returnUrl" asp-for="ReturnUrl" />
             <div class="col-md-5">
                 <label class="control-label" for="galleryFiles">@Inventar.Resources.Resource.ImagesAndVideos</label>
                 <input id="galleryFiles" name="files" class="form-control" type="file" accept="image/*,video/*" multiple />
@@ -417,7 +450,7 @@
 </div>
 
 <div>
-    <a asp-action="Index" class="btn btn-secondary btn-sm mt-3">@Inventar.Resources.Resource.BackToList</a>
+    <a href="@backToListUrl" class="btn btn-secondary btn-sm mt-3 inventory-product-form__back-button">@Inventar.Resources.Resource.BackToList</a>
 </div>
 
 <div class="modal fade" id="inventoryGalleryDeleteModal" tabindex="-1" aria-labelledby="inventoryGalleryDeleteModalTitle" aria-hidden="true">
@@ -448,6 +481,24 @@
     </div>
 </div>
 
+<div class="modal fade" id="warehouseGroupConfirmationModal" tabindex="-1" aria-labelledby="warehouseGroupConfirmationModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="warehouseGroupConfirmationModalTitle">@warehouseText</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">@applyWarehouseToProductGroupText</p>
+            </div>
+            <div class="modal-footer">
+                <button id="warehouseGroupNoButton" type="button" class="btn btn-outline-secondary">@noText</button>
+                <button id="warehouseGroupYesButton" type="button" class="btn btn-primary">@yesText</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
     label {
         font-weight: 700;
@@ -462,6 +513,159 @@
     select[name="Warehouse"],
     select[name$=".Warehouse"] {
         border: 1.5px solid blueviolet !important;
+    }
+
+    .inventory-product-form__title,
+    .inventory-product-form {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    .inventory-product-form__title {
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .inventory-product-form {
+        margin: 0;
+        padding: 1.1rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
+    .inventory-product-form .form-control,
+    .inventory-product-form .form-select,
+    .inventory-product-form textarea {
+        border: 1px solid #b9d5d4 !important;
+        border-radius: 0.6rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+        box-shadow: inset 0 1px 2px rgb(7 95 70 / 0.06);
+    }
+
+    .inventory-product-form .form-control:focus,
+    .inventory-product-form .form-select:focus,
+    .inventory-product-form textarea:focus {
+        border-color: #0b8b67 !important;
+        box-shadow: 0 0 0 0.18rem rgb(11 139 103 / 0.14);
+    }
+
+    .inventory-product-form .btn {
+        border-radius: 0.75rem;
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.2rem 0.48rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .inventory-product-form .btn:hover:not(:disabled),
+    .inventory-product-form .btn:focus-visible:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.34rem 0.75rem rgb(15 23 42 / 0.2);
+    }
+
+    .storefront-card.inventory-product-gallery {
+        border: 1px solid #b9d5d4;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    .inventory-product-gallery h4 {
+        color: #075e54;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .inventory-product-gallery .text-muted {
+        color: #52716e !important;
+    }
+
+    .inventory-product-gallery__upload-form .form-control {
+        border: 1px solid #b9d5d4 !important;
+        border-radius: 0.6rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+        box-shadow: inset 0 1px 2px rgb(7 95 70 / 0.06);
+    }
+
+    .inventory-product-gallery__upload-form .form-control:focus {
+        border-color: #0b8b67 !important;
+        box-shadow: 0 0 0 0.18rem rgb(11 139 103 / 0.14);
+    }
+
+    .inventory-product-gallery .btn,
+    .inventory-product-form__back-button {
+        border-radius: 0.75rem;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.2rem 0.48rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .inventory-product-gallery .btn:hover:not(:disabled),
+    .inventory-product-gallery .btn:focus-visible:not(:disabled),
+    .inventory-product-form__back-button:hover,
+    .inventory-product-form__back-button:focus-visible {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.34rem 0.75rem rgb(15 23 42 / 0.2);
+    }
+
+    .inventory-product-gallery .btn-outline-primary {
+        border-color: #0b8b67;
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        color: #fff;
+    }
+
+    .inventory-product-gallery .btn-outline-secondary,
+    .inventory-product-form__back-button {
+        border-color: #7f9895;
+        background: linear-gradient(135deg, #f7faf9, #dfecea);
+        color: #304543;
+    }
+
+    .inventory-product-gallery .btn-outline-success {
+        border-color: #087f5b;
+        background: linear-gradient(135deg, #ecfdf5, #d0f4e4);
+        color: #075e54;
+    }
+
+    .inventory-product-gallery .btn-outline-danger {
+        border-color: #dc5b62;
+        background: linear-gradient(135deg, #fff5f5, #ffe2e3);
+        color: #b4232a;
+    }
+
+    .inventory-product-gallery .inventory-gallery-card {
+        border: 1px solid #c6dfdc;
+        border-radius: 0.85rem;
+        background: linear-gradient(155deg, #fff, #f2f8f7);
+        box-shadow: 0 0.24rem 0.65rem rgb(15 23 42 / 0.1);
+    }
+
+    .inventory-product-gallery .inventory-gallery-card .card-body,
+    .inventory-product-gallery .inventory-gallery-card .card-footer {
+        background: transparent;
+    }
+
+    .inventory-product-gallery .inventory-gallery-card .card-footer {
+        border-top: 1px solid #d8e9e6;
     }
 
     .checkbox-field {
@@ -499,8 +703,8 @@
     }
 
     .inventory-gallery-card.is-selected {
-        border-color: #7b4de3;
-        box-shadow: 0 0 0 3px rgba(123, 77, 227, 0.14);
+        border-color: #0b8b67;
+        box-shadow: 0 0 0 3px rgb(11 139 103 / 0.16);
         transform: translateY(-1px);
     }
 
@@ -570,9 +774,9 @@
 
     .storefront-reuse-check {
         padding: 0.85rem 1rem;
-        border: 1px solid #ece3ff;
-        border-radius: 0.5rem;
-        background: blanchedalmond;
+        border: 1px solid #c6dfdc;
+        border-radius: 0.7rem;
+        background: linear-gradient(135deg, #fffdf6, #f3f8f2);
     }
 
     .storefront-reuse-check .form-check-input {
@@ -632,11 +836,109 @@
         .dzak-editor-row__actions {
             justify-content: flex-end;
         }
+
+        /* A compact two-column form keeps labels and fields readable on phones. */
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) {
+            display: grid;
+            flex: 0 0 100%;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            width: 100%;
+            min-width: 0;
+            align-items: center;
+            column-gap: 0.6rem;
+            row-gap: 0.15rem;
+        }
+
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) > label {
+            grid-column: 1;
+            margin-bottom: 0;
+        }
+
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) > .form-control,
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) > .form-select,
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) > textarea {
+            grid-column: 2;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+        }
+
+        #editProductForm > [class*="col-"]:not(.col-12):not(:has(#PerM2)):not(:has(#PoMjeri)) > .text-danger {
+            grid-column: 2;
+        }
+
+        #editProductForm > [class*="col-"]:has(#PerM2),
+        #editProductForm > [class*="col-"]:has(#PoMjeri) {
+            display: inline-flex;
+            flex: 0 0 auto;
+            width: auto;
+            max-width: none;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        #editProductForm > [class*="col-"]:has(#PerM2) > label,
+        #editProductForm > [class*="col-"]:has(#PoMjeri) > label {
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        #editProductForm > [class*="col-"]:has(#PerM2) .checkbox-field,
+        #editProductForm > [class*="col-"]:has(#PoMjeri) .checkbox-field {
+            min-height: 0;
+        }
     }
 </style>
 
 <script>
     (() => {
+        const editProductForm = document.getElementById('editProductForm');
+        const productWarehouseSelect = document.getElementById('Warehouse');
+        const applyWarehouseToGroupInput = document.getElementById('ApplyWarehouseToProductGroup');
+        const warehouseGroupConfirmationModal = document.getElementById('warehouseGroupConfirmationModal');
+        const warehouseGroupYesButton = document.getElementById('warehouseGroupYesButton');
+        const warehouseGroupNoButton = document.getElementById('warehouseGroupNoButton');
+        let submittingAfterWarehouseDecision = false;
+
+        const normalizeWarehouseValue = (value) => (value || '').trim().toLocaleUpperCase();
+
+        const submitAfterWarehouseDecision = (applyToGroup) => {
+            if (!editProductForm || !applyWarehouseToGroupInput) {
+                return;
+            }
+
+            applyWarehouseToGroupInput.value = applyToGroup ? 'true' : 'false';
+            bootstrap.Modal.getInstance(warehouseGroupConfirmationModal)?.hide();
+            submittingAfterWarehouseDecision = true;
+            editProductForm.requestSubmit();
+        };
+
+        warehouseGroupYesButton?.addEventListener('click', () => submitAfterWarehouseDecision(true));
+        warehouseGroupNoButton?.addEventListener('click', () => submitAfterWarehouseDecision(false));
+
+        editProductForm?.addEventListener('submit', (event) => {
+            if (!productWarehouseSelect || !applyWarehouseToGroupInput) {
+                return;
+            }
+
+            if (submittingAfterWarehouseDecision) {
+                submittingAfterWarehouseDecision = false;
+                return;
+            }
+
+            const originalWarehouse = normalizeWarehouseValue(editProductForm.dataset.originalWarehouse);
+            const selectedWarehouse = normalizeWarehouseValue(productWarehouseSelect.value);
+            const warehouseChanged = originalWarehouse !== selectedWarehouse;
+
+            if (!warehouseChanged) {
+                applyWarehouseToGroupInput.value = 'false';
+                return;
+            }
+
+            event.preventDefault();
+            bootstrap.Modal.getOrCreateInstance(warehouseGroupConfirmationModal).show();
+        });
+
         const inventoryGalleryStrings = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
         {
             selectedCount = Inventar.Resources.Resource.InventoryGallerySelectedCount,
@@ -856,3 +1158,14 @@
         }
     })();
 </script>
+
+@if (highlightQuantity)
+{
+    <script>
+        window.addEventListener('load', function () {
+            var quantityInput = document.getElementById('Quantity');
+            quantityInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            quantityInput?.focus({ preventScroll: true });
+        });
+    </script>
+}

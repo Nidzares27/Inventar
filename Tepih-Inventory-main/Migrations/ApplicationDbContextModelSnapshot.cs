@@ -17,10 +17,73 @@ namespace Inventar.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("Inventar.Models.AdminNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActorFullName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerFullName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NotificationKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<int?>("ProdajaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ReadUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SaleTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("TepihId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NotificationKey")
+                        .IsUnique();
+
+                    b.HasIndex("ReadUtc", "CreatedUtc");
+
+                    b.ToTable("AdminNotifications");
+                });
 
             modelBuilder.Entity("Inventar.Models.AppUser", b =>
                 {
@@ -29,6 +92,45 @@ namespace Inventar.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<bool>("CanViewGeneralPrices")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanViewInventoryTotals")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanViewKasmirWarehouse")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanViewM2Products")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanViewNagradaWarehouse")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanViewProductGallery")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanViewSales")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("CanViewSimilarProductPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("CanViewUnitProducts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -95,6 +197,275 @@ namespace Inventar.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Inventar.Models.CustomerProductRabat", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CustomerFullName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProductSize")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("Rabat")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerFullName", "ProductNumber", "ProductName", "ProductSize")
+                        .IsUnique();
+
+                    b.ToTable("CustomerProductRabats");
+                });
+
+            modelBuilder.Entity("Inventar.Models.CustomerProductRefund", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ConsumedLength")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerFullName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("Length")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PerM2")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PoMjeri")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ProductColor")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ProductModel")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Rabat")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("RefundAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ReturnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TepihId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Warehouse")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerFullName", "ReturnedAt");
+
+                    b.HasIndex("TepihId", "ReturnedAt");
+
+                    b.ToTable("CustomerProductRefunds");
+                });
+
+            modelBuilder.Entity("Inventar.Models.CustomerProductReturn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ConsumedLength")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerFullName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("CustomerProductRefundId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsIndependentRefund")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUndone")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("Length")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PerM2")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PoMjeri")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ProductColor")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ProductModel")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Rabat")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid>("ReturnBatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReturnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ReturnedDzakAllocationsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReturnedValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SourceSaleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceSaleSnapshotJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("SourceSaleTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("TepihId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UndoneAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UndoneBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Warehouse")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerProductRefundId");
+
+                    b.HasIndex("ReturnBatchId");
+
+                    b.HasIndex("SourceSaleId");
+
+                    b.HasIndex("ReturnedAt", "CustomerFullName");
+
+                    b.ToTable("CustomerProductReturns");
+                });
+
+            modelBuilder.Entity("Inventar.Models.DailySalesCompletion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompletedThroughSaleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CompletedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("CustomerFullName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("SaleDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleDate", "CustomerFullName", "CompletedThroughSaleId");
+
+                    b.ToTable("DailySalesCompletions");
                 });
 
             modelBuilder.Entity("Inventar.Models.Dug", b =>
@@ -236,6 +607,50 @@ namespace Inventar.Migrations
                     b.ToTable("Kupci");
                 });
 
+            modelBuilder.Entity("Inventar.Models.LiveCartDisplayDevice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceToken")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("nvarchar(96)");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("LastSeenUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PairedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PairingToken")
+                        .HasMaxLength(96)
+                        .HasColumnType("nvarchar(96)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceToken")
+                        .IsUnique();
+
+                    b.HasIndex("PairingToken")
+                        .IsUnique()
+                        .HasFilter("[PairingToken] IS NOT NULL");
+
+                    b.HasIndex("PairedUtc", "LastSeenUtc");
+
+                    b.ToTable("LiveCartDisplayDevices");
+                });
+
             modelBuilder.Entity("Inventar.Models.Placanje", b =>
                 {
                     b.Property<int>("Id")
@@ -289,11 +704,24 @@ namespace Inventar.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int?>("DailySalesCompletionId")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("DirectSaleOriginalTotal")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("Disabled")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsDiaryAlertEligible")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsReservation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("PlannedPaymentType")
                         .IsRequired()
@@ -311,8 +739,9 @@ namespace Inventar.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Rabat")
-                        .HasColumnType("int");
+                    b.Property<decimal?>("Rabat")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<int>("TepihId")
                         .HasColumnType("int");
@@ -321,6 +750,8 @@ namespace Inventar.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DailySalesCompletionId");
 
                     b.HasIndex("TepihId");
 
@@ -420,6 +851,37 @@ namespace Inventar.Migrations
                     b.ToTable("ProductImages", "commerce");
                 });
 
+            modelBuilder.Entity("Inventar.Models.PurchaseSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<bool>("IsReservation")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("PurchaseSubmissions");
+                });
+
             modelBuilder.Entity("Inventar.Models.Tepih", b =>
                 {
                     b.Property<int>("Id")
@@ -449,6 +911,17 @@ namespace Inventar.Migrations
 
                     b.Property<bool>("Disabled")
                         .HasColumnType("bit");
+
+                    b.Property<decimal>("GeneralRabat")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<bool>("IsLaterProduct")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
@@ -548,6 +1021,48 @@ namespace Inventar.Migrations
                     b.ToTable("Tepisi", t =>
                         {
                             t.HasCheckConstraint("CK_Tepisi_Warehouse", "[Warehouse] IS NULL OR [Warehouse] IN (N'Kašmir', N'Nagrada')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventar.Models.WarehouseProductPurchasePrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProductNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("PurchasePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Warehouse")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Warehouse", "ProductNumber", "ProductName")
+                        .IsUnique();
+
+                    b.ToTable("WarehouseProductPurchasePrices", t =>
+                        {
+                            t.HasCheckConstraint("CK_WarehouseProductPurchasePrices_Warehouse", "[Warehouse] IN (N'Kašmir', N'Nagrada')");
                         });
                 });
 
@@ -935,6 +1450,27 @@ namespace Inventar.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Inventar.Models.CustomerProductRefund", b =>
+                {
+                    b.HasOne("Inventar.Models.Tepih", "Tepih")
+                        .WithMany("CustomerProductRefunds")
+                        .HasForeignKey("TepihId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tepih");
+                });
+
+            modelBuilder.Entity("Inventar.Models.CustomerProductReturn", b =>
+                {
+                    b.HasOne("Inventar.Models.CustomerProductRefund", "CustomerProductRefund")
+                        .WithMany()
+                        .HasForeignKey("CustomerProductRefundId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CustomerProductRefund");
+                });
+
             modelBuilder.Entity("Inventar.Models.Dzak", b =>
                 {
                     b.HasOne("Inventar.Models.Tepih", "Tepih")
@@ -974,11 +1510,18 @@ namespace Inventar.Migrations
 
             modelBuilder.Entity("Inventar.Models.Prodaja", b =>
                 {
+                    b.HasOne("Inventar.Models.DailySalesCompletion", "DailySalesCompletion")
+                        .WithMany("Sales")
+                        .HasForeignKey("DailySalesCompletionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Inventar.Models.Tepih", "Tepih")
                         .WithMany("Prodaje")
                         .HasForeignKey("TepihId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("DailySalesCompletion");
 
                     b.Navigation("Tepih");
                 });
@@ -1086,6 +1629,11 @@ namespace Inventar.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Inventar.Models.DailySalesCompletion", b =>
+                {
+                    b.Navigation("Sales");
+                });
+
             modelBuilder.Entity("Inventar.Models.Prodaja", b =>
                 {
                     b.Navigation("DzakAllocations");
@@ -1093,6 +1641,8 @@ namespace Inventar.Migrations
 
             modelBuilder.Entity("Inventar.Models.Tepih", b =>
                 {
+                    b.Navigation("CustomerProductRefunds");
+
                     b.Navigation("Dzaks");
 
                     b.Navigation("InventoryReservations");

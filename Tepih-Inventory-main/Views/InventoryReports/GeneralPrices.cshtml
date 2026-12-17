@@ -1,0 +1,1503 @@
+@using System.Globalization
+@model IReadOnlyList<Inventar.ViewModels.InventoryReports.ProductGroupPriceListItemViewModel>
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var generalPricesText = resourceManager.GetString("GeneralPrices") ?? "General Prices";
+    var customerRabatText = resourceManager.GetString("CustomerRabat") ?? "Customer Rabat";
+    var rabatText = resourceManager.GetString("Rabat") ?? "Rabat";
+    var priceWithRabatText = resourceManager.GetString("PriceWithRabat") ?? "Price with Rabat";
+    var customerRabatsText = resourceManager.GetString("CustomerRabats") ?? "Customer Rabats";
+    var existingRabatText = resourceManager.GetString("ExistingRabat") ?? "Existing Rabat";
+    var newRabatText = resourceManager.GetString("NewRabat") ?? "New Rabat";
+    var keepExistingRabatsText = resourceManager.GetString("KeepExistingRabats") ?? "Keep existing rabats";
+    var setRabatsToZeroText = resourceManager.GetString("SetRabatsToZero") ?? "Set rabats to 0";
+    var saveChangesText = resourceManager.GetString("SaveChanges") ?? "Save changes";
+    var transferText = resourceManager.GetString("Transfer") ?? "Transfer ->";
+    var priceChangeText = resourceManager.GetString("PriceChange") ?? "Price change";
+    var oldPriceText = resourceManager.GetString("OldPrice") ?? "Old price";
+    var newPriceText = resourceManager.GetString("NewPrice") ?? "New price";
+    var invalidRabatText = resourceManager.GetString("InvalidRabat") ?? "Enter a rabat between 0 and 100.";
+    var newRabatSaveWarningText = resourceManager.GetString("NewRabatSaveWarning") ?? "By clicking on the \"Save changes\" button, values from the New Rabat column will be applied, so please carefully check before submitting!";
+    var priceSaveWarningText = resourceManager.GetString("PriceSaveWarning") ?? "If you changed a price, it will only be saved after you click the \"Save changes\" button. To cancel the price change, just close this window.";
+    var loadingText = resourceManager.GetString("Loading") ?? "Loading...";
+    var closeText = Inventar.Resources.Resource.Close;
+    var detailsText = Inventar.Resources.Resource.Details;
+    var saveText = resourceManager.GetString("Save") ?? "Save";
+    var selectedCustomerFullName = ViewData["GeneralPricesCustomerFullName"] as string;
+    var isCustomerPriceList = !string.IsNullOrWhiteSpace(selectedCustomerFullName);
+    var isReadOnly = ViewData["GeneralPricesReadOnly"] is bool readOnly && readOnly;
+    var includeKasmir = (bool?)ViewData["GeneralPricesIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["GeneralPricesIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["GeneralPricesIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["GeneralPricesIncludeM2"] ?? true;
+    var warehouseText = resourceManager.GetString("Warehouse") ?? "Warehouse";
+    var unitText = resourceManager.GetString("Unit") ?? "unit";
+    var generalPricesTableLayoutClass = isReadOnly
+        ? "general-prices-table--readonly"
+        : isCustomerPriceList
+            ? "general-prices-table--customer"
+            : "general-prices-table--standard";
+    var highlightProductNumber = Context.Request.Query["highlightProductNumber"].ToString();
+    var highlightProductName = Context.Request.Query["highlightProductName"].ToString();
+    var highlightProductSize = Context.Request.Query["highlightProductSize"].ToString();
+    var highlightIsUnitPriceGroup = Context.Request.Query["highlightIsUnitPriceGroup"].ToString();
+    var highlightField = Context.Request.Query["highlightField"].ToString();
+    ViewData["Title"] = generalPricesText;
+}
+
+<style>
+    .general-prices-page {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .general-prices__heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 0.85rem;
+        margin: 0.6rem 0 1rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .general-prices__heading h2 {
+        grid-column: 2;
+        margin: 0;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .general-prices__heading .inventory-table__warehouse-filters {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .general-prices__heading .inventory-table__type-filters {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .general-prices__heading .inventory-table__warehouse-filters,
+    .general-prices__heading .inventory-table__type-filters {
+        display: inline-flex;
+        align-items: center;
+        width: max-content;
+        margin: 0;
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #GeneralPricesTable {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        margin-bottom: 0;
+    }
+
+    #GeneralPricesTable th,
+    #GeneralPricesTable td {
+        font-weight: 600;
+    }
+
+    #GeneralPricesTable thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    #GeneralPricesTable tbody tr:nth-child(even) td {
+        background-color: rgb(124 58 132 / 0.035);
+    }
+
+    #GeneralPricesTable thead tr.filters th {
+        padding: 1px;
+        background: #faf7fb;
+    }
+
+    #GeneralPricesTable tbody tr.general-prices--out-of-stock td,
+    #GeneralPricesTable tbody tr.general-prices--out-of-stock input,
+    #GeneralPricesTable tbody tr.general-prices--out-of-stock button,
+    #GeneralPricesTable tbody tr.general-prices--out-of-stock a {
+        color: red;
+    }
+
+    #GeneralPricesTable tbody tr.general-prices--notification-target td {
+        background: #f8effd !important;
+        box-shadow: inset 0 0.18rem 0 #8752a2, inset 0 -0.18rem 0 #8752a2;
+    }
+
+    #GeneralPricesTable .general-prices__notification-target-field {
+        border-color: #8752a2;
+        background: #fff8ff;
+        box-shadow: 0 0 0 0.25rem rgb(135 82 162 / 0.2);
+        animation: general-prices-notification-pulse 1.35s ease-in-out 3;
+    }
+
+    @@keyframes general-prices-notification-pulse {
+        50% { box-shadow: 0 0 0 0.45rem rgb(135 82 162 / 0.08); }
+    }
+
+    #GeneralPricesTable thead tr.filters input {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.5rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        box-sizing: border-box;
+        font-weight: 600;
+        width: 100% !important;
+    }
+
+    #GeneralPricesTable .general-prices__price {
+        min-width: 10rem;
+    }
+
+    #GeneralPricesTable .general-prices__price-input,
+    #GeneralPricesTable .general-prices__rabat-input,
+    #GeneralPricesTable .general-prices__general-rabat-input {
+        min-width: 6.5rem;
+    }
+
+    #GeneralPricesTable .general-prices__price-editor {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    #GeneralPricesTable .general-prices__icon-button {
+        display: inline-grid;
+        place-items: center;
+        min-width: 2rem;
+        min-height: 2rem;
+        padding: 0.25rem;
+        border-radius: 0.55rem;
+        font-size: 1.05rem;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    #GeneralPricesTable .general-prices__customer-rabat {
+        text-align: center;
+        white-space: nowrap;
+        width: 1%;
+    }
+
+    .general-prices-mobile-zoom {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .general-prices__table-wrap {
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #GeneralPricesTable thead tr:first-child .dt-column-order,
+    #GeneralPricesTable thead tr:first-child th.sorting::before,
+    #GeneralPricesTable thead tr:first-child th.sorting::after,
+    #GeneralPricesTable thead tr:first-child th.sorting_asc::before,
+    #GeneralPricesTable thead tr:first-child th.sorting_asc::after,
+    #GeneralPricesTable thead tr:first-child th.sorting_desc::before,
+    #GeneralPricesTable thead tr:first-child th.sorting_desc::after {
+        display: none !important;
+    }
+
+    #GeneralPricesTable_wrapper .dt-length,
+    #GeneralPricesTable_wrapper .dt-info,
+    #GeneralPricesTable_wrapper .dt-paging,
+    #GeneralPricesTable_wrapper .dataTables_length,
+    #GeneralPricesTable_wrapper .dataTables_info,
+    #GeneralPricesTable_wrapper .dataTables_paginate {
+        color: #263238;
+        font-weight: 650;
+    }
+
+    #GeneralPricesTable_wrapper .dt-length select,
+    #GeneralPricesTable_wrapper .dataTables_length select,
+    #GeneralPricesTable .form-control {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #263238;
+        font-weight: 650;
+    }
+
+    #GeneralPricesTable .general-prices__price-input.is-saving,
+    #GeneralPricesTable .general-prices__rabat-input.is-saving,
+    #GeneralPricesTable .general-prices__general-rabat-input.is-saving {
+        background-color: #fff3cd;
+    }
+
+    #GeneralPricesTable .general-prices__price-input.is-saved,
+    #GeneralPricesTable .general-prices__rabat-input.is-saved,
+    #GeneralPricesTable .general-prices__general-rabat-input.is-saved {
+        background-color: #d1e7dd;
+    }
+
+    #GeneralPricesTable .general-prices__price-input.is-error,
+    #GeneralPricesTable .general-prices__rabat-input.is-error,
+    #GeneralPricesTable .general-prices__general-rabat-input.is-error {
+        background-color: #f8d7da;
+    }
+
+    .general-prices-rabat-modal__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .general-prices-rabat-modal__table input {
+        min-width: 6.5rem;
+    }
+
+    .general-prices-rabat-modal__table thead .general-prices-rabat-modal__filters input {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .general-prices-rabat-modal__summary[hidden] {
+        display: none;
+    }
+
+    #generalPriceRabatsModal {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #generalPriceRabatsModal .modal-content {
+        overflow: hidden;
+        border: 1px solid #c9d9dc;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 1rem 2.5rem rgb(7 95 70 / 16%);
+    }
+
+    #generalPriceRabatsModal .modal-header {
+        border-bottom-color: #d4e4e1;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+    }
+
+    #generalPriceRabatsModal .modal-title {
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    #generalPriceRabatsModal .modal-body {
+        background: linear-gradient(135deg, #ffffff, #f4faf8);
+    }
+
+    #generalPriceRabatsModal .alert {
+        border-radius: 0.75rem;
+        font-family: inherit;
+        font-weight: 650;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__actions .btn {
+        border-radius: 0.7rem;
+        box-shadow: 0 0.25rem 0.65rem rgb(7 95 70 / 12%);
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__actions .btn:hover:not(:disabled),
+    #generalPriceRabatsModal .general-prices-rabat-modal__actions .btn:focus-visible:not(:disabled) {
+        box-shadow: 0 0.45rem 0.9rem rgb(7 95 70 / 20%);
+        transform: translateY(-1px);
+    }
+
+    #generalPriceRabatsModal .table-responsive {
+        overflow: hidden;
+        border: 1px solid #d4e4e1;
+        border-radius: 0.8rem;
+        background: #ffffff;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__table {
+        margin-bottom: 0;
+        color: #263238;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__table th,
+    #generalPriceRabatsModal .general-prices-rabat-modal__table td {
+        border-color: #dce7e5;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__table thead th {
+        border-bottom-color: #a9d7c7;
+        background: linear-gradient(135deg, #dff5ed, #ebf4f4);
+        color: #075f46;
+        font-weight: 800;
+    }
+
+    #generalPriceRabatsModal .general-prices-rabat-modal__table tbody tr:nth-child(even) td {
+        background: #f3f8f7;
+    }
+
+    #generalPriceRabatsModal .form-control {
+        border: 1px solid #b9d5d4;
+        border-radius: 0.6rem;
+        background: #f7fbfb;
+        box-shadow: inset 0 1px 2px rgb(7 95 70 / 6%);
+        color: #263238;
+        font-family: inherit;
+        font-weight: 650;
+    }
+
+    #generalPriceRabatsModal .form-control:focus {
+        border-color: #12b886;
+        box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 15%);
+    }
+
+    /* The modal's custom control style would otherwise override Bootstrap's invalid state. */
+    #generalPriceRabatsModal .form-control.is-invalid,
+    #generalPriceRabatsModal .form-control.is-invalid:focus {
+        border-color: #dc3545;
+        background-color: #fff0f1;
+        box-shadow: 0 0 0 0.2rem rgb(220 53 69 / 18%);
+    }
+
+    @@media (max-width: 768px) {
+        .general-prices-page {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .general-prices__heading {
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 0.3rem;
+            margin-right: 0.35rem;
+            margin-left: 0.35rem;
+            padding: 0.45rem 0.35rem;
+        }
+
+        .general-prices__heading h2 {
+            font-size: large;
+        }
+
+        .general-prices__heading .inventory-table__warehouse-filters,
+        .general-prices__heading .inventory-table__type-filters {
+            gap: 0.25rem;
+            padding: 0.16rem;
+            font-size: 0.74rem;
+        }
+
+        .general-prices-mobile-zoom {
+            zoom: 0.44;
+        }
+
+        .general-prices-mobile-zoom .table-responsive {
+            overflow-x: visible;
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
+        }
+
+        #GeneralPricesTable {
+            font-size: x-large;
+        }
+
+        #GeneralPricesTable th,
+        #GeneralPricesTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #GeneralPricesTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #GeneralPricesTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #GeneralPricesTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #GeneralPricesTable thead tr.filters input,
+        #GeneralPricesTable .form-control {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-height: 1.8em;
+            padding: 0.1rem 0.18rem;
+            font-size: x-large;
+        }
+
+        #GeneralPricesTable .general-prices__price,
+        #GeneralPricesTable .general-prices__customer-rabat {
+            min-width: 0;
+            width: auto;
+        }
+
+        #GeneralPricesTable {
+            width: 100% !important;
+            table-layout: fixed;
+        }
+
+        /* Keep the compact action column from claiming space needed by editable prices. */
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(1),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(1) { width: 15%; }
+
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(2),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(2) { width: 27%; }
+
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(3),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(3),
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(5),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(5) { width: 18%; }
+
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(4),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(4) { width: 14%; }
+
+        #GeneralPricesTable.general-prices-table--standard th:nth-child(6),
+        #GeneralPricesTable.general-prices-table--standard td:nth-child(6) { width: 8%; }
+
+        #GeneralPricesTable.general-prices-table--customer th:nth-child(1),
+        #GeneralPricesTable.general-prices-table--customer td:nth-child(1) { width: 16%; }
+
+        #GeneralPricesTable.general-prices-table--customer th:nth-child(2),
+        #GeneralPricesTable.general-prices-table--customer td:nth-child(2) { width: 30%; }
+
+        #GeneralPricesTable.general-prices-table--customer th:nth-child(3),
+        #GeneralPricesTable.general-prices-table--customer td:nth-child(3),
+        #GeneralPricesTable.general-prices-table--customer th:nth-child(4),
+        #GeneralPricesTable.general-prices-table--customer td:nth-child(4) { width: 22%; }
+
+        #GeneralPricesTable.general-prices-table--customer th:nth-child(5),
+        #GeneralPricesTable.general-prices-table--customer td:nth-child(5) { width: 10%; }
+
+        #GeneralPricesTable.general-prices-table--readonly th:nth-child(1),
+        #GeneralPricesTable.general-prices-table--readonly td:nth-child(1) { width: 25%; }
+
+        #GeneralPricesTable.general-prices-table--readonly th:nth-child(2),
+        #GeneralPricesTable.general-prices-table--readonly td:nth-child(2) { width: 50%; }
+
+        #GeneralPricesTable.general-prices-table--readonly th:nth-child(3),
+        #GeneralPricesTable.general-prices-table--readonly td:nth-child(3) { width: 25%; }
+
+        #GeneralPricesTable .general-prices__price-editor {
+            gap: 0.1rem;
+            min-width: 0;
+        }
+
+        #GeneralPricesTable .general-prices__price-input,
+        #GeneralPricesTable .general-prices__rabat-input,
+        #GeneralPricesTable .general-prices__general-rabat-input,
+        #GeneralPricesTable .general-prices__price-with-rabat-input {
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+        }
+
+        #GeneralPricesTable .general-prices__icon-button {
+            min-width: 2.05em;
+            min-height: 2.05em;
+            padding: 0.1rem;
+            font-size: x-large;
+        }
+
+        #GeneralPricesTable_wrapper .dt-length,
+        #GeneralPricesTable_wrapper .dt-info,
+        #GeneralPricesTable_wrapper .dt-paging,
+        #GeneralPricesTable_wrapper .dataTables_length,
+        #GeneralPricesTable_wrapper .dataTables_info,
+        #GeneralPricesTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #GeneralPricesTable_wrapper .dt-length select,
+        #GeneralPricesTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #GeneralPricesTable_wrapper .dt-paging .dt-paging-button,
+        #GeneralPricesTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #generalPriceRabatsModal .modal-dialog {
+            max-width: calc(100% - 1rem);
+            margin: 0.5rem;
+        }
+
+        #generalPriceRabatsModal .table-responsive {
+            overflow-x: hidden;
+        }
+
+        #generalPriceRabatsModal .general-prices-rabat-modal__table {
+            table-layout: fixed;
+            width: 100% !important;
+            font-size: 0.8rem;
+        }
+
+        #generalPriceRabatsModal .general-prices-rabat-modal__table th,
+        #generalPriceRabatsModal .general-prices-rabat-modal__table td {
+            padding: 0.25rem;
+            overflow-wrap: anywhere;
+        }
+
+        #generalPriceRabatsModal .general-prices-rabat-modal__table input {
+            min-width: 0;
+            width: 100%;
+            font-size: 0.8rem;
+        }
+
+        #generalPriceRabatsModal .general-prices-rabat-modal__table .btn {
+            padding: 0.2rem 0.3rem;
+            font-size: 0.75rem;
+        }
+    }
+</style>
+
+<div class="container-fluid general-prices-page inventory-mobile-full-bleed">
+    <div class="general-prices__heading">
+        <fieldset class="inventory-table__warehouse-filters" data-datatable-state-ignore="true">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="generalPricesWarehouseKasmirFilter">
+                <input id="generalPricesWarehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="generalPricesWarehouseNagradaFilter">
+                <input id="generalPricesWarehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        <h2>
+            @generalPricesText
+            @if (isCustomerPriceList)
+            {
+                <small class="d-block fs-5">@selectedCustomerFullName</small>
+            }
+        </h2>
+        <fieldset class="inventory-table__type-filters" data-datatable-state-ignore="true">
+            <legend class="visually-hidden">@Inventar.Resources.Resource.Quantity</legend>
+            <label class="inventory-table__type-filter" for="generalPricesTypeFilterUnit">
+                <input id="generalPricesTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter" for="generalPricesTypeFilterM2">
+                <input id="generalPricesTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
+        </fieldset>
+    </div>
+
+    <form id="generalPriceAntiforgery" class="d-none">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="general-prices-mobile-zoom">
+        <div class="table-responsive general-prices__table-wrap">
+            <table id="GeneralPricesTable" class="table table-bordered stripe tabela @generalPricesTableLayoutClass" style="width:100%; font-weight:500">
+            <thead>
+                <tr>
+                    <th>@Inventar.Resources.Resource.ProductNumber</th>
+                    <th>@Inventar.Resources.Resource.Name</th>
+                    <th class="general-prices__price">@Inventar.Resources.Resource.Price</th>
+                    @if (!isReadOnly)
+                    {
+                        @if (!isCustomerPriceList)
+                        {
+                            <th class="general-prices__customer-rabat">@rabatText</th>
+                        }
+                        <th class="general-prices__price">@priceWithRabatText</th>
+                        <th class="general-prices__customer-rabat">@(isCustomerPriceList ? rabatText : customerRabatText)</th>
+                    }
+                </tr>
+                <tr class="filters">
+                    <th><input class="general-prices-filter-input" data-column-index="0" type="text" aria-label="@Inventar.Resources.Resource.ProductNumber" /></th>
+                    <th><input class="general-prices-filter-input" data-column-index="1" type="text" aria-label="@Inventar.Resources.Resource.Name" /></th>
+                    <th><input class="general-prices-filter-input" data-column-index="2" type="text" aria-label="@Inventar.Resources.Resource.Price" /></th>
+                    @if (!isReadOnly)
+                    {
+                        @if (!isCustomerPriceList)
+                        {
+                            <th><input class="general-prices-filter-input" data-column-index="3" type="text" aria-label="@rabatText" /></th>
+                        }
+                        <th><input class="general-prices-filter-input" data-column-index="@(isCustomerPriceList ? 3 : 4)" type="text" aria-label="@priceWithRabatText" /></th>
+                        <th><input class="general-prices-filter-input" data-column-index="@(isCustomerPriceList ? 4 : 5)" type="text" disabled /></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model)
+                {
+                    var formattedPrice = product.Price.ToString("0.00", CultureInfo.InvariantCulture);
+                    var formattedPriceWithRabat = product.PriceWithRabat.ToString("0.00", CultureInfo.InvariantCulture);
+                    var productSize = product.ProductSize ?? string.Empty;
+                    var isUnitPriceGroup = product.IsUnitPriceGroup ? "true" : "false";
+                    <tr class="@(product.TotalQuantity <= 0 ? "general-prices--out-of-stock" : string.Empty)"
+                        data-general-price-product-number="@product.ProductNumber"
+                        data-general-price-product-name="@product.ProductName"
+                        data-general-price-product-size="@productSize"
+                        data-general-price-is-unit-price-group="@isUnitPriceGroup">
+                        <td>@product.ProductNumber</td>
+                        <td>@product.DisplayProductName</td>
+                        <td class="general-prices__price">
+                            <div class="general-prices__price-editor">
+                                <input type="number"
+                                       inputmode="decimal"
+                                       min="0"
+                                       step="0.01"
+                                       class="form-control general-prices__price-input"
+                                       value="@formattedPrice"
+                                       data-original-price="@formattedPrice"
+                                       data-product-number="@product.ProductNumber"
+                                       data-product-name="@product.ProductName"
+                                       data-product-size="@productSize"
+                                       data-is-unit-price-group="@isUnitPriceGroup"
+                                        aria-label="@Inventar.Resources.Resource.Price"
+                                        readonly="@(isCustomerPriceList || isReadOnly)" />
+                                @if (!isReadOnly)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-primary general-prices__save-button general-prices__icon-button"
+                                            disabled="@isCustomerPriceList"
+                                            title="@saveText"
+                                            aria-label="@saveText"><i class="bi bi-save" aria-hidden="true"></i></button>
+                                }
+                            </div>
+                        </td>
+                        @if (!isReadOnly)
+                        {
+                            @if (!isCustomerPriceList)
+                            {
+                                <td class="general-prices__customer-rabat">
+                                <div class="general-prices__price-editor">
+                                    <input type="number"
+                                           inputmode="decimal"
+                                           min="0"
+                                           max="100"
+                                           step="0.01"
+                                           class="form-control general-prices__general-rabat-input"
+                                           value="@product.GeneralRabat.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                           data-product-number="@product.ProductNumber"
+                                           data-product-name="@product.ProductName"
+                                           data-product-size="@productSize"
+                                           data-is-unit-price-group="@isUnitPriceGroup"
+                                           aria-label="@rabatText" />
+                                    <button type="button" class="btn btn-sm btn-primary general-prices__general-rabat-save-button general-prices__icon-button" title="@saveText" aria-label="@saveText"><i class="bi bi-save" aria-hidden="true"></i></button>
+                                </div>
+                            </td>
+                            }
+                            <td class="general-prices__price general-prices__price-with-rabat"
+                                data-order="@formattedPriceWithRabat"
+                                data-search="@formattedPriceWithRabat">
+                                <div class="general-prices__price-editor">
+                                    <input type="number"
+                                           inputmode="decimal"
+                                           min="0"
+                                           step="0.01"
+                                           class="form-control general-prices__price-with-rabat-input"
+                                           value="@formattedPriceWithRabat"
+                                           data-product-number="@product.ProductNumber"
+                                           data-product-name="@product.ProductName"
+                                           data-product-size="@productSize"
+                                           data-is-unit-price-group="@isUnitPriceGroup"
+                                           data-customer-full-name="@(isCustomerPriceList ? selectedCustomerFullName : string.Empty)"
+                                           aria-label="@priceWithRabatText" />
+                                    <button type="button" class="btn btn-sm btn-primary general-prices__price-with-rabat-save-button general-prices__icon-button" title="@saveText" aria-label="@saveText"><i class="bi bi-save" aria-hidden="true"></i></button>
+                                </div>
+                            </td>
+                            <td class="general-prices__customer-rabat">
+                                @if (isCustomerPriceList)
+                                {
+                                    <div class="general-prices__price-editor">
+                                        <input type="number"
+                                               inputmode="decimal"
+                                               min="0"
+                                               max="100"
+                                               step="0.01"
+                                               class="form-control general-prices__rabat-input"
+                                               value="@product.Rabat.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                               data-customer-full-name="@selectedCustomerFullName"
+                                               data-product-number="@product.ProductNumber"
+                                               data-product-name="@product.ProductName"
+                                               data-product-size="@productSize"
+                                               data-is-unit-price-group="@isUnitPriceGroup"
+                                               aria-label="@rabatText" />
+                                        <button type="button" class="btn btn-sm btn-primary general-prices__rabat-save-button general-prices__icon-button" title="@saveText" aria-label="@saveText"><i class="bi bi-save" aria-hidden="true"></i></button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary general-prices__customer-rabat-button general-prices__icon-button"
+                                            data-product-number="@product.ProductNumber"
+                                            data-product-name="@product.ProductName"
+                                            data-product-size="@productSize"
+                                            data-is-unit-price-group="@isUnitPriceGroup"
+                                            title="@detailsText"
+                                            aria-label="@detailsText">
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                    </button>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="generalPriceRabatsModal" tabindex="-1" aria-labelledby="generalPriceRabatsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="generalPriceRabatsModalLabel">@customerRabatsText</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@closeText"></button>
+            </div>
+            <div class="modal-body">
+                <div id="generalPriceRabatsSummary" class="alert alert-info" hidden></div>
+                <div class="alert alert-warning mb-3" role="alert">@newRabatSaveWarningText</div>
+                <div id="generalPricePriceSaveWarning" class="alert alert-info mb-3" role="alert" hidden>@priceSaveWarningText</div>
+
+                <div class="general-prices-rabat-modal__actions mb-3">
+                    <button type="button" id="keepExistingRabatsButton" class="btn btn-outline-primary">@keepExistingRabatsText</button>
+                    <button type="button" id="setRabatsToZeroButton" class="btn btn-outline-secondary">@setRabatsToZeroText</button>
+                    <button type="button" id="saveGeneralPriceRabatsButton" class="btn btn-primary">@saveChangesText</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered general-prices-rabat-modal__table mb-0">
+                        <thead>
+                            <tr>
+                                <th>@Inventar.Resources.Resource.CustomerFullName</th>
+                                <th>@existingRabatText</th>
+                                <th>@transferText</th>
+                                <th>@newRabatText</th>
+                                <th>€ - %</th>
+                            </tr>
+                            <tr class="general-prices-rabat-modal__filters">
+                                <th><input id="generalPriceRabatsCustomerFilter" type="text" class="form-control" aria-label="@Inventar.Resources.Resource.CustomerFullName" /></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="generalPriceRabatsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var warehouseKasmirFilter = $('#generalPricesWarehouseKasmirFilter');
+            var warehouseNagradaFilter = $('#generalPricesWarehouseNagradaFilter');
+            var typeFilterUnit = $('#generalPricesTypeFilterUnit');
+            var typeFilterM2 = $('#generalPricesTypeFilterM2');
+            var table = $('#GeneralPricesTable').DataTable({
+                paging: true,
+                pageLength: 25,
+                order: [[1, 'asc'], [0, 'asc']],
+                orderCellsTop: true,
+                fixedHeader: true,
+                // Keep the column filters while omitting DataTables' global search box.
+                dom: 'ltip'
+            });
+
+            // Sorting remains available by clicking a column header.
+            $('#GeneralPricesTable thead tr:first-child .dt-column-order').remove();
+
+            var notificationHighlight = {
+                productNumber: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(highlightProductNumber)),
+                productName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(highlightProductName)),
+                productSize: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(highlightProductSize)),
+                isUnitPriceGroup: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(highlightIsUnitPriceGroup)),
+                field: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(highlightField))
+            };
+
+            function normalizeNotificationValue(value) {
+                return String(value || '').trim().toLocaleUpperCase();
+            }
+
+            function revealNotificationTarget() {
+                if (!notificationHighlight.productNumber || !notificationHighlight.productName) {
+                    return;
+                }
+
+                var targetRow = Array.from(document.querySelectorAll('#GeneralPricesTable tbody tr'))
+                    .find(function (row) {
+                        return normalizeNotificationValue(row.dataset.generalPriceProductNumber) === normalizeNotificationValue(notificationHighlight.productNumber)
+                            && normalizeNotificationValue(row.dataset.generalPriceProductName) === normalizeNotificationValue(notificationHighlight.productName)
+                            && (!notificationHighlight.isUnitPriceGroup ||
+                                String(row.dataset.generalPriceIsUnitPriceGroup || '').toLowerCase() ===
+                                    String(notificationHighlight.isUnitPriceGroup).toLowerCase())
+                            && (!notificationHighlight.isUnitPriceGroup ||
+                                normalizeNotificationValue(row.dataset.generalPriceProductSize) ===
+                                    normalizeNotificationValue(notificationHighlight.productSize));
+                    });
+
+                if (!targetRow) {
+                    return;
+                }
+
+                targetRow.classList.add('general-prices--notification-target');
+                var targetInput = notificationHighlight.field === 'price'
+                    ? targetRow.querySelector('.general-prices__price-input')
+                    : null;
+                targetInput?.classList.add('general-prices__notification-target-field');
+
+                var targetIndex = table.row(targetRow).index();
+                var appliedIndexes = table.rows({ search: 'applied', order: 'applied' }).indexes().toArray();
+                var targetPosition = appliedIndexes.indexOf(targetIndex);
+                if (targetPosition >= 0) {
+                    table.page(Math.floor(targetPosition / table.page.len())).draw('page');
+                }
+
+                window.setTimeout(function () {
+                    var renderedTarget = document.querySelector('#GeneralPricesTable tbody tr.general-prices--notification-target');
+                    if (!renderedTarget) {
+                        return;
+                    }
+
+                    renderedTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    var renderedInput = renderedTarget.querySelector('.general-prices__notification-target-field');
+                    renderedInput?.focus({ preventScroll: true });
+                }, 0);
+            }
+
+            revealNotificationTarget();
+
+            $(document)
+                .off('keyup change.generalPricesFilters', '.general-prices-filter-input')
+                .on('keyup change.generalPricesFilters', '.general-prices-filter-input', function () {
+                    var input = $(this);
+                    if (input.is(':disabled')) {
+                        return;
+                    }
+
+                    var columnIndex = parseInt(input.attr('data-column-index'), 10);
+                    if (Number.isNaN(columnIndex) || !table.column(columnIndex).visible()) {
+                        return;
+                    }
+
+                    $('.general-prices-filter-input[data-column-index="' + columnIndex + '"]')
+                        .not(this)
+                        .val(input.val());
+
+                    table.column(columnIndex).search(input.val()).draw();
+                });
+
+            function reloadWithGeneralPricesFilters() {
+                var url = new URL(window.location.href);
+                url.searchParams.set('includeKasmir', warehouseKasmirFilter.is(':checked'));
+                url.searchParams.set('includeNagrada', warehouseNagradaFilter.is(':checked'));
+                url.searchParams.set('includeUnit', typeFilterUnit.is(':checked'));
+                url.searchParams.set('includeM2', typeFilterM2.is(':checked'));
+                window.InventarPageLoader?.showForNavigation();
+                window.location.assign(url.toString());
+            }
+
+            warehouseKasmirFilter.add(warehouseNagradaFilter).on('change', reloadWithGeneralPricesFilters);
+            typeFilterUnit.add(typeFilterM2).on('change', function () {
+                if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                    $(this).prop('checked', true);
+                    return;
+                }
+
+                reloadWithGeneralPricesFilters();
+            });
+
+            var antiforgeryToken = $('#generalPriceAntiforgery input[name="__RequestVerificationToken"]').val();
+            var savePriceUrl = '@Url.Action("SaveGeneralPrice", "InventoryReports")';
+            var saveGeneralRabatUrl = '@Url.Action("SaveGeneralRabat", "InventoryReports")';
+            var savePriceWithRabatUrl = '@Url.Action("SavePriceWithRabat", "InventoryReports")';
+            var getRabatsUrl = '@Url.Action("GetGeneralPriceRabats", "InventoryReports")';
+            var saveRabatsUrl = '@Url.Action("SaveGeneralPriceRabats", "InventoryReports")';
+            var saveCustomerRabatUrl = '@Url.Action("SaveCustomerProductRabat", "InventoryReports")';
+            var modalElement = document.getElementById('generalPriceRabatsModal');
+            var modal = window.bootstrap && modalElement
+                ? window.bootstrap.Modal.getOrCreateInstance(modalElement)
+                : null;
+            var modalSummary = document.getElementById('generalPriceRabatsSummary');
+            var priceSaveWarning = document.getElementById('generalPricePriceSaveWarning');
+            var modalTableBody = document.getElementById('generalPriceRabatsTableBody');
+            var customerFilterInput = document.getElementById('generalPriceRabatsCustomerFilter');
+            var saveRabatsButton = document.getElementById('saveGeneralPriceRabatsButton');
+            var pendingModalState = null;
+            var texts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                priceChange = priceChangeText,
+                oldPrice = oldPriceText,
+                newPrice = newPriceText,
+                loading = loadingText,
+                invalidPrice = resourceManager.GetString("InvalidGeneralPrice") ?? "Enter a valid price.",
+                invalidRabat = invalidRabatText,
+                invalidDiscountedPrice = resourceManager.GetString("InvalidDiscountedPrice") ?? "Discounted price cannot be greater than the original price.",
+                savePriceFirst = resourceManager.GetString("SavePriceBeforeDiscountedPrice") ?? "Save the price before setting the discounted price.",
+                unableToSave = resourceManager.GetString("UnableToSaveChanges") ?? "Unable to save changes."
+            }));
+
+            function appendPriceGroup(formData, source) {
+                var values = source.dataset || source;
+                formData.append('ProductNumber', values.productNumber);
+                formData.append('ProductName', values.productName);
+                formData.append('ProductSize', values.productSize || '');
+                formData.append(
+                    'IsUnitPriceGroup',
+                    values.isUnitPriceGroup === true || values.isUnitPriceGroup === 'true');
+            }
+
+            function parseRabat(value) {
+                var rabat = Number(value);
+                return value.trim() !== '' && /^\d+(?:\.\d{1,2})?$/.test(value) && rabat >= 0 && rabat <= 100 ? rabat : null;
+            }
+
+            function getModalProductPrice() {
+                var price = Number(pendingModalState?.price);
+                return Number.isFinite(price) && price >= 0 ? price : null;
+            }
+
+            function getModalPriceWithRabatInput(rabatInput) {
+                return rabatInput.closest('tr')?.querySelector('.general-prices-rabat-modal__price-with-rabat-input');
+            }
+
+            function syncModalPriceWithRabatFromRabat(rabatInput) {
+                var rabat = parseRabat(rabatInput.value);
+                var price = getModalProductPrice();
+                var priceWithRabatInput = getModalPriceWithRabatInput(rabatInput);
+                if (rabat === null || price === null || !priceWithRabatInput) {
+                    rabatInput.classList.add('is-invalid');
+                    return false;
+                }
+
+                rabatInput.classList.remove('is-invalid');
+                priceWithRabatInput.value = (price * (1 - rabat / 100)).toFixed(2);
+                priceWithRabatInput.classList.remove('is-invalid');
+                return true;
+            }
+
+            function syncModalRabatFromPriceWithRabat(priceWithRabatInput, formatPriceWithRabat) {
+                var price = getModalProductPrice();
+                var priceWithRabat = Number(priceWithRabatInput.value);
+                var rabatInput = priceWithRabatInput.closest('tr')?.querySelector('.general-prices-rabat-modal__new-input');
+                if (priceWithRabatInput.value.trim() === '' || !Number.isFinite(priceWithRabat) ||
+                    priceWithRabat < 0 || price === null ||
+                    priceWithRabat > price || !rabatInput) {
+                    priceWithRabatInput.classList.add('is-invalid');
+                    return false;
+                }
+
+                var rabat = price === 0 ? 0 : (price - priceWithRabat) / price * 100;
+                if (formatPriceWithRabat) {
+                    priceWithRabatInput.value = priceWithRabat.toFixed(2);
+                }
+                priceWithRabatInput.classList.remove('is-invalid');
+                rabatInput.value = rabat.toFixed(2);
+                rabatInput.classList.remove('is-invalid');
+                return true;
+            }
+
+            function updatePriceWithRabat(sourceElement, priceWithRabat) {
+                var row = sourceElement.closest('tr');
+                var priceWithRabatInput = row && row.querySelector('.general-prices__price-with-rabat-input');
+                if (!priceWithRabatInput || !Number.isFinite(Number(priceWithRabat))) {
+                    return;
+                }
+
+                var formattedPriceWithRabat = Number(priceWithRabat).toFixed(2);
+                priceWithRabatInput.value = formattedPriceWithRabat;
+                var cell = priceWithRabatInput.closest('td');
+                if (cell) {
+                    cell.dataset.order = formattedPriceWithRabat;
+                    cell.dataset.search = formattedPriceWithRabat;
+                    table.cell(cell).invalidate('dom');
+                }
+            }
+
+            async function savePriceWithRabat(input) {
+                var priceWithRabat = Number(input.value);
+                var row = input.closest('tr');
+                var priceInput = row && row.querySelector('.general-prices__price-input');
+                var savedPrice = Number(priceInput?.dataset.originalPrice);
+                if (!Number.isFinite(priceWithRabat) || priceWithRabat < 0 ||
+                    !Number.isFinite(savedPrice) || priceWithRabat > savedPrice) {
+                    input.classList.add('is-error');
+                    window.alert(texts.invalidPrice);
+                    return;
+                }
+
+                if (Number(priceInput.value) !== savedPrice) {
+                    input.classList.add('is-error');
+                    window.alert(texts.savePriceFirst);
+                    return;
+                }
+
+                var saveButton = input.closest('.general-prices__price-editor')
+                    .querySelector('.general-prices__price-with-rabat-save-button');
+                input.classList.remove('is-saved', 'is-error');
+                input.classList.add('is-saving');
+                input.disabled = true;
+                saveButton.disabled = true;
+
+                var formData = new FormData();
+                formData.append('__RequestVerificationToken', antiforgeryToken);
+                appendPriceGroup(formData, input);
+                formData.append('PriceWithRabat', priceWithRabat);
+                if (input.dataset.customerFullName) {
+                    formData.append('CustomerFullName', input.dataset.customerFullName);
+                }
+
+                try {
+                    var response = await fetch(savePriceWithRabatUrl, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || texts.unableToSave);
+                    }
+
+                    updatePriceWithRabat(input, result.priceWithRabat);
+                    var rabatInput = row.querySelector('.general-prices__rabat-input, .general-prices__general-rabat-input');
+                    if (rabatInput) {
+                        rabatInput.value = Number(result.rabat || 0).toFixed(2);
+                        rabatInput.classList.add('is-saved');
+                    }
+
+                    input.classList.add('is-saved');
+                } catch (error) {
+                    input.classList.add('is-error');
+                    window.alert(error.message || texts.unableToSave);
+                } finally {
+                    input.disabled = false;
+                    saveButton.disabled = false;
+                    input.classList.remove('is-saving');
+                }
+            }
+
+            function createPriceChangeSummary(state) {
+                return texts.priceChange + ': ' +
+                    state.productNumber + ' | ' + (state.displayProductName || state.productName) + ' | ' +
+                    texts.oldPrice + ': ' + state.oldPrice.toFixed(2) + ' | ' +
+                    texts.newPrice + ': ' + state.newPrice.toFixed(2);
+            }
+
+            function renderCustomerRabats(customers, price) {
+                modalTableBody.replaceChildren();
+                pendingModalState.price = price;
+
+                customers.forEach(function (customer) {
+                    var row = document.createElement('tr');
+                    row.dataset.customerFullName = customer.fullName;
+                    var customerCell = document.createElement('td');
+                    customerCell.textContent = customer.fullName;
+
+                    var existingCell = document.createElement('td');
+                    var existingInput = document.createElement('input');
+                    existingInput.type = 'number';
+                    existingInput.className = 'form-control general-prices-rabat-modal__existing-input';
+                    existingInput.value = Number(customer.rabat || 0).toFixed(2);
+                    existingInput.readOnly = true;
+                    existingCell.appendChild(existingInput);
+
+                    var transferCell = document.createElement('td');
+                    var transferButton = document.createElement('button');
+                    transferButton.type = 'button';
+                    transferButton.className = 'btn btn-sm btn-outline-primary';
+                    transferButton.textContent = '\u2192';
+                    transferButton.setAttribute('aria-label', '@transferText');
+                    transferCell.appendChild(transferButton);
+
+                    var newCell = document.createElement('td');
+                    var newInput = document.createElement('input');
+                    newInput.type = 'number';
+                    newInput.inputMode = 'decimal';
+                    newInput.min = '0';
+                    newInput.max = '100';
+                    newInput.step = '0.01';
+                    newInput.className = 'form-control general-prices-rabat-modal__new-input';
+                    newInput.value = '0.00';
+                    newInput.dataset.customerFullName = customer.fullName;
+                    newCell.appendChild(newInput);
+
+                    var priceWithRabatCell = document.createElement('td');
+                    var priceWithRabatInput = document.createElement('input');
+                    priceWithRabatInput.type = 'number';
+                    priceWithRabatInput.inputMode = 'decimal';
+                    priceWithRabatInput.min = '0';
+                    priceWithRabatInput.max = Number(price).toFixed(2);
+                    priceWithRabatInput.step = '0.01';
+                    priceWithRabatInput.className = 'form-control general-prices-rabat-modal__price-with-rabat-input';
+                    priceWithRabatInput.value = Number(price).toFixed(2);
+                    priceWithRabatInput.dataset.customerFullName = customer.fullName;
+                    priceWithRabatCell.appendChild(priceWithRabatInput);
+
+                    transferButton.addEventListener('click', function () {
+                        newInput.value = existingInput.value;
+                        syncModalPriceWithRabatFromRabat(newInput);
+                    });
+
+                    newInput.addEventListener('input', function () {
+                        syncModalPriceWithRabatFromRabat(newInput);
+                    });
+
+                    newInput.addEventListener('change', function () {
+                        if (syncModalPriceWithRabatFromRabat(newInput)) {
+                            newInput.value = Number(newInput.value).toFixed(2);
+                        }
+                    });
+
+                    priceWithRabatInput.addEventListener('input', function () {
+                        syncModalRabatFromPriceWithRabat(priceWithRabatInput, false);
+                    });
+
+                    priceWithRabatInput.addEventListener('change', function () {
+                        syncModalRabatFromPriceWithRabat(priceWithRabatInput, true);
+                    });
+
+                    row.append(customerCell, existingCell, transferCell, newCell, priceWithRabatCell);
+                    modalTableBody.appendChild(row);
+                });
+
+                filterCustomerRabats();
+            }
+
+            function filterCustomerRabats() {
+                var filterText = (customerFilterInput?.value || '').trim().toLocaleUpperCase();
+                modalTableBody.querySelectorAll('tr').forEach(function (row) {
+                    var customerName = (row.dataset.customerFullName || '').toLocaleUpperCase();
+                    row.hidden = !!filterText && (customerFilterInput.dataset.exactFilterValue
+                        ? customerName !== customerFilterInput.dataset.exactFilterValue.trim().toLocaleUpperCase()
+                        : !customerName.includes(filterText));
+                });
+            }
+
+            function getModalRabats() {
+                var rabats = [];
+                var inputs = modalTableBody.querySelectorAll('.general-prices-rabat-modal__new-input');
+                for (var index = 0; index < inputs.length; index += 1) {
+                    var input = inputs[index];
+                    var rabat = parseRabat(input.value);
+                    var priceWithRabatInput = getModalPriceWithRabatInput(input);
+                    var price = getModalProductPrice();
+                    var priceWithRabat = Number(priceWithRabatInput?.value);
+                    if (rabat === null) {
+                        input.classList.add('is-invalid');
+                        return { rabats: null, message: texts.invalidRabat };
+                    }
+
+                    var expectedPriceWithRabat = price === null
+                        ? null
+                        : price * (1 - rabat / 100);
+                    if (priceWithRabatInput?.value.trim() === '' ||
+                        !Number.isFinite(priceWithRabat) || priceWithRabat < 0 ||
+                        price === null || priceWithRabat > price ||
+                        Math.abs(expectedPriceWithRabat - priceWithRabat) > 0.011) {
+                        priceWithRabatInput?.classList.add('is-invalid');
+                        return { rabats: null, message: texts.invalidDiscountedPrice };
+                    }
+
+                    input.classList.remove('is-invalid');
+                    priceWithRabatInput.classList.remove('is-invalid');
+                    rabats.push({
+                        customerFullName: input.dataset.customerFullName,
+                        rabat: rabat
+                    });
+                }
+
+                return { rabats: rabats, message: null };
+            }
+
+            function appendRabats(formData, rabats) {
+                rabats.forEach(function (rabat, index) {
+                    formData.append('Rabats[' + index + '].CustomerFullName', rabat.customerFullName);
+                    formData.append('Rabats[' + index + '].Rabat', rabat.rabat);
+                });
+            }
+
+            async function openRabatModal(state) {
+                if (!modal) {
+                    window.alert(texts.unableToSave);
+                    return;
+                }
+
+                pendingModalState = state;
+                modalSummary.hidden = !state.includesPriceChange;
+                modalSummary.textContent = state.includesPriceChange ? createPriceChangeSummary(state) : '';
+                priceSaveWarning.hidden = !state.includesPriceChange;
+                customerFilterInput.value = '';
+                delete customerFilterInput.dataset.exactFilterValue;
+                modalTableBody.replaceChildren();
+                var loadingRow = document.createElement('tr');
+                var loadingCell = document.createElement('td');
+                loadingCell.colSpan = 5;
+                loadingCell.textContent = texts.loading;
+                loadingRow.appendChild(loadingCell);
+                modalTableBody.appendChild(loadingRow);
+                saveRabatsButton.disabled = true;
+                modal.show();
+
+                try {
+                    var query = new URLSearchParams({
+                        productNumber: state.productNumber,
+                        productName: state.productName,
+                        productSize: state.productSize || '',
+                        isUnitPriceGroup: state.isUnitPriceGroup === true || state.isUnitPriceGroup === 'true'
+                    });
+                    var response = await fetch(getRabatsUrl + '?' + query.toString(), {
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || texts.unableToSave);
+                    }
+
+                    var price = state.includesPriceChange ? state.newPrice : Number(result.price);
+                    if (!Number.isFinite(price) || price < 0) {
+                        throw new Error(texts.invalidPrice);
+                    }
+
+                    renderCustomerRabats(result.customers || [], price);
+                    saveRabatsButton.disabled = false;
+                } catch (error) {
+                    pendingModalState = null;
+                    modal.hide();
+                    window.alert(error.message || texts.unableToSave);
+                }
+            }
+
+            customerFilterInput.addEventListener('input', filterCustomerRabats);
+
+            async function saveCustomerRabat(input) {
+                var rabat = parseRabat(input.value);
+                if (rabat === null) {
+                    input.classList.add('is-error');
+                    window.alert(texts.invalidRabat);
+                    return;
+                }
+
+                input.classList.remove('is-saved', 'is-error');
+                input.classList.add('is-saving');
+                input.disabled = true;
+                var saveButton = input.closest('.general-prices__price-editor').querySelector('.general-prices__rabat-save-button');
+                saveButton.disabled = true;
+
+                var formData = new FormData();
+                formData.append('__RequestVerificationToken', antiforgeryToken);
+                formData.append('CustomerFullName', input.dataset.customerFullName);
+                appendPriceGroup(formData, input);
+                formData.append('Rabat', rabat);
+
+                try {
+                    var response = await fetch(saveCustomerRabatUrl, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || texts.unableToSave);
+                    }
+
+                    input.value = Number(result.rabat || 0).toFixed(2);
+                    updatePriceWithRabat(input, result.priceWithRabat);
+                    input.classList.add('is-saved');
+                } catch (error) {
+                    input.classList.add('is-error');
+                    window.alert(error.message || texts.unableToSave);
+                } finally {
+                    input.disabled = false;
+                    saveButton.disabled = false;
+                    input.classList.remove('is-saving');
+                }
+            }
+
+            async function saveGeneralRabat(input) {
+                var rabat = parseRabat(input.value);
+                if (rabat === null) {
+                    input.classList.add('is-error');
+                    window.alert(texts.invalidRabat);
+                    return;
+                }
+
+                input.classList.remove('is-saved', 'is-error');
+                input.classList.add('is-saving');
+                input.disabled = true;
+                var saveButton = input.closest('.general-prices__price-editor')
+                    .querySelector('.general-prices__general-rabat-save-button');
+                saveButton.disabled = true;
+
+                var formData = new FormData();
+                formData.append('__RequestVerificationToken', antiforgeryToken);
+                appendPriceGroup(formData, input);
+                formData.append('Rabat', rabat);
+
+                try {
+                    var response = await fetch(saveGeneralRabatUrl, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || texts.unableToSave);
+                    }
+
+                    input.value = Number(result.rabat || 0).toFixed(2);
+                    updatePriceWithRabat(input, result.priceWithRabat);
+                    input.classList.add('is-saved');
+                } catch (error) {
+                    input.classList.add('is-error');
+                    window.alert(error.message || texts.unableToSave);
+                } finally {
+                    input.disabled = false;
+                    saveButton.disabled = false;
+                    input.classList.remove('is-saving');
+                }
+            }
+
+            $('#GeneralPricesTable').on('click', '.general-prices__save-button', function () {
+                var input = this.closest('.general-prices__price-editor').querySelector('.general-prices__price-input');
+                var newPrice = Number(input.value);
+                if (!Number.isFinite(newPrice) || newPrice < 0) {
+                    input.classList.add('is-error');
+                    window.alert(texts.invalidPrice);
+                    return;
+                }
+
+                input.classList.remove('is-error');
+                openRabatModal({
+                    mode: 'price',
+                    includesPriceChange: true,
+                    priceInput: input,
+                    oldPrice: Number(input.dataset.originalPrice),
+                    newPrice: newPrice,
+                    productNumber: input.dataset.productNumber,
+                    productName: input.dataset.productName,
+                    displayProductName: input.closest('tr').querySelector('td:nth-child(2)')?.textContent.trim() || input.dataset.productName,
+                    productSize: input.dataset.productSize,
+                    isUnitPriceGroup: input.dataset.isUnitPriceGroup
+                });
+            });
+
+            $('#GeneralPricesTable').on('click', '.general-prices__customer-rabat-button', function () {
+                openRabatModal({
+                    mode: 'rabats',
+                    includesPriceChange: false,
+                    productNumber: this.dataset.productNumber,
+                    productName: this.dataset.productName,
+                    productSize: this.dataset.productSize,
+                    isUnitPriceGroup: this.dataset.isUnitPriceGroup
+                });
+            });
+
+            $('#GeneralPricesTable').on('click', '.general-prices__rabat-save-button', function () {
+                saveCustomerRabat(this.closest('.general-prices__price-editor').querySelector('.general-prices__rabat-input'));
+            });
+
+            $('#GeneralPricesTable').on('click', '.general-prices__general-rabat-save-button', function () {
+                saveGeneralRabat(this.closest('.general-prices__price-editor').querySelector('.general-prices__general-rabat-input'));
+            });
+
+            $('#GeneralPricesTable').on('click', '.general-prices__price-with-rabat-save-button', function () {
+                savePriceWithRabat(this.closest('.general-prices__price-editor').querySelector('.general-prices__price-with-rabat-input'));
+            });
+
+            document.getElementById('keepExistingRabatsButton').addEventListener('click', function () {
+                modalTableBody.querySelectorAll('.general-prices-rabat-modal__new-input').forEach(function (newInput) {
+                    newInput.value = newInput.closest('tr')
+                        .querySelector('.general-prices-rabat-modal__existing-input').value;
+                    syncModalPriceWithRabatFromRabat(newInput);
+                });
+            });
+
+            document.getElementById('setRabatsToZeroButton').addEventListener('click', function () {
+                modalTableBody.querySelectorAll('.general-prices-rabat-modal__new-input').forEach(function (newInput) {
+                    newInput.value = '0.00';
+                    syncModalPriceWithRabatFromRabat(newInput);
+                });
+            });
+
+            saveRabatsButton.addEventListener('click', async function () {
+                if (!pendingModalState) {
+                    return;
+                }
+
+                var rabatResult = getModalRabats();
+                if (!rabatResult.rabats) {
+                    window.alert(rabatResult.message);
+                    return;
+                }
+
+                var rabats = rabatResult.rabats;
+
+                saveRabatsButton.disabled = true;
+                var formData = new FormData();
+                formData.append('__RequestVerificationToken', antiforgeryToken);
+                appendPriceGroup(formData, pendingModalState);
+                appendRabats(formData, rabats);
+
+                if (pendingModalState.mode === 'price') {
+                    formData.append('Price', pendingModalState.newPrice);
+                }
+
+                try {
+                    var response = await fetch(
+                        pendingModalState.mode === 'price' ? savePriceUrl : saveRabatsUrl,
+                        {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'same-origin'
+                        });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || texts.unableToSave);
+                    }
+
+                    if (pendingModalState.mode === 'price') {
+                        var savedPrice = Number(result.price).toFixed(2);
+                        pendingModalState.priceInput.value = savedPrice;
+                        pendingModalState.priceInput.dataset.originalPrice = savedPrice;
+                        updatePriceWithRabat(pendingModalState.priceInput, result.priceWithRabat);
+                        pendingModalState.priceInput.classList.add('is-saved');
+                    }
+
+                    pendingModalState = null;
+                    modal.hide();
+                } catch (error) {
+                    window.alert(error.message || texts.unableToSave);
+                    saveRabatsButton.disabled = false;
+                }
+            });
+        });
+    </script>
+}

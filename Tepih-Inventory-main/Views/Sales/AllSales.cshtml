@@ -2,9 +2,35 @@
 @model IEnumerable<ProdajaViewModel>
 @{
     var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+    var unitText = Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit";
+    var includeKasmir = (bool?)ViewData["AllSalesIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["AllSalesIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["AllSalesIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["AllSalesIncludeM2"] ?? true;
+    var showDiscountedPriceColumn = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var hideIdColumn = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var productNumberColumnIndex = hideIdColumn ? 2 : 3;
+    var productNameColumnIndex = hideIdColumn ? 3 : 4;
+    var modelColumnIndex = hideIdColumn ? 4 : 5;
+    var colorColumnIndex = hideIdColumn ? 5 : 6;
+    var m2TotalColumnIndex = hideIdColumn ? 8 : 9;
+    var quantityColumnIndex = hideIdColumn ? 9 : 10;
+    var totalPriceColumnIndex = hideIdColumn
+        ? (showDiscountedPriceColumn ? 13 : 12)
+        : (showDiscountedPriceColumn ? 14 : 13);
+    var customerFullNameColumnIndex = totalPriceColumnIndex + 1;
 }
 
 <style>
+    .sales-all-page {
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
     #SalesTable thead tr.filters th {
         padding: 1px;
     }
@@ -44,16 +70,139 @@
     }
 
     .sales-all__heading {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        margin-bottom: 0.85rem;
+        gap: 0.85rem;
+        margin: 0.6rem 0 1rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
     }
 
     .sales-all__heading h2 {
+        grid-column: 2;
         margin: 0;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .sales-all__heading .inventory-table__warehouse-filters {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .sales-all__heading .inventory-table__type-filters {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .sales-all__heading .inventory-table__warehouse-filters,
+    .sales-all__heading .inventory-table__type-filters {
+        display: inline-flex;
+        align-items: center;
+        width: max-content;
+        margin: 0;
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #SalesTable th,
+    #SalesTable td {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #SalesTable thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    #SalesTable tbody tr:nth-child(even):not(.sale-row--dzak):not(.sale-row--direct):not(.sale-row--disabled) td {
+        background-color: rgb(14 116 144 / 0.06);
+    }
+
+    #SalesTable thead tr.filters th {
+        background: #faf7fb;
+    }
+
+    #SalesTable thead tr.filters input,
+    .sales-all-page .dt-length select,
+    .sales-all-page .dataTables_length select {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    #SalesTable thead tr:first-child .dt-column-order,
+    #SalesTable thead tr:first-child th.sorting::before,
+    #SalesTable thead tr:first-child th.sorting::after,
+    #SalesTable thead tr:first-child th.sorting_asc::before,
+    #SalesTable thead tr:first-child th.sorting_asc::after,
+    #SalesTable thead tr:first-child th.sorting_desc::before,
+    #SalesTable thead tr:first-child th.sorting_desc::after {
+        display: none !important;
+    }
+
+    .sales-all__edit-sale-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.15rem;
+        color: inherit;
+        font-size: 1.25rem;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .sales-all__edit-sale-link:hover,
+    .sales-all__edit-sale-link:focus {
+        color: #0d6efd;
+    }
+
+    .sales-all__datatable-top-row {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 0.75rem;
+    }
+
+    .sales-all__datatable-top-row > .dt-layout-cell,
+    .sales-all__datatable-top-row > [class*="col-"] {
+        flex: 0 0 auto;
+        width: auto !important;
+    }
+
+    .sales-all__temporary-toolbar {
+        display: inline-flex;
+        margin-left: auto;
+        padding: 0.22rem 0.45rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+    }
+
+    .sales-all__temporary-toolbar .sales-colored-filter {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .sales-all__temporary-toolbar .sales-colored-filter input {
+        width: 1rem !important;
+        height: 1rem;
+        margin: 0;
+        flex: 0 0 auto;
     }
 
     .sale-row--dzak,
@@ -64,6 +213,10 @@
     @@media (max-width: 768px) {
         .sales-mobile-zoom--all {
             zoom: 0.28;
+        }
+
+        .sales-mobile-zoom--all.sales-mobile-zoom--financial {
+            zoom: 0.25;
         }
 
         .sales-all__totals {
@@ -79,40 +232,178 @@
             margin-left: 0;
         }
 
-        .container-fluid {
+        .sales-all-page {
             padding-right: 0;
             padding-left: 0;
         }
 
-        #downloadAllSalesPDF {
-            width: 100%;
-            margin-top: 0.35rem;
+        .sales-all__heading {
+            gap: 0.3rem;
+            margin-right: 0.35rem;
+            margin-left: 0.35rem;
+            padding: 0.45rem 0.35rem;
         }
+
+        .sales-all__heading h2 {
+            font-size: large;
+        }
+
+        .sales-all__heading .inventory-table__warehouse-filters,
+        .sales-all__heading .inventory-table__type-filters {
+            gap: 0.25rem;
+            padding: 0.16rem;
+            font-size: 0.74rem;
+        }
+
+        #SalesTable {
+            font-size: x-large;
+        }
+
+        #SalesTable th,
+        #SalesTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #SalesTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #SalesTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #SalesTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #SalesTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #SalesTable_wrapper .dt-length,
+        #SalesTable_wrapper .dt-info,
+        #SalesTable_wrapper .dt-paging,
+        #SalesTable_wrapper .dataTables_length,
+        #SalesTable_wrapper .dataTables_info,
+        #SalesTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #SalesTable_wrapper .dt-length select,
+        #SalesTable_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #SalesTable_wrapper .dt-paging .dt-paging-button,
+        #SalesTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        .sales-all__datatable-top-row {
+            gap: 0.35rem;
+        }
+
+        .sales-all__temporary-toolbar {
+            min-height: 2.1em;
+            padding: 0.12rem 0.25rem;
+        }
+
+        .sales-all__temporary-toolbar .sales-colored-filter {
+            font-size: x-large;
+        }
+
+        /* The DataTables toolbar is zoomed with the table, so retain a 1rem tap target. */
+        .sales-all__temporary-toolbar .sales-colored-filter input {
+            width: 3.57rem !important;
+            height: 3.57rem;
+        }
+
+        #SalesTable thead tr.filters #minDate,
+        #SalesTable thead tr.filters #maxDate {
+            width: 4.75em !important;
+            min-width: 0 !important;
+            max-width: 4.75em !important;
+        }
+
+        #downloadAllSalesPDF {
+            display: block;
+            width: 80%;
+            margin: 0.8rem auto 0.35rem;
+        }
+    }
+
+    #downloadAllSalesPDF {
+        border: 1px solid #c9a6cf;
+        border-radius: 0.78rem;
+        background: linear-gradient(135deg, #0d6efd 0%, #7c3a84 100%);
+        color: #fff;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    #downloadAllSalesPDF:hover:not(:disabled) {
+        color: #fff;
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
     }
 </style>
 
-<div class="sales-all__heading">
-    <h2>@Inventar.Resources.Resource.Sales</h2>
-    <fieldset class="inventory-table__warehouse-filters">
-        <legend class="visually-hidden">@warehouseText</legend>
-        <label class="inventory-table__warehouse-filter" for="allSalesWarehouseKasmirFilter">
-            <input id="allSalesWarehouseKasmirFilter" type="checkbox" checked />
-            <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
-        </label>
-        <label class="inventory-table__warehouse-filter" for="allSalesWarehouseNagradaFilter">
-            <input id="allSalesWarehouseNagradaFilter" type="checkbox" checked />
-            <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
-        </label>
-    </fieldset>
-</div>
+<div class="container-fluid sales-all-page inventory-mobile-full-bleed">
+    <div class="sales-all__heading">
+        <fieldset class="inventory-table__warehouse-filters" data-datatable-state-refresh="true">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="allSalesWarehouseKasmirFilter">
+                <input id="allSalesWarehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="allSalesWarehouseNagradaFilter">
+                <input id="allSalesWarehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        <h2>@Inventar.Resources.Resource.Sales</h2>
+        <fieldset class="inventory-table__type-filters" data-datatable-state-refresh="true">
+            <legend class="visually-hidden">@Inventar.Resources.Resource.Quantity</legend>
+            <label class="inventory-table__type-filter" for="allSalesTypeFilterUnit">
+                <input id="allSalesTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter" for="allSalesTypeFilterM2">
+                <input id="allSalesTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
+        </fieldset>
+    </div>
 
-<div class="sales-mobile-zoom--all">
+<div class="sales-mobile-zoom--all @(showDiscountedPriceColumn ? "sales-mobile-zoom--financial" : string.Empty)">
 <table id="SalesTable" class="table stripe tabela" style="font-weight:500">
     <thead>
         <tr>
             <th>#</th>
             <th>@Inventar.Resources.Resource.SaleTime</th>
-            <th>Id</th>
+            @if (!hideIdColumn)
+            {
+                <th>Id</th>
+            }
             <th>@Inventar.Resources.Resource.ProductNumber</th>
             <th>@Inventar.Resources.Resource.Name</th>
             <th>Model</th>
@@ -121,54 +412,68 @@
             <th>m²</th>
             <th>@Inventar.Resources.Resource.M2Total</th>
             <th>@Inventar.Resources.Resource.Quantity</th>
-            <th>Rabat %</th>
             <th>@Inventar.Resources.Resource.Price</th>
+            <th>Rabat %</th>
+            @if (showDiscountedPriceColumn)
+            {
+                <th>€ - %</th>
+            }
             <th>@Inventar.Resources.Resource.TotalPrice</th>
             <th>@Inventar.Resources.Resource.CustomerFullName</th>
             <th></th>
         </tr>
         <tr class="filters">
-            <th><input style="width:2rem" type="text" placeholder="" disabled></th>
+            <th><input style="width:2rem" type="text" disabled aria-label="#" /></th>
             <th>
-                <input type="date" id="minDate" placeholder="From">
-                <input type="date" id="maxDate" placeholder="To">
+                <input type="date" id="minDate" aria-label="@Inventar.Resources.Resource.SaleTime">
+                <input type="date" id="maxDate" aria-label="@Inventar.Resources.Resource.SaleTime">
             </th>
-            <th><input style="width:5rem" type="text" placeholder="Id"></th>
-            <th><input style="width:5rem" type="text" placeholder="ProductNumber"></th>
-            <th><input style="width:7.5rem" type="text" placeholder="Name"></th>
-            <th><input style="width:5rem" type="text" placeholder="Model"></th>
-            <th><input style="width:7.5rem" type="text" placeholder="Color"></th>
-            <th><input style="width:5rem" type="text" placeholder="Size"></th>
-            <th><input style="width:5rem" type="text" placeholder="m²"></th>
-            <th><input style="width:5rem" type="text" placeholder="m2Total"></th>
-            <th><input style="width:5rem" type="text" placeholder="Quantity"></th>
-            <th><input style="width:5rem" type="text" placeholder="Rabat"></th>
-            <th><input style="width:5rem" type="text" placeholder="Price"></th>
-            <th><input style="width:5rem" type="text" placeholder="TotalPrice"></th>
-            <th><input type="text" placeholder="Customer Full Name"></th>
-            <th>
-                <label class="sales-colored-filter" for="showColoredOnly">
-                    <input id="showColoredOnly" type="checkbox">
-                        <span>@Inventar.Resources.Resource.Temporary</span>
-                </label>
-            </th>
+            @if (!hideIdColumn)
+            {
+                <th><input style="width:5rem" type="text" aria-label="Id"></th>
+            }
+            <th><input data-column-index="@productNumberColumnIndex" style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.ProductNumber"></th>
+            <th><input data-column-index="@productNameColumnIndex" style="width:7.5rem" type="text" aria-label="@Inventar.Resources.Resource.Name"></th>
+            <th><input data-column-index="@modelColumnIndex" style="width:5rem" type="text" aria-label="Model"></th>
+            <th><input data-column-index="@colorColumnIndex" style="width:7.5rem" type="text" aria-label="@Inventar.Resources.Resource.Color"></th>
+            <th><input style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.Size"></th>
+            <th><input style="width:5rem" type="text" aria-label="m²"></th>
+            <th><input style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.M2Total"></th>
+            <th><input style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.Quantity"></th>
+            <th><input style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.Price"></th>
+            <th><input style="width:5rem" type="text" aria-label="Rabat"></th>
+            @if (showDiscountedPriceColumn)
+            {
+                <th><input style="width:5rem" type="text" aria-label="€ - %"></th>
+            }
+            <th><input style="width:5rem" type="text" aria-label="@Inventar.Resources.Resource.TotalPrice"></th>
+            <th><input data-column-index="@customerFullNameColumnIndex" type="text" aria-label="@Inventar.Resources.Resource.CustomerFullName"></th>
+            <th><input style="width:5rem" type="text" disabled aria-label="@Inventar.Resources.Resource.Edit"></th>
         </tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
         {
+            var priceWithRabat = Inventar.Utils.DecimalPrecision.Round(item.Price * (1m - (item.Rabat ?? 0m) / 100m));
+            var priceColor = item.Price == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
+            var priceWithRabatColor = priceWithRabat == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
+            var totalPriceColor = item.PriceTotal == 0m ? "orangered" : item.IsProductDisabled ? "gray" : "black";
             var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
                 ? "kasmir"
                 : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
                     ? "nagrada"
                     : "none";
-            <tr class="sale-row @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+            <tr class="sale-row @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty) @(item.IsProductDisabled ? "sale-row--disabled" : string.Empty)"
                 data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.Quantity : 0)"
                 data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.Quantity)"
+                data-product-type="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
                 data-warehouse-filter-key="@warehouseFilterKey">
                 <td></td>
-                <td data-order="@item.VrijemeProdaje.ToString("yyyy-MM-dd")">@item.VrijemeProdaje.ToString("dd-MM-yyyy")</td>
-                <td>@item.Id</td>
+                <td data-order="@item.VrijemeProdaje.ToString("o")">@item.VrijemeProdaje.ToString("dd-MM-yyyy")</td>
+                @if (!hideIdColumn)
+                {
+                    <td>@item.Id</td>
+                }
                 <td>@item.ProductNumber</td>
                 <td>
                     @item.Name
@@ -192,18 +497,30 @@
                 <td>@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2PerUnit ?? 0m) : "")</td>
                 <td>@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
                 <td>@item.Quantity</td>
-                <td>@item.Rabat</td>
-                <td style="color:@(item.PerM2 ? "green" : "black")">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €</td>
-                <td>@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal) €</td>
+                <td style="color:@priceColor">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) €</td>
+                <td>@Inventar.Utils.DecimalPrecision.Format(item.Rabat ?? 0m)</td>
+                @if (showDiscountedPriceColumn)
+                {
+                    <td style="color:@priceWithRabatColor">@Inventar.Utils.DecimalPrecision.Format(priceWithRabat) €</td>
+                }
+                <td style="color:@totalPriceColor">@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal) €</td>
                 <td>@item.CustomerFullName</td>
                 <td>
-                    <a href="@Url.Action("Edit", "Sales", new {id=item.Id, returnUrl = Context.Request.Path, returnFromDetails = ViewBag.ReturnUrl })">@Inventar.Resources.Resource.Edit</a>
-                    <a href="@Url.Action("Delete", "Sales", new {id=item.Id, returnUrl = Context.Request.Path, returnFromDetails = ViewBag.ReturnUrl })">@Inventar.Resources.Resource.Delete</a>
+                    <a class="sales-all__edit-sale-link"
+                       href="@Url.Action("Edit", "Sales", new {id=item.Id, returnUrl = Context.Request.Path, returnFromDetails = ViewBag.ReturnUrl })"
+                       title="@Inventar.Resources.Resource.Edit"
+                       aria-label="@Inventar.Resources.Resource.Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                 </td>
             </tr>
         }
     </tbody>
 </table>
+<div id="allSalesTemporaryFilter" class="sales-all__temporary-toolbar">
+    <label class="sales-colored-filter" for="showColoredOnly">
+        <input id="showColoredOnly" type="checkbox">
+        <span>@Inventar.Resources.Resource.Temporary</span>
+    </label>
+</div>
 </div>
 
 <div class="sales-all__summary">
@@ -216,33 +533,154 @@
         <span>|</span>
         <span>@Inventar.Resources.Resource.PriceTotal: <span id="totalPrice">0.00</span>€</span>
     </div>
-    <div class="inventory-legend" aria-label="Sale row colors legend">
+    <div class="inventory-legend" aria-label="@(Inventar.Resources.Resource.ResourceManager.GetString("SalesRowColorsLegend") ?? "Sales row colors legend")">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--dzak"></span>@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--temporary"></span>@Inventar.Resources.Resource.TemporaryProduct</span>
     </div>
 </div>
 
 <button id="downloadAllSalesPDF" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
+</div>
 
 @section Scripts {
     <script>
         $(document).ready(function () {
             var warehouseKasmirFilter = $('#allSalesWarehouseKasmirFilter');
             var warehouseNagradaFilter = $('#allSalesWarehouseNagradaFilter');
+            var typeFilterUnit = $('#allSalesTypeFilterUnit');
+            var typeFilterM2 = $('#allSalesTypeFilterM2');
+            var allSalesTableDataUrl = '@Url.Action("AllSalesTableData", "Sales")';
+            var allSalesTotals = { quantityPerM2: 0, quantityPerUnit: 0, m2: 0, price: 0 };
+
+            function rowsFromHtml(rowsHtml) {
+                var body = document.createElement('tbody');
+                body.innerHTML = rowsHtml || '';
+                return Array.from(body.rows).map(function (row) {
+                    var data = { DT_RowClass: row.className, DT_RowAttr: {} };
+                    Array.from(row.attributes).forEach(function (attribute) {
+                        if (attribute.name !== 'class') {
+                            data.DT_RowAttr[attribute.name] = attribute.value;
+                        }
+                    });
+                    Array.from(row.cells).forEach(function (cell, index) {
+                        data[index] = cell.innerHTML;
+                    });
+                    return data;
+                });
+            }
+
+            function allSalesRequest(data, exportAll) {
+                var order = data?.order?.[0] || table?.order?.()[0] || [1, 'desc'];
+                function filterAt(columnIndex) {
+                    return table?.column(columnIndex).search() || '';
+                }
+
+                function exactFilterAt(columnIndex) {
+                    return $('#SalesTable thead tr.filters th')
+                        .eq(columnIndex)
+                        .find('input')
+                        .get(0)?.dataset.exactFilterValue || '';
+                }
+
+                return {
+                    draw: data?.draw || 0,
+                    start: exportAll ? 0 : (data?.start || 0),
+                    length: exportAll ? -1 : (data?.length || 10),
+                    orderColumn: order.column ?? order[0] ?? 1,
+                    orderDirection: order.dir ?? order[1] ?? 'desc',
+                    exportAll: Boolean(exportAll),
+                    customerFullName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewData["AllSalesCustomerFullName"]?.ToString() ?? string.Empty)),
+                    includeKasmir: warehouseKasmirFilter.is(':checked'),
+                    includeNagrada: warehouseNagradaFilter.is(':checked'),
+                    includeUnit: typeFilterUnit.is(':checked'),
+                    includeM2: typeFilterM2.is(':checked'),
+                    showTemporaryOnly: $('#showColoredOnly').is(':checked'),
+                    minDate: $('#minDate').val() || null,
+                    maxDate: $('#maxDate').val() || null,
+                    filterId: @Html.Raw(hideIdColumn ? "''" : "filterAt(2)"),
+                    filterProductNumber: filterAt(@productNumberColumnIndex),
+                    filterName: filterAt(@productNameColumnIndex),
+                    filterModel: filterAt(@modelColumnIndex),
+                    filterColor: filterAt(@colorColumnIndex),
+                    filterSize: filterAt(@(colorColumnIndex + 1)),
+                    exactProductNumber: exactFilterAt(@productNumberColumnIndex),
+                    exactName: exactFilterAt(@productNameColumnIndex),
+                    exactModel: exactFilterAt(@modelColumnIndex),
+                    exactColor: exactFilterAt(@colorColumnIndex),
+                    exactSize: exactFilterAt(@(colorColumnIndex + 1)),
+                    filterM2: filterAt(@(colorColumnIndex + 2)),
+                    filterM2Total: filterAt(@m2TotalColumnIndex),
+                    filterQuantity: filterAt(@quantityColumnIndex),
+                    filterPrice: filterAt(@(quantityColumnIndex + 1)),
+                    filterRabat: filterAt(@(quantityColumnIndex + 2)),
+                    filterDiscountedPrice: @Html.Raw(showDiscountedPriceColumn ? $"filterAt({quantityColumnIndex + 3})" : "''"),
+                    filterTotalPrice: filterAt(@totalPriceColumnIndex),
+                    filterCustomerFullName: filterAt(@customerFullNameColumnIndex),
+                    exactCustomerFullName: exactFilterAt(@customerFullNameColumnIndex)
+                };
+            }
+
+            window.InventarAllSalesTable = {
+                dataUrl: allSalesTableDataUrl,
+                request: allSalesRequest
+            };
+
             var table = $('#SalesTable').DataTable({
+                "serverSide": true,
+                "processing": false,
                 "paging": true,
                 "pageLength": 10,
-                "order": [[2, "desc"]],
+                "order": [[1, "desc"]],
                 "orderCellsTop": true,
                 "fixedHeader": true,
+                // Keep column filters while omitting DataTables' global search control.
+                "dom": "ltip",
+                "ajax": {
+                    "url": allSalesTableDataUrl,
+                    "data": function (data) {
+                        return allSalesRequest(data, false);
+                    },
+                    "dataSrc": function (json) {
+                        allSalesTotals = json.totals || allSalesTotals;
+                        window.InventarTableFilterOptions?.set(document.getElementById('SalesTable'), json.filterOptions);
+                        return rowsFromHtml(json.rowsHtml);
+                    }
+                },
                 initComplete: function () {
                     updateTotals();
                 }
             });
 
-            var quantityColumnIndex = 10;
-            var priceColumnIndex = 13;//12
-            var m2ColumnIndex = 9;
+            // Header clicks still sort; the separate arrow button is only visual noise on narrow screens.
+            $('#SalesTable thead tr:first-child .dt-column-order').remove();
+
+            function moveTemporaryFilterToDataTableToolbar() {
+                var toolbar = $('#allSalesTemporaryFilter');
+                var wrapper = $(table.table().container());
+                var topLayoutRow = wrapper.children('.dt-layout-row').first();
+
+                if (!topLayoutRow.length) {
+                    topLayoutRow = wrapper.children('.row').first();
+                }
+
+                if (!toolbar.length || !wrapper.length) {
+                    return;
+                }
+
+                if (!topLayoutRow.length) {
+                    topLayoutRow = $('<div class="sales-all__datatable-top-row"></div>');
+                    wrapper.prepend(topLayoutRow);
+                }
+
+                toolbar.appendTo(topLayoutRow);
+                topLayoutRow.addClass('sales-all__datatable-top-row');
+            }
+
+            moveTemporaryFilterToDataTableToolbar();
+
+            var quantityColumnIndex = @quantityColumnIndex;
+            var priceColumnIndex = @totalPriceColumnIndex;
+            var m2ColumnIndex = @m2TotalColumnIndex;
 
 
             function parseCustomDate(dateString) {
@@ -257,6 +695,10 @@
 
             $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
                 if (settings.nTable.id !== 'SalesTable') {
+                    return true;
+                }
+
+                if (settings.oFeatures.bServerSide) {
                     return true;
                 }
 
@@ -281,6 +723,15 @@
                 } else if (showNagrada && warehouseFilterKey !== 'nagrada') {
                     return false;
                 } else if (!showKasmir && !showNagrada && warehouseFilterKey !== 'none') {
+                    return false;
+                }
+
+                var productType = rowNode?.dataset.productType || 'unit';
+                if (productType === 'm2' && !typeFilterM2.is(':checked')) {
+                    return false;
+                }
+
+                if (productType !== 'm2' && !typeFilterUnit.is(':checked')) {
                     return false;
                 }
 
@@ -310,6 +761,15 @@
                 table.draw();
             });
 
+            typeFilterUnit.add(typeFilterM2).on('change', function () {
+                if (!typeFilterUnit.is(':checked') && !typeFilterM2.is(':checked')) {
+                    $(this).prop('checked', true);
+                    return;
+                }
+
+                table.draw();
+            });
+
             $('#SalesTable thead tr:eq(1) th').each(function (i) {
                 $('input[type="text"]', this).on('keyup change', function () {
                     table.column(i).search(this.value).draw();
@@ -317,41 +777,27 @@
             });
 
             function updateTotals() {
-                var table = $('#SalesTable').DataTable();
-                var totalQuantityPerM2 = 0;
-                var totalQuantityPerUnit = 0;
-                var totalPrice = 0;
-                var totalM2 = 0;
-
-                table.rows({ filter: 'applied' }).every(function () {
-                    var row = this.node();
-                    var value = this.data();
-
-                    totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
-                    totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
-                    totalPrice += window.InventarNumber.parseUiNumber(value[priceColumnIndex]);
-                    totalM2 += window.InventarNumber.parseUiNumber(value[m2ColumnIndex]);
-                });
-
-                $('#totalQuantityPerM2').text(totalQuantityPerM2);
-                $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
+                var totalPrice = Number(allSalesTotals.price || 0);
+                $('#totalQuantityPerM2').text(allSalesTotals.quantityPerM2 || 0);
+                $('#totalQuantityPerUnit').text(allSalesTotals.quantityPerUnit || 0);
                 $('#totalPrice').text(totalPrice.toFixed(2));
-                $('#totalM2').text(totalM2.toFixed(2));
+                $('#totalPrice').css('color', totalPrice === 0 ? 'orangered' : '');
+                $('#totalM2').text(Number(allSalesTotals.m2 || 0).toFixed(2));
 
             }
 
             table.on('draw', function () {
                 updateTotals();
 
-                let counter = 1;
+                let counter = table.page.info().start + 1;
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
                     var node = this.node();
                     $('td:eq(0)', node).html(counter++);
                 });
+
             });
 
             updateTotals();
-            table.draw();
         });
     </script>
 
@@ -360,18 +806,23 @@
             $('#downloadAllSalesPDF').on('click', function () {
                 var warehouseKasmirFilter = $('#allSalesWarehouseKasmirFilter');
                 var warehouseNagradaFilter = $('#allSalesWarehouseNagradaFilter');
-                var table = $('#SalesTable').DataTable();
+                var typeFilterUnit = $('#allSalesTypeFilterUnit');
+                var typeFilterM2 = $('#allSalesTypeFilterM2');
+                var paging = window.InventarAllSalesTable;
+                if (!paging) {
+                    return;
+                }
 
-                var data = [];
-
-                table.rows({ search: 'applied' }).every(function () {
-                    var row = this.node();
-                    var rowData = [];
-                    $(row).find('td').each(function () {
-                        rowData.push($(this).text().trim());
+                var button = $(this).prop('disabled', true);
+                $.getJSON(paging.dataUrl, paging.request(null, true)).done(function (response) {
+                    var exportBody = document.createElement('tbody');
+                    exportBody.innerHTML = response.rowsHtml || '';
+                    var exportRows = Array.from(exportBody.rows);
+                    var data = exportRows.map(function (row) {
+                        return Array.from(row.cells).map(function (cell) {
+                            return $(cell).text().trim();
+                        });
                     });
-                    data.push(rowData);
-                });
 
                 var filters = {};
                 $('#SalesTable thead tr:eq(1) th').each(function (i) {
@@ -393,6 +844,14 @@
                 }
                 var filterSummary = warehouseKasmirFilter.closest('fieldset').find('legend').text().trim()
                     + ': ' + selectedWarehouses.join(' & ');
+                var selectedTypes = [];
+                if (typeFilterUnit.is(':checked')) {
+                    selectedTypes.push(typeFilterUnit.closest('label').find('span').text().trim());
+                }
+                if (typeFilterM2.is(':checked')) {
+                    selectedTypes.push(typeFilterM2.closest('label').find('span').text().trim());
+                }
+                filterSummary += ' | ' + selectedTypes.join(' & ');
 
                 var columnHeaders = [];
                 $('#SalesTable thead tr:eq(0) th').each(function (i, th) {
@@ -401,18 +860,16 @@
                     }
                 });
 
-                var totalQuantityPerM2 = parseInt($('#totalQuantityPerM2').text(), 10) || 0;
-                var totalQuantityPerUnit = parseInt($('#totalQuantityPerUnit').text(), 10) || 0;
+                var totalQuantityPerM2 = Number(response.totals?.quantityPerM2 || 0);
+                var totalQuantityPerUnit = Number(response.totals?.quantityPerUnit || 0);
                 var totalQuantity = totalQuantityPerM2 + totalQuantityPerUnit;
-                var totalM2 = window.InventarNumber.parseUiNumber($('#totalM2').text());
-                var totalPrice = window.InventarNumber.parseUiNumber($('#totalPrice').text());
-                var rowQuantityPerM2Values = [];
-                var rowQuantityPerUnitValues = [];
-
-                table.rows({ search: 'applied', order: 'applied' }).every(function () {
-                    var rowNode = this.node();
-                    rowQuantityPerM2Values.push(parseInt(rowNode?.dataset.quantityPerM2Value || '0', 10) || 0);
-                    rowQuantityPerUnitValues.push(parseInt(rowNode?.dataset.quantityPerUnitValue || '0', 10) || 0);
+                var totalM2 = Number(response.totals?.m2 || 0);
+                var totalPrice = Number(response.totals?.price || 0);
+                var rowQuantityPerM2Values = exportRows.map(function (row) {
+                    return parseInt(row.dataset.quantityPerM2Value || '0', 10) || 0;
+                });
+                var rowQuantityPerUnitValues = exportRows.map(function (row) {
+                    return parseInt(row.dataset.quantityPerUnitValue || '0', 10) || 0;
                 });
 
                 $.ajax({
@@ -443,7 +900,13 @@
                         link.href = window.URL.createObjectURL(blob);
                         link.download = 'Prodaje.pdf';
                         link.click();
+                    },
+                    complete: function () {
+                        button.prop('disabled', false);
                     }
+                });
+                }).fail(function () {
+                    button.prop('disabled', false);
                 });
             });
         });

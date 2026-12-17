@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Inventar.ViewModels.Pdf
 {
@@ -14,7 +14,7 @@ namespace Inventar.ViewModels.Pdf
         public int? Width { get; set; }
         public string? Size { get; set; }
         [Range(0, 100)]
-        public int? Rabat { get; set; }
+        public decimal? Rabat { get; set; }
         public decimal? M2PerUnit { get; set; }
         public decimal? M2Total { get; set; }
         [Range(0, int.MaxValue)]

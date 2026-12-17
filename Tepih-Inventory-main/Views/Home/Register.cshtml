@@ -4,13 +4,65 @@
 
 @{
     ViewData["Title"] = "Sign up";
+    var userInventoryVisibilityRequiredText = Inventar.Resources.Resource.ResourceManager.GetString("UserInventoryVisibilityRequired")
+        ?? "Select at least one warehouse and at least one product type for a User account.";
 }
 
-<div class="row">
-    <div class="col-md-8 offset-md-2">
-        <p>
-            <h4 class="naslov" style="text-align:center">@Inventar.Resources.Resource.CreateAccount</h4>
-        </p>
+<style>
+    #featurePermissions {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+    }
+
+    #featurePermissions .form-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0;
+    }
+
+    #featurePermissions .form-check-input {
+        margin: 0;
+    }
+
+    #userInventoryVisibilityValidation {
+        flex-basis: 100%;
+    }
+
+    @@media (max-width: 768px) {
+        #featurePermissions.feature-permissions--user {
+            display: grid;
+            grid-template-columns: repeat(2, max-content);
+            justify-content: center;
+            column-gap: 1.15rem;
+            row-gap: 0.8rem;
+        }
+
+        #featurePermissions.feature-permissions--user #productGalleryPermission,
+        #featurePermissions.feature-permissions--user #userInventoryVisibilityValidation {
+            grid-column: 1 / -1;
+            justify-self: center;
+        }
+
+        #featurePermissions.feature-permissions--user #inventoryKasmirPermission,
+        #featurePermissions.feature-permissions--user #inventoryUnitPermission {
+            justify-self: end;
+        }
+
+        #featurePermissions.feature-permissions--user #inventoryNagradaPermission,
+        #featurePermissions.feature-permissions--user #inventoryM2Permission {
+            justify-self: start;
+        }
+    }
+</style>
+
+<div class="register-page">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="register-page__surface">
+                <h1 class="register-page__title">@Inventar.Resources.Resource.CreateAccount</h1>
 
         @if (TempData["Error"] != null)
         {
@@ -19,9 +71,9 @@
             </div>
         }
 
-        <div class="row">
-            <div class="col-md-8 offset-md-2">
-                <form asp-action="Register">
+                <div class="row">
+                    <div class="col-md-8 offset-md-2">
+                <form id="registerForm" asp-action="Register">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
                     <div class="form-group">
@@ -72,6 +124,52 @@
                         </div>
                     </div>
 
+                    <div id="featurePermissions" class="form-group border rounded p-3 mb-3">
+                        <div id="productGalleryPermission" class="form-check">
+                            <input asp-for="CanViewProductGallery" class="form-check-input" />
+                            <label asp-for="CanViewProductGallery" class="form-check-label">
+                                @Inventar.Resources.Resource.ProductGallery
+                            </label>
+                        </div>
+                        <div id="inventoryKasmirPermission" class="form-check">
+                            <input asp-for="CanViewKasmirWarehouse" class="form-check-input" />
+                            <label asp-for="CanViewKasmirWarehouse" class="form-check-label">@Inventar.Models.Tepih.KasmirWarehouseValue</label>
+                        </div>
+                        <div id="inventoryNagradaPermission" class="form-check">
+                            <input asp-for="CanViewNagradaWarehouse" class="form-check-input" />
+                            <label asp-for="CanViewNagradaWarehouse" class="form-check-label">@Inventar.Models.Tepih.NagradaWarehouseValue</label>
+                        </div>
+                        <div id="inventoryUnitPermission" class="form-check">
+                            <input asp-for="CanViewUnitProducts" class="form-check-input" />
+                            <label asp-for="CanViewUnitProducts" class="form-check-label">@(Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit")</label>
+                        </div>
+                        <div id="inventoryM2Permission" class="form-check">
+                            <input asp-for="CanViewM2Products" class="form-check-input" />
+                            <label asp-for="CanViewM2Products" class="form-check-label">m2</label>
+                        </div>
+                        <div id="userInventoryVisibilityValidation" class="text-danger" role="alert" hidden></div>
+                        <div id="generalPricesPermission" class="form-check">
+                            <input asp-for="CanViewGeneralPrices" class="form-check-input" />
+                            <label asp-for="CanViewGeneralPrices" class="form-check-label">
+                                @(Inventar.Resources.Resource.ResourceManager.GetString("GeneralPrices") ?? "General Prices")
+                            </label>
+                        </div>
+                        <div id="salesPermission" class="form-check">
+                            <input asp-for="CanViewSales" class="form-check-input" />
+                            <label asp-for="CanViewSales" class="form-check-label">@Inventar.Resources.Resource.Sales</label>
+                        </div>
+                        <div id="similarProductPricePermission" class="form-check">
+                            <input asp-for="CanViewSimilarProductPrice" class="form-check-input" />
+                            <label asp-for="CanViewSimilarProductPrice" class="form-check-label">
+                                @(Inventar.Resources.Resource.ResourceManager.GetString("SimilarProductsPricePermission") ?? "Scanning product price")
+                            </label>
+                        </div>
+                        <div id="inventoryTotalsPermission" class="form-check">
+                            <input asp-for="CanViewInventoryTotals" class="form-check-input" />
+                            <label asp-for="CanViewInventoryTotals" class="form-check-label">@(Inventar.Resources.Resource.ResourceManager.GetString("InventoryTotalsPermission") ?? "Totals")</label>
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <div class="row">
                             <div class="form-check col" style="display: flex; align-items: center; justify-content:center">
@@ -83,7 +181,99 @@
                         </div>
                     </div>
                 </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var registerForm = document.getElementById('registerForm');
+            var userInventoryVisibilityValidation = document.getElementById('userInventoryVisibilityValidation');
+            var userInventoryVisibilityRequiredText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(userInventoryVisibilityRequiredText));
+
+            function validateUserInventoryVisibility(showMessage) {
+                var selectedRole = document.querySelector('input[name="UserRole"]:checked')?.value;
+                if (selectedRole !== 'user') {
+                    userInventoryVisibilityValidation.hidden = true;
+                    return true;
+                }
+
+                var hasWarehouse = document.getElementById('CanViewKasmirWarehouse').checked ||
+                    document.getElementById('CanViewNagradaWarehouse').checked;
+                var hasProductType = document.getElementById('CanViewUnitProducts').checked ||
+                    document.getElementById('CanViewM2Products').checked;
+                var isValid = hasWarehouse && hasProductType;
+
+                userInventoryVisibilityValidation.hidden = isValid || !showMessage;
+                if (!isValid && showMessage) {
+                    userInventoryVisibilityValidation.textContent = userInventoryVisibilityRequiredText;
+                }
+
+                return isValid;
+            }
+
+            function updateFeaturePermissions() {
+                var selectedRole = document.querySelector('input[name="UserRole"]:checked')?.value;
+                var canUseGallery = selectedRole === 'user' || selectedRole === 'employee';
+                var canUseGeneralPrices = selectedRole === 'employee';
+                var canUseInventoryVisibility = selectedRole === 'user';
+                var featurePermissions = document.getElementById('featurePermissions');
+
+                featurePermissions.hidden = !canUseGallery;
+                featurePermissions.classList.toggle('feature-permissions--user', selectedRole === 'user');
+                document.getElementById('productGalleryPermission').hidden = !canUseGallery;
+                document.getElementById('inventoryKasmirPermission').hidden = !canUseInventoryVisibility;
+                document.getElementById('inventoryNagradaPermission').hidden = !canUseInventoryVisibility;
+                document.getElementById('inventoryUnitPermission').hidden = !canUseInventoryVisibility;
+                document.getElementById('inventoryM2Permission').hidden = !canUseInventoryVisibility;
+                document.getElementById('generalPricesPermission').hidden = !canUseGeneralPrices;
+                document.getElementById('salesPermission').hidden = !canUseGeneralPrices;
+                document.getElementById('similarProductPricePermission').hidden = !canUseGeneralPrices;
+                document.getElementById('inventoryTotalsPermission').hidden = !canUseGeneralPrices;
+
+                if (!canUseGallery) {
+                    document.getElementById('CanViewProductGallery').checked = false;
+                }
+
+                if (!canUseGeneralPrices) {
+                    document.getElementById('CanViewGeneralPrices').checked = false;
+                    document.getElementById('CanViewSales').checked = false;
+                    document.getElementById('CanViewSimilarProductPrice').checked = false;
+                    document.getElementById('CanViewInventoryTotals').checked = false;
+                }
+
+                if (!canUseInventoryVisibility) {
+                    ['CanViewKasmirWarehouse', 'CanViewNagradaWarehouse', 'CanViewUnitProducts', 'CanViewM2Products']
+                        .forEach(function (inputId) {
+                            document.getElementById(inputId).checked = true;
+                        });
+                }
+
+                validateUserInventoryVisibility(false);
+            }
+
+            document.querySelectorAll('input[name="UserRole"]').forEach(function (input) {
+                input.addEventListener('change', updateFeaturePermissions);
+            });
+
+            ['CanViewKasmirWarehouse', 'CanViewNagradaWarehouse', 'CanViewUnitProducts', 'CanViewM2Products']
+                .forEach(function (inputId) {
+                    document.getElementById(inputId).addEventListener('change', function () {
+                        validateUserInventoryVisibility(true);
+                    });
+                });
+
+            registerForm.addEventListener('submit', function (event) {
+                if (!validateUserInventoryVisibility(true)) {
+                    event.preventDefault();
+                }
+            });
+
+            updateFeaturePermissions();
+        })();
+    </script>
+}

@@ -1,23 +1,54 @@
 @{
     var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
     var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var showProductTypeFilters = (bool?)ViewData["WarehouseReportShowProductTypeFilters"] ?? false;
+    var includeUnit = (bool?)ViewData["WarehouseReportIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["WarehouseReportIncludeM2"] ?? true;
     var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+    var unitText = Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit";
 }
 
-<fieldset class="inventory-report-warehouse-filters" data-warehouse-report-filters>
-    <legend class="visually-hidden">@warehouseText</legend>
-    <label class="form-check">
-        <input class="form-check-input inventory-report-warehouse-filter"
-               type="checkbox"
-               data-warehouse="kasmir"
-               checked="@includeKasmir" />
-        <span class="form-check-label">@Inventar.Models.Tepih.KasmirWarehouseValue</span>
-    </label>
-    <label class="form-check">
-        <input class="form-check-input inventory-report-warehouse-filter"
-               type="checkbox"
-               data-warehouse="nagrada"
-               checked="@includeNagrada" />
-        <span class="form-check-label">@Inventar.Models.Tepih.NagradaWarehouseValue</span>
-    </label>
-</fieldset>
+<div class="inventory-report-filters">
+    <fieldset class="inventory-report-warehouse-filters"
+              data-warehouse-report-filters
+              data-datatable-state-ignore="true">
+        <legend class="visually-hidden">@warehouseText</legend>
+        <label class="inventory-table__warehouse-filter">
+            <input class="inventory-report-warehouse-filter"
+                   type="checkbox"
+                   data-warehouse="kasmir"
+                   checked="@includeKasmir" />
+            <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+        </label>
+        <label class="inventory-table__warehouse-filter">
+            <input class="inventory-report-warehouse-filter"
+                   type="checkbox"
+                   data-warehouse="nagrada"
+                   checked="@includeNagrada" />
+            <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+        </label>
+    </fieldset>
+
+    @if (showProductTypeFilters)
+    {
+        <fieldset class="inventory-report-type-filters"
+                  data-product-type-report-filters
+                  data-datatable-state-ignore="true">
+            <legend class="visually-hidden">@Inventar.Resources.Resource.Quantity</legend>
+            <label class="inventory-table__type-filter">
+                <input class="inventory-report-product-type-filter"
+                       type="checkbox"
+                       data-product-type="unit"
+                       checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter">
+                <input class="inventory-report-product-type-filter"
+                       type="checkbox"
+                       data-product-type="m2"
+                       checked="@includeM2" />
+                <span>m²</span>
+            </label>
+        </fieldset>
+    }
+</div>

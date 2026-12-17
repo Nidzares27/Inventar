@@ -6,3 +6,35 @@ Logs/*.txt
 publish-output/
 appsettings.Local.json
 appsettings.*.local.json
+
+# Local environment configuration can contain database credentials or other secrets.
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Staging.json
+
+# Generated files, deployment output, and local runtime data.
+.vs/
+.config/
+.dotnet/
+bin/
+obj/
+obj-*/
+App_Data/
+AuditLogs/
+artifacts/
+publish/
+tmp/
+codex-build*/
+Properties/PublishProfiles/
+wwwroot/generated/
+*.user
+*.suo
+*.db
+*.mdf
+*.ldf
+*.pfx
+*.p12
+*.pem
+*.key
+*.lnk

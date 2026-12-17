@@ -1,0 +1,110 @@
+@using Inventar.Utils
+@using Inventar.ViewModels.Inventory
+@model InventoryTableRowsViewModel
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+}
+@foreach (var item in Model.Products)
+{
+    var itemDzaks = item.Dzaks
+        .OrderByDescending(dzak => dzak.Quantity)
+        .ThenByDescending(dzak => dzak.Sacks)
+        .ToList();
+    var effectiveQuantity = DzakHelper.CalculateEffectiveQuantity(item.Quantity, itemDzaks);
+    var dzakQuantity = DzakHelper.CalculateUnits(itemDzaks);
+    var reservedQuantity = Math.Max(item.ReservedQuantity, 0);
+    var displayQuantity = Model.IsUser
+        ? Math.Max(effectiveQuantity - reservedQuantity, 0)
+        : effectiveQuantity;
+    var itemM2 = PoMjeriHelper.CalculateInventoryDisplayM2PerUnit(item, Model.RemainingLengths);
+    var itemM2Total = PoMjeriHelper.CalculateInventoryDisplayM2Total(item, Model.RemainingLengths, displayQuantity);
+    var rowClass = item.PoMjeri
+        ? "inventory-row--po-mjeri"
+        : displayQuantity < 0
+            ? "inventory-row--negative"
+            : displayQuantity == 0
+                ? "inventory-row--empty"
+                : displayQuantity <= 2
+                    ? "inventory-row--low"
+                    : "inventory-row--healthy";
+    var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
+        ? "kasmir"
+        : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
+            ? "nagrada"
+            : "none";
+
+    <tr class="inventory-row @rowClass"
+        data-quantity-value="@displayQuantity"
+        data-quantity-per-m2-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? displayQuantity : 0)"
+        data-quantity-per-unit-value="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : displayQuantity)"
+        data-product-kind="@(QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
+        data-m2-total-value="@((itemM2Total ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+        data-product-number-filter="@item.ProductNumber"
+        data-product-name-filter="@item.Name"
+        data-warehouse-filter-key="@warehouseFilterKey">
+        <td>
+            @if (Model.IsAdminLike)
+            {
+                <a asp-controller="InventoryItem" asp-action="Details" asp-route-id="@item.Id"></a>
+            }
+        </td>
+        <td>@item.Id</td>
+        <td>@item.ProductNumber</td>
+        <td data-filter-value="@item.Name">
+            @if (Model.IsEmployee)
+            {
+                <a asp-controller="InventoryItem" asp-action="Details" asp-route-id="@item.Id">@item.Name</a>
+            }
+            else if (Model.IsAdminLike)
+            {
+                <span class="inventory-index__name--full" data-canonical-product-name="@item.Name">@item.Name</span>
+                <a class="inventory-index__name--compact" asp-controller="InventoryItem" asp-action="Details" asp-route-id="@item.Id">@item.Name</a>
+            }
+            else
+            {
+                @item.Name
+            }
+        </td>
+        <td style="color:@(item.PerM2 ? "green" : "black")">
+            @if (Model.IsAdminLike)
+            {
+                @($"{item.Price:0.00} €")
+            }
+        </td>
+        <td>
+            @if (Model.CanViewProductGallery)
+            {
+                <button type="button" class="inventory-gallery-link" data-gallery-product-id="@item.Id" data-gallery-product-name="@item.Name" data-gallery-product-model="@item.Model">@(string.IsNullOrWhiteSpace(item.Model) ? "-" : item.Model)</button>
+            }
+            else
+            {
+                @(string.IsNullOrWhiteSpace(item.Model) ? "-" : item.Model)
+            }
+        </td>
+        <td>@item.Color</td>
+        <td>@((item.Width != null && item.Length != null) ? $"{item.Width}X{item.Length}" : "")</td>
+        <td>@(itemM2?.ToString("0.00") ?? "")</td>
+        <td data-order="@displayQuantity">
+            @if (!Model.IsUser && dzakQuantity > 0)
+            {
+                <strong>@effectiveQuantity</strong><span> = @item.Quantity + (@dzakQuantity)</span>
+            }
+            else
+            {
+                @displayQuantity
+            }
+            @if (!Model.IsUser && reservedQuantity > 0)
+            {
+                <div class="small text-warning-emphasis">@(resourceManager.GetString("Reserved") ?? "Reserved"): @reservedQuantity</div>
+            }
+        </td>
+        <td>@(itemM2Total?.ToString("0.00") ?? "")</td>
+        <td>
+            @if (Model.IsAdminLike)
+            {
+                <a class="inventory-index__edit-product-link inventory-bulk-delete__normal-action" asp-controller="InventoryItem" asp-action="Edit" asp-route-id="@item.Id" title="@Inventar.Resources.Resource.Edit" aria-label="@Inventar.Resources.Resource.Edit"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">@Inventar.Resources.Resource.Edit</span></a>
+                <span class="inventory-bulk-delete__selector-wrap"><input type="checkbox" class="inventory-bulk-delete__selector" data-product-ids="@item.Id" aria-label="@Inventar.Resources.Resource.DeleteProduct" /></span>
+            }
+        </td>
+    </tr>
+}

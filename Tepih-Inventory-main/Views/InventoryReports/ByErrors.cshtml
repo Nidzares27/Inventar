@@ -5,6 +5,10 @@
     ViewData["Title"] = "Izvjestaj po greskama";
     var initialGrandTotalM2 = Model.Groups.Sum(group => group.TotalM2);
     var initialGrandTotalQuantity = Model.Groups.Sum(group => group.TotalQuantity);
+    var includeKasmir = (bool?)ViewData["WarehouseReportIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["WarehouseReportIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["WarehouseReportIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["WarehouseReportIncludeM2"] ?? true;
 
     var groupsJson = JsonSerializer.Serialize(
         Model.Groups.Select(group => new
@@ -61,13 +65,42 @@
                                 <tbody>
                                     @foreach (var item in group.Items)
                                     {
-                                        <tr>
+                                        <tr class="@(item.HasNegativeQuantity ? "inventory-error-report-table__negative-row" : string.Empty)">
                                             <td>@item.ProductNumber</td>
                                             <td>@item.Model</td>
                                             <td>@item.Color</td>
                                             <td>@item.SizeLabel</td>
                                             <td>@item.M2.ToString("0.00", CultureInfo.InvariantCulture)</td>
-                                            <td>@item.Quantity</td>
+                                            <td>
+                                                @if (item.HasNegativeQuantity && item.NegativeSaleSources.Count == 1)
+                                                {
+                                                    var source = item.NegativeSaleSources[0];
+                                                    <a class="inventory-error-report-table__negative-quantity"
+                                                       href="@Url.Action("Details", "Sales", new
+                                                       {
+                                                           customer = source.CustomerFullName,
+                                                           saleTime = source.SaleTime.ToString("o"),
+                                                           groupByDay = false,
+                                                           returnFromDetails = ViewBag.ReturnFromDetails,
+                                                           includeKasmir,
+                                                           includeNagrada,
+                                                           includeUnit,
+                                                           includeM2,
+                                                           highlightProductId = item.ProductId
+                                                       })">@item.Quantity</a>
+                                                }
+                                                else if (item.HasNegativeQuantity && item.NegativeSaleSources.Count > 1)
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-link p-0 inventory-error-report-table__negative-quantity"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#negativeQuantitySalesModal-@item.ProductId">@item.Quantity</button>
+                                                }
+                                                else
+                                                {
+                                                    @item.Quantity
+                                                }
+                                            </td>
                                             <td>@item.M2Total.ToString("0.00", CultureInfo.InvariantCulture)</td>
                                         </tr>
                                     }
@@ -79,6 +112,47 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        @foreach (var errorItem in group.Items.Where(item => item.HasNegativeQuantity && item.NegativeSaleSources.Count > 1))
+                        {
+                            <div class="modal fade"
+                                 id="negativeQuantitySalesModal-@errorItem.ProductId"
+                                 tabindex="-1"
+                                 aria-labelledby="negativeQuantitySalesModalLabel-@errorItem.ProductId"
+                                 aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="negativeQuantitySalesModalLabel-@errorItem.ProductId">
+                                                @Inventar.Resources.Resource.Sales: @group.ProductName (@errorItem.ProductNumber) - @errorItem.SizeLabel
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
+                                        </div>
+                                        <div class="list-group list-group-flush">
+                                            @foreach (var source in errorItem.NegativeSaleSources)
+                                            {
+                                                <a class="list-group-item list-group-item-action"
+                                                   href="@Url.Action("Details", "Sales", new
+                                                   {
+                                                       customer = source.CustomerFullName,
+                                                       saleTime = source.SaleTime.ToString("o"),
+                                                       groupByDay = false,
+                                                       returnFromDetails = ViewBag.ReturnFromDetails,
+                                                       includeKasmir,
+                                                       includeNagrada,
+                                                       includeUnit,
+                                                       includeM2,
+                                                       highlightProductId = errorItem.ProductId
+                                                   })">
+                                                    <strong>@source.CustomerFullName</strong><br />
+                                                    <span>@source.SaleTime.ToString("dd-MM-yyyy HH:mm:ss")</span>
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
                     </section>
                 }
             </div>
@@ -214,3 +288,15 @@
         </script>
     }
 }
+
+<style>
+    .inventory-error-report-table__negative-row > td {
+        background-color: #ffd1d1 !important;
+    }
+
+    .inventory-error-report-table__negative-quantity {
+        color: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+</style>

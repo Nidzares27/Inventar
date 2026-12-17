@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Inventar.Models
 {
@@ -40,9 +40,13 @@ namespace Inventar.Models
         public string Color { get; set; }
         [Range(0, int.MaxValue)]
         public decimal Price { get; set; } /*double*/
+        [Range(0, 100)]
+        public decimal GeneralRabat { get; set; }
         public bool PerM2 { get; set; }
         public bool PoMjeri { get; set; }
         public bool CreatedForDirectSale { get; set; }
+        // Later products are recorded only for sales and are intentionally excluded from inventory.
+        public bool IsLaterProduct { get; set; }
         [StringLength(6)]
         public string? UnID { get; set; }
         public string? Description { get; set; }
@@ -75,6 +79,7 @@ namespace Inventar.Models
         public virtual ICollection<Dzak> Dzaks { get; set; } = new List<Dzak>();
         public virtual ICollection<WebOrderItem> WebOrderItems { get; set; } = new List<WebOrderItem>();
         public virtual ICollection<InventoryReservation> InventoryReservations { get; set; } = new List<InventoryReservation>();
+        public virtual ICollection<CustomerProductRefund> CustomerProductRefunds { get; set; } = new List<CustomerProductRefund>();
 
         public static bool TryNormalizeWarehouse(string? warehouse, out string? normalizedWarehouse)
         {

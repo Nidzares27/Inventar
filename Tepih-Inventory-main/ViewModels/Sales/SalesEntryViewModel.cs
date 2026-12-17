@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 using Inventar.Utils;
 
@@ -20,9 +20,10 @@ namespace Inventar.ViewModels.Sales
         public int Quantity { get; set; }
         public bool PerM2 { get; set; }
         public bool IsDzakSale { get; set; }
+        public bool IsProductDisabled { get; set; }
         public decimal? M2Total => PoMjeriHelper.CalculateM2Total(PerM2, Width, Length, Quantity);
         public decimal TotalPrice { get; set; }
         [Range(0, 100)]
-        public int? Rabat { get; set; }
+        public decimal? Rabat { get; set; }
     }
 }

@@ -19,5 +19,13 @@ namespace Inventar.ViewModels.Shared
         public int CustomerId { get; set; }
         public bool IsDirectSaleGroup { get; set; }
         public bool IsGroupedByDay { get; set; }
+        public bool IsCompleted { get; set; }
+        // True when every sale line carrying this completion marker is visible
+        // in the currently selected warehouse/type scope.
+        public bool CompletionScopeIsolated { get; set; } = true;
+        public int? DailySalesCompletionId { get; set; }
+        public int? CompletionStartAfterSaleId { get; set; }
+        public int? CompletionThroughSaleId { get; set; }
+        public List<int> SaleIds { get; set; } = new();
     }
 }

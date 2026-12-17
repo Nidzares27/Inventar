@@ -5,6 +5,7 @@
     ViewData["Title"] = "Details";
     var shapeText = Inventar.Resources.Resource.ResourceManager.GetString("Shape") ?? "Shape";
     var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+    var printQrPdfText = Inventar.Resources.Resource.ResourceManager.GetString("PrintQrPdf") ?? "Print QR PDF";
 }
 
 <div class="details-page">
@@ -60,8 +61,8 @@
                            asp-action="GenerateCloudinaryImagePdf"
                            asp-route-id="@Model.Id"
                            class="details-page__qr-print-link"
-                           title="Print QR PDF"
-                           aria-label="Print QR PDF"
+                           title="@printQrPdfText"
+                           aria-label="@printQrPdfText"
                            style="font-size:2rem; line-height:1;">
                             <i class="bi bi-printer"></i>
                         </a>
@@ -98,6 +99,10 @@
                         }
                     </div>
                 }
+                @if (Model.ReservedQuantity > 0)
+                {
+                    <div class="small text-warning-emphasis">@Inventar.Resources.Resource.Reserved: @Model.ReservedQuantity</div>
+                }
             </td>
         </tr>
         <tr>
@@ -118,14 +123,32 @@
                 <th>@Inventar.Resources.Resource.Price</th>
                 <td class="details-page__value">@($"{Model.Price:0.00} €")</td>
             </tr>
+            <tr>
+                <th>@Inventar.Resources.Resource.ResourceManager.GetString("Rabat")</th>
+                <td class="details-page__value">@Inventar.Utils.DecimalPrecision.Format(Model.GeneralRabat) %</td>
+            </tr>
+            <tr>
+                <th>@Inventar.Resources.Resource.ResourceManager.GetString("PriceWithRabat")</th>
+                <td class="details-page__value">@($"{Inventar.Utils.DecimalPrecision.Round(Model.Price * (1m - Model.GeneralRabat / 100m)):0.00} €")</td>
+            </tr>
         }
         <tr>
             <th>@Inventar.Resources.Resource.PerM2</th>
-            <td class="details-page__value">@Model.PerM2</td>
+            <td class="details-page__value">
+                @if (Model.PerM2)
+                {
+                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                }
+            </td>
         </tr>
         <tr>
             <th>@Inventar.Resources.Resource.PerMeasure</th>
-            <td class="details-page__value">@Model.PoMjeri</td>
+            <td class="details-page__value">
+                @if (Model.PoMjeri)
+                {
+                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                }
+            </td>
         </tr>
         @if (Model.PoMjeri && !string.IsNullOrWhiteSpace(Model.UnID))
         {

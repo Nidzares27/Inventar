@@ -1,5 +1,12 @@
 ﻿@{
-    ViewData["Title"] = "Similar products";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    ViewData["Title"] = resourceManager.GetString("SimilarProducts") ?? "Similar products";
+    var chooseCameraText = resourceManager.GetString("ChooseCamera") ?? "Choose camera";
+    var qrScannerStartErrorText = resourceManager.GetString("QrScannerStartError") ?? "Unable to start QR scanner. Please refresh the page and allow camera access.";
+    var qrCameraSwitchErrorText = resourceManager.GetString("QrCameraSwitchError") ?? "Unable to switch camera. Please try a different camera.";
+    var qrScannerStateErrorText = resourceManager.GetString("QrScannerStateError") ?? "Unable to change scanner state. Please try again.";
+    var startScanningText = resourceManager.GetString("StartScanning") ?? "Start scanning";
+    var stopScanningText = resourceManager.GetString("StopScanning") ?? "Stop scanning";
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -8,10 +15,19 @@
 <style>
     .similar-products-page {
         width: 100%;
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
     }
 
     .similar-products-page #leftDiv {
         max-width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.85rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
     }
 
     .similar-products-result {
@@ -36,10 +52,12 @@
         white-space: nowrap;
         margin: 0 0 0.85rem;
         padding: 0.7rem 0.8rem;
-        border: 1px solid #d8e1ea;
+        border: 1px solid #c9d9dc;
         border-radius: 0.75rem;
-        background: #f9fbfd;
+        background: linear-gradient(135deg, #fff, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.4rem rgb(15 23 42 / 0.07);
         font-size: larger;
+        font-weight: 650;
         overflow: hidden;
         text-align: center;
     }
@@ -58,27 +76,41 @@
         font-weight: 700;
     }
 
+    .similar-products-summary__price {
+        color: #198754;
+        font-weight: 800;
+    }
+
     .similar-products-table-wrap {
         width: 100%;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f5faf9 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
     }
 
     .similar-products-table {
         width: 100%;
         table-layout: fixed;
         margin-bottom: 0;
+        color: #263238;
         font-size: 0.95rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
     }
 
     .similar-products-table th,
     .similar-products-table td {
         padding: 0.42rem 0.28rem;
-        border: 1px solid #bfcddd !important;
+        border: 1px solid #c9d9dc !important;
         vertical-align: middle;
         word-break: break-word;
     }
 
     .similar-products-table thead th {
-        background: #edf3f9;
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
     }
 
     .similar-products-table__row--group-start td {
@@ -86,12 +118,12 @@
     }
 
     .similar-products-table__color-cell {
-        background: #dfeefe;
+        background: #dff0ed;
         font-weight: 700;
     }
 
     .similar-products-table__totals-row td {
-        background: #dff3da;
+        background: linear-gradient(135deg, #e6f0e8 0%, #f3e8f5 100%);
         font-weight: 700;
         border-top: 2px solid #7fb06a !important;
     }
@@ -143,15 +175,105 @@
 
     .similar-products-toolbar__button {
         min-width: 10rem;
+        border: 1px solid #c9a6cf;
+        border-radius: 0.7rem;
+        background: linear-gradient(135deg, #fff 0%, #f3e8f5 100%);
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.18rem 0.42rem rgb(84 37 92 / 0.12);
+    }
+
+    #similarProductPickerModal .product-picker-modal__panel {
+        border: 1px solid #c9d9dc;
+        background: linear-gradient(135deg, #fff 0%, #f6fbfa 100%);
+        box-shadow: 0 1rem 2.5rem rgb(15 23 42 / 0.24);
+    }
+
+    #similarProductPickerModal .product-picker-modal__title,
+    #similarProductPickerModal .product-picker-modal__manual-title {
+        color: #0f766e;
+        font-weight: 800;
+        letter-spacing: 0.025em;
+    }
+
+    #similarProductPickerModal .parameter-input,
+    #similarProductPickerModal .manual-entry-input {
+        min-height: 2.6rem;
+        padding-left: 0.7rem;
+        border: 1px solid #c9d9dc !important;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.15rem 0.42rem rgb(15 23 42 / 0.08);
+        color: #263238;
+        font-weight: 650;
+        letter-spacing: 0.015em;
+    }
+
+    #similarProductPickerModal .parameter-input:focus,
+    #similarProductPickerModal .manual-entry-input:focus {
+        border-color: #12b886 !important;
+        background: #fff;
+        box-shadow: 0 0 0 0.22rem rgb(18 184 134 / 0.16), 0 0.2rem 0.5rem rgb(15 23 42 / 0.1);
+        outline: 0;
+    }
+
+    #similarProductPickerModal .product-picker-modal__manual,
+    #similarProductPickerModal #similarRightDiv {
+        padding: 0.9rem 1rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+    }
+
+    #similarProductPickerModal .btn:not(.product-picker-modal__close) {
+        border-width: 1px;
+        border-radius: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    #similarProductPickerModal .btn:not(.product-picker-modal__close):hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
     }
 
     @@media (max-width: 768px) {
+        .similar-products-page {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .similar-products-page #leftDiv {
+            padding-right: 0;
+            padding-left: 0;
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
+        }
+
+        .similar-products-page #cameraControls,
+        .similar-products-page #qr-reader,
+        .similar-products-page #result,
+        .similar-products-page .similar-products-toolbar,
+        .similar-products-page .similar-products-summary,
+        .similar-products-page .similar-products-placeholder {
+            margin-right: 0.45rem;
+            margin-left: 0.45rem;
+        }
+
         .similar-products-mobile-zoom {
-            zoom: 0.67;
+            zoom: 0.55;
         }
 
         .similar-products-table-wrap.table-responsive {
             overflow-x: visible;
+            border-right: 0;
+            border-left: 0;
+            border-radius: 0;
         }
 
         .similar-products-summary {
@@ -159,13 +281,56 @@
         }
 
         .similar-products-table {
-            font-size: 0.83rem;
+            font-size: x-large;
+        }
+
+        .similar-products-table th,
+        .similar-products-table td {
+            padding-right: 0.12rem;
+            padding-left: 0.12rem;
+        }
+
+        .similar-products-table thead th {
+            padding-right: 0.06rem;
+            padding-left: 0.06rem;
+        }
+
+        .similar-products-table__product-number-col,
+        .similar-products-table__product-number-cell {
+            width: 15%;
+            max-width: none;
+        }
+
+        .similar-products-table__price-col,
+        .similar-products-table__price-cell {
+            width: 13%;
+            max-width: none;
+        }
+
+        .similar-products-table__color-col,
+        .similar-products-table__color-cell {
+            width: 19%;
+            max-width: none;
+        }
+
+        .similar-products-table__size-col,
+        .similar-products-table__size-cell {
+            width: 17%;
+            max-width: none;
+        }
+
+        .similar-products-table__quantity-col,
+        .similar-products-table__quantity-cell,
+        .similar-products-table__m2total-col,
+        .similar-products-table__m2total-cell {
+            width: 18%;
+            max-width: none;
         }
     }
 
     @@media (max-width: 575.98px) {
         .similar-products-mobile-zoom {
-            zoom: 0.58;
+            zoom: 0.48;
         }
 
         .similar-products-table th,
@@ -175,15 +340,15 @@
     }
 </style>
 
-<div class="similar-products-page">
+<div class="container-fluid similar-products-page inventory-mobile-full-bleed">
     <div id="leftDiv">
         <div id="cameraControls" class="scan-camera-controls" hidden>
             <div id="cameraPickerGroup" class="scan-camera-controls__group" hidden>
-                <select id="cameraSelect" class="form-select form-select-sm scan-camera-controls__select" aria-label="Choose camera"></select>
+                <select id="cameraSelect" class="form-select form-select-sm scan-camera-controls__select" aria-label="@chooseCameraText"></select>
             </div>
             <button id="scanToggleButton" type="button" class="btn btn-outline-secondary btn-sm scan-camera-controls__toggle" hidden>
                 <i class="fa-solid fa-circle-stop" aria-hidden="true"></i>
-                <span>Stop scanning</span>
+                <span>@stopScanningText</span>
             </button>
         </div>
 
@@ -199,7 +364,7 @@
         <div id="similarProductPickerModal" class="product-picker-modal" hidden>
             <div id="similarProductPickerModalBackdrop" class="product-picker-modal__backdrop"></div>
             <div class="product-picker-modal__panel">
-                <button type="button" id="closeSimilarProductPickerModal" class="product-picker-modal__close" aria-label="Close">×</button>
+                <button type="button" id="closeSimilarProductPickerModal" class="product-picker-modal__close" aria-label="@Inventar.Resources.Resource.Close">×</button>
                 <h5 class="product-picker-modal__title">@Inventar.Resources.Resource.AddProduct</h5>
 
                 <div class="scan-search-layout scan-search-layout--modal">
@@ -247,6 +412,13 @@
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
+    const similarProductsResources = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+    {
+        close = Inventar.Resources.Resource.Close,
+        scannerStoppedAfterInactivity = Inventar.Resources.Resource.ResourceManager.GetString("ScannerStoppedAfterInactivity")
+            ?? "Scanning stopped after 30 seconds without detecting a QR code. Tap Start scanning to continue."
+    }));
+
     let lastScan = "";
     let lastScanTime = 0;
     let activeQrScanner = null;
@@ -262,6 +434,8 @@
     let appleQrDetectionInFlight = false;
     let appleQrDecodePaused = false;
     let appleBarcodeDetector = null;
+    let scannerInactivityTimeoutId = 0;
+    const scannerInactivityTimeoutMs = 30 * 1000;
 
     const cameraControls = document.getElementById("cameraControls");
     const cameraPickerGroup = document.getElementById("cameraPickerGroup");
@@ -319,8 +493,8 @@
         scanToggleButton.hidden = controlsHidden;
         scanToggleButton.disabled = scannerSwitchInProgress;
         scanToggleButton.innerHTML = scannerRunning
-            ? '<i class="fa-solid fa-circle-stop" aria-hidden="true"></i><span>Stop scanning</span>'
-            : '<i class="fa-solid fa-play" aria-hidden="true"></i><span>Start scanning</span>';
+            ? '<i class="fa-solid fa-circle-stop" aria-hidden="true"></i><span>' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stopScanningText)) + '</span>'
+            : '<i class="fa-solid fa-play" aria-hidden="true"></i><span>' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(startScanningText)) + '</span>';
     }
 
     function updateQrReaderVisibility() {
@@ -331,11 +505,53 @@
         qrReaderElement.hidden = isAppleMobileDevice() && !scannerRunning;
     }
 
+    function clearScannerInactivityTimer() {
+        if (!scannerInactivityTimeoutId) {
+            return;
+        }
+
+        window.clearTimeout(scannerInactivityTimeoutId);
+        scannerInactivityTimeoutId = 0;
+    }
+
+    function resetScannerInactivityTimer() {
+        clearScannerInactivityTimer();
+
+        if (!scannerRunning) {
+            return;
+        }
+
+        scannerInactivityTimeoutId = window.setTimeout(async () => {
+            scannerInactivityTimeoutId = 0;
+
+            if (!scannerRunning || scannerSwitchInProgress) {
+                return;
+            }
+
+            scannerSwitchInProgress = true;
+            updateScanToggleButton();
+
+            try {
+                await stopQrScanner();
+                scanResultElement.innerHTML = `
+                    <div class="alert alert-info alert-dismissible fade show" role="alert">
+                        ${similarProductsResources.scannerStoppedAfterInactivity}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${similarProductsResources.close}"></button>
+                    </div>`;
+            } catch (stopError) {
+                console.error("Unable to stop inactive QR scanner.", stopError);
+            } finally {
+                scannerSwitchInProgress = false;
+                updateScanToggleButton();
+            }
+        }, scannerInactivityTimeoutMs);
+    }
+
     function renderErrorMessage(message) {
         scanResultElement.innerHTML = `
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
                 ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
             </div>`;
     }
 
@@ -383,6 +599,9 @@
     function onScanSuccess(qrCodeMessage) {
         const now = Date.now();
 
+        // Keep the camera active while it is detecting QR codes, including duplicates.
+        resetScannerInactivityTimer();
+
         if (qrCodeMessage === lastScan && (now - lastScanTime) < 800) {
             return;
         }
@@ -392,8 +611,8 @@
         renderLookupResult(qrCodeMessage);
     }
 
-    function onScanError(errorMessage) {
-        console.warn(`QR Code scan error: ${errorMessage}`);
+    function onScanError() {
+        // Html5Qrcode calls this for each frame without a QR code; it is expected, not an error.
     }
 
     function ensureAppleQrElements() {
@@ -676,6 +895,8 @@
     }
 
     async function stopAppleQrScanner() {
+        clearScannerInactivityTimer();
+
         if (appleQrAnimationFrameId) {
             window.cancelAnimationFrame(appleQrAnimationFrameId);
             appleQrAnimationFrameId = 0;
@@ -719,6 +940,7 @@
         scannerRunning = true;
         updateScanToggleButton();
         updateQrReaderVisibility();
+        resetScannerInactivityTimer();
         appleQrAnimationFrameId = window.requestAnimationFrame(() => {
             tickAppleQrScanner();
         });
@@ -825,6 +1047,8 @@
     }
 
     async function stopQrScanner() {
+        clearScannerInactivityTimer();
+
         if (isAppleMobileDevice()) {
             await stopAppleQrScanner();
             return;
@@ -859,6 +1083,7 @@
         scannerRunning = true;
         updateScanToggleButton();
         updateQrReaderVisibility();
+        resetScannerInactivityTimer();
         scheduleCameraTuning();
 
         if (typeof selectedValue === "string" && selectedValue.length > 0) {
@@ -949,7 +1174,7 @@
         console.error("Unable to start QR scanner.", lastStartError);
         updateScanToggleButton();
         updateQrReaderVisibility();
-        renderErrorMessage("Unable to start QR scanner. Please refresh the page and allow camera access.");
+        renderErrorMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(qrScannerStartErrorText)));
     }
 
     async function switchQrCamera(cameraId) {
@@ -965,7 +1190,7 @@
             await startQrScannerWithSource(cameraId, cameraId);
         } catch (switchError) {
             console.error("Unable to switch QR camera.", switchError);
-            renderErrorMessage("Unable to switch camera. Please try a different camera.");
+            renderErrorMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(qrCameraSwitchErrorText)));
         } finally {
             scannerSwitchInProgress = false;
             updateScanToggleButton();
@@ -996,7 +1221,7 @@
             await startQrScanner();
         } catch (toggleError) {
             console.error("Unable to toggle QR scanner.", toggleError);
-            renderErrorMessage("Unable to change scanner state. Please try again.");
+            renderErrorMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(qrScannerStateErrorText)));
         } finally {
             scannerSwitchInProgress = false;
             updateScanToggleButton();

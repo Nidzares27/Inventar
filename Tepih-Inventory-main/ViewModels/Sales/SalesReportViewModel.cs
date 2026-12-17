@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Inventar.ViewModels.Sales
 {
@@ -20,7 +20,8 @@ namespace Inventar.ViewModels.Sales
         public decimal Price { get; set; }
         public bool PerM2 { get; set; }
         public bool IsDirectSaleProduct { get; set; }
+        public bool IsProductDisabled { get; set; }
         [Range(0, 100)]
-        public int? Rabat { get; set; }
+        public decimal? Rabat { get; set; }
     }
 }

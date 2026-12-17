@@ -8,6 +8,11 @@ namespace Inventar.ViewModels.Inventory
         [StringLength(50)]
         public string Name { get; set; } = string.Empty;
 
+        [StringLength(20)]
+        public string? ProductNumber { get; set; }
+
+        public bool IsLaterProduct { get; set; }
+
         [Range(0, 999999999)]
         public decimal Price { get; set; }
 

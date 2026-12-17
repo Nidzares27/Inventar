@@ -3,16 +3,72 @@
 @model ScannedProductsOverviewViewModel
 @{
     var isAddingToExistingSale = (bool?)ViewBag.IsAddingToExistingSale ?? false;
+    var isAddingToExistingReservation = (bool?)ViewBag.IsAddingToExistingReservation ?? false;
+    var hasLiveCartDisplay = (bool?)ViewBag.HasLiveCartDisplay ?? false;
     var useLargeRoleTableText = User.IsInRole("employee");
+    var showFinancialColumns = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var buyerNames = ViewBag.BuyerNames as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var buyerOptionRowsJson = System.Text.Json.JsonSerializer.Serialize(buyerNames.Select(name => new { fullName = name }));
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var createBuyerText = resourceManager.GetString("CreateBuyer") ?? "Create buyer";
+    var newBuyerNameText = resourceManager.GetString("NewBuyerName") ?? "New buyer name";
+    var selectBuyerNameText = resourceManager.GetString("SelectBuyerName") ?? "Select or create a buyer name.";
+    var invalidDiscountedPriceText = resourceManager.GetString("InvalidDiscountedPrice") ?? "Discounted price cannot be greater than the original price.";
+    var confirmReservationText = resourceManager.GetString("ConfirmReservation") ?? "Confirm Reservation";
+    var noResultsText = Inventar.Resources.Resource.NoResultsFound;
     var orderedProducts = (Model.Products ?? Enumerable.Empty<ScannedProductViewModel>())
         .OrderBy(item => item.Name ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
-        .ThenBy(item => item.Model ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
-        .ThenBy(item => item.Color ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.ProductNumber ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
         .ThenBy(item => item.Width ?? int.MaxValue)
         .ThenBy(item => item.Length ?? int.MaxValue)
-        .ThenBy(item => item.ProductNumber ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(item => item.Price)
+        .ThenBy(item => item.Rabat ?? 0)
         .ThenBy(item => item.IsDzakSale ? 1 : 0)
         .ThenBy(item => item.LineId ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+    var productNameHasMultipleNumbers = orderedProducts
+        .GroupBy(item => (item.Name ?? string.Empty).Trim(), System.StringComparer.CurrentCultureIgnoreCase)
+        .ToDictionary(
+            group => group.Key,
+            group => group
+                .Select(item => (item.ProductNumber ?? string.Empty).Trim())
+                .Distinct(System.StringComparer.CurrentCultureIgnoreCase)
+                .Count() > 1,
+            System.StringComparer.CurrentCultureIgnoreCase);
+    var productRows = orderedProducts
+        // Different prices remain separate; one discount belongs to the whole displayed product group.
+        .GroupBy(item => new
+        {
+            Name = (item.Name ?? string.Empty).Trim().ToUpperInvariant(),
+            ProductNumber = (item.ProductNumber ?? string.Empty).Trim().ToUpperInvariant(),
+            item.Width,
+            item.Length,
+            item.PerM2,
+            item.PoMjeri,
+            item.Price,
+            item.IsDzakSale,
+            item.IsDirectSaleProduct
+        })
+        .Select(group => new
+        {
+            Product = group.First(),
+            Products = group.ToList(),
+            Quantity = group.Sum(item => item.Quantity),
+            M2Total = group.Sum(item => item.M2Total ?? 0m),
+            PriceTotal = group.Sum(item => item.PriceTotal),
+            Rabat = group.Select(item => item.Rabat ?? 0).DefaultIfEmpty().Max(),
+            LineIds = string.Join(",", group
+                .Select(item => item.LineId)
+                .Where(lineId => !string.IsNullOrWhiteSpace(lineId))
+                .Distinct())
+        })
+        .OrderBy(row => row.Product.Name ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(row => row.Product.ProductNumber ?? string.Empty, System.StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(row => row.Product.Width ?? int.MaxValue)
+        .ThenBy(row => row.Product.Length ?? int.MaxValue)
+        .ThenBy(row => row.Product.Price)
+        .ThenBy(row => row.Product.IsDzakSale ? 1 : 0)
         .ToList();
 }
 
@@ -22,94 +78,126 @@
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
         @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
-<form asp-action="ScannedProductsToBePurchased" method="post" onsubmit="return validateForm()" class="scanned-purchase-form">
+<form id="scannedPurchaseConfirmationForm" asp-action="ScannedProductsToBePurchased" method="post" onsubmit="return validateForm()" class="scanned-purchase-form">
     <input type="hidden" class="form-control" asp-for="PurchaseTime" />
+    <input type="hidden" asp-for="SubmissionToken" />
     <div class="form-group">
         <div class="row g-3 scanned-purchase-form__row">
-            <div class="col-sm-6 scanned-purchase-form__name-col">
-                <label for="FullName">@Inventar.Resources.Resource.FullName</label>
+            <div class="col-sm-12 scanned-purchase-form__name-col">
                 @if (isAddingToExistingSale)
                 {
+                    <label for="FullName">@Inventar.Resources.Resource.FullName</label>
                     <input type="text" id="FullName" class="form-control input-locked" asp-for="FullName" required autocomplete="off" readonly />
                 }
                 else
                 {
-                    <input type="text" id="FullName" class="form-control" asp-for="FullName" required autocomplete="off" />
+                    <div class="row g-2 scanned-purchase-form__buyer-row">
+                        <div class="col-8">
+                            <label for="buyerFullNameSearch">@Inventar.Resources.Resource.FullName</label>
+                            <div class="inventar-filter-combobox" data-buyer-combobox="fullName">
+                                <input type="hidden" id="FullName" name="FullName" value="@Model.FullName" />
+                                <input id="buyerFullNameSearch"
+                                       type="text"
+                                       value="@Model.FullName"
+                                       class="form-control inventar-filter-combobox__input"
+                                       autocomplete="off" />
+                                <div class="inventar-filter-combobox__menu" data-combobox-menu hidden>
+                                    <div class="inventar-filter-combobox__options" data-combobox-options></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-4 scanned-purchase-form__create-buyer-col">
+                            <button id="openCreateBuyerModal" type="button" class="btn btn-outline-primary scanned-purchase-form__create-buyer-button">
+                                @createBuyerText
+                            </button>
+                        </div>
+                    </div>
                 }
             </div>
-            <div class="col-sm-6 scanned-purchase-form__payment-col">
-                <div class="row" style="height:100%; display:none">
-                    <div class="form-check col" style="display: flex; align-items: center;">
-                        <input class="form-check-input" type="radio" name="PlannedPaymentType" asp-for="PlannedPaymentType" value="Cash" id="cash">
-                        <label class="form-check-label" for="cash" style="padding-left:1rem">
-                            @Inventar.Resources.Resource.Cash
-                        </label>
+        </div>
+        <div id="buyerSelectionMessage" class="alert alert-danger mt-2 mb-0" role="alert" hidden></div>
+    </div>
+    <div class="d-flex align-items-center justify-content-between gap-3 mt-3 scanned-purchase-form__confirmation-actions">
+        <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.ConfirmPurchase</button>
+        @if (!isAddingToExistingSale && !isAddingToExistingReservation)
+        {
+            <button type="submit" name="confirmationMode" value="reservation" class="btn btn-info text-white">
+                @confirmReservationText
+            </button>
+        }
+    </div>
+</form>
+
+@if (!isAddingToExistingSale)
+{
+    <div class="modal fade create-buyer-modal" id="createBuyerModal" tabindex="-1" aria-labelledby="createBuyerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="createBuyerForm">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="createBuyerModalLabel">@createBuyerText</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Close"></button>
                     </div>
-                    <div class="form-check col" style="display: flex; align-items: center;">
-                        <input class="form-check-input" type="radio" name="PlannedPaymentType" asp-for="PlannedPaymentType" value="Virman" id="virman">
-                        <label class="form-check-label" for="virman" style="padding-left:1rem">
-                            Virman
-                        </label>
+                    <div class="modal-body">
+                        <label for="newBuyerFullName" class="form-label">@newBuyerNameText</label>
+                        <input id="newBuyerFullName" name="fullName" type="text" class="form-control" maxlength="50" autocomplete="off" required />
+                        <div id="createBuyerError" class="alert alert-danger mt-3 mb-0" role="alert" hidden></div>
                     </div>
-                    <div class="form-check col" style="display: flex; align-items: center;">
-                        <input class="form-check-input" type="radio" name="PlannedPaymentType" asp-for="PlannedPaymentType" value="Waiting" id="waiting" checked>
-                        <label class="form-check-label" for="waiting" style="padding-left:1rem">
-                            @Inventar.Resources.Resource.Waiting
-                        </label>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Inventar.Resources.Resource.Close</button>
+                        <button type="submit" class="btn btn-primary">@createBuyerText</button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
-        <div id="suggestions" style="border-style: groove;"></div>
     </div>
-    <button type="submit" class="btn btn-primary">@Inventar.Resources.Resource.ConfirmPurchase</button>
-</form>
-<div class="scanned-purchase-table-zoom">
+}
+<div class="scanned-purchase-table-zoom @(showFinancialColumns ? "scanned-purchase-table-zoom--financial" : string.Empty)">
 <table id="productTable" class="table table-hover table-striped table--mobile-large-text @(useLargeRoleTableText ? "inventory-table--role-larger-text" : string.Empty)">
     <thead>
         <tr>
             <th scope="col">@Inventar.Resources.Resource.Name</th>
-            <th scope="col">Model</th>
-            <th scope="col">@Inventar.Resources.Resource.Size</th>
-            <th scope="col">@Inventar.Resources.Resource.Color</th>
-@*             @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")))
+            @if (showFinancialColumns)
             {
                 <th scope="col">@Inventar.Resources.Resource.Price</th>
+                <th scope="col">Rabat %</th>
+                <th scope="col">€ - %</th>
             }
-            else
-            {
-                <th style="display:none" scope="col">@Inventar.Resources.Resource.Price</th>
-            } *@
-            <th style="display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")" scope="col">Rabat %</th>
-            <th style="display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")" scope="col">@Inventar.Resources.Resource.Price</th>
+            <th scope="col">@Inventar.Resources.Resource.Size</th>
             <th scope="col">@Inventar.Resources.Resource.Quantity</th>
-            <th style="display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")" scope="col">@Inventar.Resources.Resource.PriceTotal</th>
+            @if (showFinancialColumns)
+            {
+                <th scope="col">@Inventar.Resources.Resource.PriceTotal</th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach (var item in orderedProducts)
+        @foreach (var row in productRows)
         {
+            var item = row.Product;
+            var showProductNumber = !string.IsNullOrWhiteSpace(item.Name) &&
+                !string.IsNullOrWhiteSpace(item.ProductNumber) &&
+                productNameHasMultipleNumbers.TryGetValue(item.Name.Trim(), out var hasMultipleProductNumbers) &&
+                hasMultipleProductNumbers;
             <tr data-perm2="@item.PerM2"
                 data-po-mjeri="@item.PoMjeri"
-                data-direct-sale="@item.IsDirectSaleProduct"
-                data-direct-total="@(item.DirectSaleOriginalTotal?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")"
-                data-line-id="@item.LineId"
-                data-product-id="@item.Id"
+                data-line-ids="@row.LineIds"
                 data-length="@(item.Length?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")"
-                data-m2-total="@(item.M2Total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")"
+                data-m2-total="@row.M2Total.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                 class="@(item.IsDzakSale ? "scanned-purchase-row--dzak" : string.Empty)">
                 <td>
-                    @item.Name
+                    @item.Name@(showProductNumber ? $" ({item.ProductNumber})" : string.Empty)
                     @if (item.IsDirectSaleProduct)
                     {
                         <div class="small text-warning-emphasis">@Inventar.Resources.Resource.TemporaryProduct</div>
@@ -117,7 +205,8 @@
                     @if (item.IsDzakSale)
                     {
                         <div class="small text-muted">@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</div>
-                        var warehouseAmounts = item.DzakAllocations
+                        var warehouseAmounts = row.Products
+                            .SelectMany(product => product.DzakAllocations ?? new List<DzakAllocationItemViewModel>())
                             .Where(allocation => allocation.SelectedAmount > 0)
                             .GroupBy(allocation => string.IsNullOrWhiteSpace(allocation.Warehouse) ? "--" : allocation.Warehouse)
                             .Select(group => $"{group.Key}: {group.Sum(allocation => allocation.SelectedAmount)}")
@@ -128,9 +217,36 @@
                         }
                     }
                 </td>
-                <td>
-                    @item.Model
-                </td>
+                @if (showFinancialColumns)
+                {
+                    <td>
+                        <input type="number"
+                               style="width:5rem"
+                               class="price"
+                               value="@item.Price.ToString("0.00", CultureInfo.InvariantCulture)"
+                               min="0"
+                               step="0.01"
+                               required>
+                    </td>
+                    <td>
+                        <input type="number"
+                               style="width:5rem"
+                               class="rabat"
+                               value="@row.Rabat.ToString("0.00", CultureInfo.InvariantCulture)"
+                               min="0"
+                               max="100" step="0.01">
+                    </td>
+                    <td>
+                        <input type="number"
+                               style="width:5rem"
+                               class="priceWithRabat"
+                               value="@Inventar.Utils.DecimalPrecision.Round(item.Price * (1m - row.Rabat / 100m)).ToString("0.00", CultureInfo.InvariantCulture)"
+                               min="0"
+                               step="0.01"
+                               data-invalid-discount-message="@invalidDiscountedPriceText">
+                        <div class="invalid-feedback">@invalidDiscountedPriceText</div>
+                    </td>
+                }
                 @if (item.PerM2 || (!item.PerM2 && (item.Width != null && item.Length != null)))
                 {
                     <td style="white-space: nowrap">
@@ -141,49 +257,42 @@
                 {
                     <td style="white-space: nowrap"></td>
                 }
-                <td>
-                    @item.Color
-                </td>
-                <td style="display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")">
-                    <input type="number"
-                           style="width:5rem"
-                           class="rabat"
-                           value="@item.Rabat"
-                           min="0"
-                           max="100">
-                </td>
-                <td style="display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")">
-                    <input type="number"
-                           style="width:5rem"
-                           class="price"
-                           value="@item.Price.ToString("0.00", CultureInfo.InvariantCulture)"
-                           min="0"
-                           step="0.01"
-                           required>
-                </td>
-                <td id="quantity-@item.LineId" class="quantity">
-                    @item.Quantity
+                <td class="quantity">
+                    @row.Quantity
                     @if (item.IsDirectSaleProduct)
                     {
                         <div class="small text-muted">@Inventar.Resources.Resource.FixedQuantity</div>
                     }
                 </td>
-                <td id="priceTotal-@item.LineId" class="priceTotal" style="color:@(item.PerM2 ? "green" : "black"); display:@(User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("superadmin")) ? "table-cell" : "none")">
-                    @item.PriceTotal.ToString("0.00", CultureInfo.InvariantCulture) €
-                </td>
+                @if (showFinancialColumns)
+                {
+                    <td class="priceTotal" style="color:@(item.PerM2 ? "green" : "black")">
+                        @row.PriceTotal.ToString("0.00", CultureInfo.InvariantCulture) €
+                    </td>
+                }
             </tr>
         }
     </tbody>
 </table>
+@if (!showFinancialColumns)
+{
+    <div class="d-none" aria-hidden="true">
+        @foreach (var row in productRows)
+        {
+            <span class="priceTotal" data-line-ids="@row.LineIds">@row.PriceTotal.ToString("0.00", CultureInfo.InvariantCulture)</span>
+        }
+    </div>
+}
 </div>
-<div class="d-flex justify-content-between align-items-center mt-2">
+<div class="d-flex justify-content-between align-items-center mt-2 scanned-purchase-page__footer">
     <div>
         <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-md-start">
             <button id="printPurchasePdf" type="button" class="btn btn-primary">@Inventar.Resources.Resource.PrintPDF</button>
             <button id="createExcel" type="button" class="btn btn-success">@Inventar.Resources.Resource.Excel</button>
         </div>
     </div>
-    <div style="text-align: right;">
+    <div class="d-flex flex-wrap justify-content-end gap-3" style="text-align: right;">
+        <strong>@Inventar.Resources.Resource.TotalQuantity: @productRows.Sum(row => row.Quantity)</strong>
         <strong>@Inventar.Resources.Resource.Total: <span id="totalPrice">0</span>€</strong>
     </div>
 </div>
@@ -192,6 +301,30 @@
     <strong>@Inventar.Resources.Resource.Total: <span id="totalPrice">0</span>€</strong>
 </div> *@
 </div>
+
+<script>
+    // Returning from the scanner keeps the current temporary prices once. Remove the
+    // marker from the address bar so a browser refresh performs the normal reset.
+    (function () {
+        const currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.get("preservePrices") !== "true") {
+            return;
+        }
+
+        currentUrl.searchParams.delete("preservePrices");
+        const query = currentUrl.searchParams.toString();
+        history.replaceState(null, "", `${currentUrl.pathname}${query ? `?${query}` : ""}${currentUrl.hash}`);
+    })();
+</script>
+@if (hasLiveCartDisplay)
+{
+    <script>
+        // Keep the temporary TV session alive while the final cart is being reviewed.
+        window.setInterval(() => {
+            fetch('/InventoryItem/SyncLiveCartDisplay', { method: 'POST' }).catch(() => { });
+        }, 10000);
+    </script>
+}
 
 @using System.Text.Json
 @{
@@ -225,8 +358,160 @@
         padding-left: 2rem;
     }
 
-    input{
-        border: 2px solid #111 !important;
+    .scanned-purchase-page {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .scanned-purchase-page > h2 {
+        margin: 0.35rem 0 1rem;
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.025em;
+        text-align: center;
+    }
+
+    .scanned-purchase-page > :not(.scanned-purchase-table-zoom):not(.modal) {
+        margin-right: 0.75rem;
+        margin-left: 0.75rem;
+    }
+
+    .scanned-purchase-form {
+        padding: 1rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 0.85rem;
+        background: linear-gradient(135deg, #fbfefd, #edf7f4);
+        box-shadow: 0 0.3rem 0.8rem rgb(15 71 61 / 0.08);
+    }
+
+    .scanned-purchase-page label,
+    .create-buyer-modal label {
+        color: #075f46;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .scanned-purchase-page .form-control,
+    .create-buyer-modal .form-control,
+    .scanned-purchase-page #productTable input {
+        border: 1px solid #c9d9dc !important;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f8f7);
+        color: #1f2937;
+        font-family: inherit;
+        font-weight: 650;
+        text-align: center;
+    }
+
+    .scanned-purchase-page .form-control:focus,
+    .create-buyer-modal .form-control:focus,
+    .scanned-purchase-page #productTable input:focus {
+        border-color: #12b886 !important;
+        box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 0.16);
+    }
+
+    .scanned-purchase-page .btn,
+    .create-buyer-modal .btn {
+        border-radius: 0.65rem;
+        font-family: inherit;
+        font-weight: 750;
+        letter-spacing: 0.01em;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .scanned-purchase-page .btn:hover:not(:disabled),
+    .create-buyer-modal .btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 0.25rem 0.55rem rgb(15 71 61 / 0.14);
+    }
+
+    .scanned-purchase-page .btn-primary,
+    .create-buyer-modal .btn-primary {
+        border-color: #08795a;
+        background: linear-gradient(135deg, #0b8b67, #07674d);
+    }
+
+    .scanned-purchase-page #printPurchasePdf {
+        border-color: #d9480f;
+        background: linear-gradient(135deg, #f08c00, #e8590c);
+        color: #fff;
+        box-shadow: 0 0.24rem 0.56rem rgb(217 72 15 / 0.23);
+    }
+
+    .scanned-purchase-page #printPurchasePdf:hover:not(:disabled),
+    .scanned-purchase-page #printPurchasePdf:focus-visible:not(:disabled) {
+        border-color: #c2410c;
+        background: linear-gradient(135deg, #e67700, #d9480f);
+        color: #fff;
+    }
+
+    .scanned-purchase-page .btn-success {
+        border-color: #16895e;
+        background: linear-gradient(135deg, #29a874, #14764e);
+    }
+
+    .scanned-purchase-table-zoom {
+        overflow: hidden;
+        border-top: 1px solid #cfe0dd;
+        border-bottom: 1px solid #cfe0dd;
+        background: linear-gradient(135deg, #fbfefd, #edf7f4);
+        box-shadow: 0 0.3rem 0.8rem rgb(15 71 61 / 0.08);
+    }
+
+    .scanned-purchase-page #productTable {
+        margin-bottom: 0;
+        color: #263238;
+        font-family: inherit;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .scanned-purchase-page #productTable thead th {
+        border-color: #c8dfda;
+        background: linear-gradient(135deg, #dff4ed, #edf5f6);
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.015em;
+        vertical-align: middle;
+    }
+
+    .scanned-purchase-page #productTable td {
+        border-color: #d4e4e1;
+        background-color: rgb(255 255 255 / 0.82);
+        vertical-align: middle;
+    }
+
+    .scanned-purchase-page #productTable tbody tr:nth-child(even):not(.scanned-purchase-row--dzak) td {
+        background-color: #f3faf8;
+    }
+
+    .create-buyer-modal .modal-content {
+        overflow: hidden;
+        border: 1px solid #c9ded9;
+        border-radius: 0.9rem;
+        background: linear-gradient(135deg, #fbfefd, #eef8f5);
+        box-shadow: 0 1rem 2.75rem rgb(15 71 61 / 0.22);
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .create-buyer-modal .modal-header,
+    .create-buyer-modal .modal-footer {
+        border-color: #d3e4e0;
+    }
+
+    .create-buyer-modal .modal-header {
+        background: linear-gradient(135deg, #e1f4ee, #f4fbfa);
+    }
+
+    .create-buyer-modal .modal-title {
+        color: #075f46;
+        font-weight: 800;
+        letter-spacing: 0.02em;
     }
 
     .input-locked {
@@ -244,28 +529,37 @@
             background-color: #ffe6e6;
         }
 
-    #suggestions {
-        border: 1px solid #ccc;
-        max-width: 300px;
-        display: none;
-        position: absolute;
-        background: white;
-        z-index: 1000;
+    .scanned-purchase-form__create-buyer-col {
+        display: flex;
+        align-items: end;
     }
 
-    .suggestion-item {
-        padding: 8px;
-        cursor: pointer;
+    .scanned-purchase-form__create-buyer-button {
+        width: 100%;
     }
 
-        .suggestion-item:hover {
-            background: #007bff;
-            color: white;
-        }
+    .scanned-purchase-form__confirmation-actions .is-submitting {
+        cursor: wait;
+        opacity: .65;
+    }
 
     @@media (max-width: 768px) {
         .scanned-purchase-page {
             overflow-x: hidden;
+        }
+
+        body:has(.scanned-purchase-page) > .container-fluid {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .scanned-purchase-page > :not(.scanned-purchase-table-zoom):not(.modal) {
+            margin-right: 0.6rem;
+            margin-left: 0.6rem;
+        }
+
+        .scanned-purchase-form {
+            padding: 0.75rem;
         }
 
         .scanned-purchase-form__name-col,
@@ -274,31 +568,43 @@
             padding-left: calc(var(--bs-gutter-x) * .5);
         }
 
+        .scanned-purchase-form__create-buyer-button {
+            white-space: normal;
+        }
+
         .scanned-purchase-table-zoom {
             zoom: 0.60;
         }
 
-        .container-fluid {
-            padding-right: 0;
-            padding-left: 0;
+        .scanned-purchase-table-zoom--financial {
+            zoom: 0.54;
         }
 
         #productTable {
             margin-bottom: 0.75rem;
         }
 
-        .d-flex.justify-content-between.align-items-center.mt-2 {
+        .scanned-purchase-page__footer {
             flex-direction: column;
             align-items: stretch !important;
             gap: 0.75rem;
         }
 
-        .d-flex.justify-content-between.align-items-center.mt-2 > div {
+        .scanned-purchase-page__footer > div {
             text-align: center !important;
         }
 
-        .d-flex.justify-content-between.align-items-center.mt-2 .btn {
+        .scanned-purchase-page__footer > div:first-child {
             width: 100%;
+        }
+
+        .scanned-purchase-page__footer > div:first-child > div {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .scanned-purchase-page__footer > div:first-child .btn {
+            width: 80%;
         }
     }
 </style>
@@ -318,21 +624,25 @@
         return Number.isFinite(parsedValue) ? parsedValue : 0;
     }
 
+    function formatDecimalInput(input, maximumValue) {
+        const value = Math.max(0, Math.min(maximumValue ?? Number.MAX_VALUE, parseUiNumber(input.value)));
+        input.value = value.toFixed(2);
+    }
+
     function calculateLengthFactor(lengthValue) {
         const normalizedLength = Math.max(parseUiNumber(lengthValue), 100);
         return normalizedLength / 100;
     }
 
-    function calculateRowBaseTotal(row, price, quantity, m2Total) {
-        const perM2 = row.dataset.perm2 === "True";
-        const poMjeri = row.dataset.poMjeri === "True";
+    function calculateProductBaseTotal(product, price) {
+        const quantity = parseUiNumber(product.Quantity);
 
-        if (poMjeri) {
-            return price * calculateLengthFactor(row.dataset.length) * quantity;
+        if (product.PoMjeri) {
+            return price * calculateLengthFactor(product.Length) * quantity;
         }
 
-        if (perM2) {
-            return price * m2Total;
+        if (product.PerM2) {
+            return price * parseUiNumber(product.M2Total);
         }
 
         return price * quantity;
@@ -346,93 +656,107 @@
         document.getElementById("totalPrice").textContent = sum.toFixed(2);
     }
 
-    function calculateTotalWithRabat() {
-        let sum = 0;
-        let priceTotals = document.querySelectorAll(".priceTotal");
-        let rabats = document.querySelectorAll(".rabat");
-        let pm2s = document.querySelectorAll("tr[data-perm2]");
-        let prices = document.querySelectorAll(".price");
-        let quantitys = document.querySelectorAll(".quantity");
-
-        for (let i = 0; i < priceTotals.length; i++) {
-            let row = pm2s[i];
-            let priceTotal = parseUiNumber(priceTotals[i].textContent);
-            let rabat = parseUiNumber(rabats[i].value);
-            let price = parseUiNumber(prices[i].value);
-            let quantity = parseInt(quantitys[i].textContent);
-            let m2Total = parseUiNumber(row.dataset.m2Total || "0");
-            let totalPrice = calculateRowBaseTotal(row, price, quantity, m2Total);
-
-            if (rabat) {
-                let rbt = rabat / 100;
-                totalPrice -= rbt * totalPrice;
-                sum += totalPrice;
-            } else {
-                sum += priceTotal;
-            }
-
-            priceTotals[i].textContent = totalPrice.toFixed(2) + "€";
-        }
-        document.getElementById("totalPrice").textContent = sum.toFixed(2);
-    }
-
     calculateTotal();
     document.addEventListener("DOMContentLoaded", function () {
-        function updateRow(row) {
-            let priceInput = row.querySelector(".price");
-            let rabatInput = row.querySelector(".rabat");
+        function getProductsForRow(row) {
+            const lineIds = (row.dataset.lineIds || "")
+                .split(",")
+                .filter(Boolean);
 
-            let price = parseUiNumber(row.querySelector(".price").value);
-            let quantity = parseInt(row.querySelector(".quantity").textContent) || 0;
-            let m2Total = parseUiNumber(row.dataset.m2Total || "0");
-            let rabat = parseInt(row.querySelector(".rabat").value);
+            return productsForExport.filter(product => lineIds.includes(product.LineId));
+        }
 
-            // Basic validation
+        function setDiscountedPriceValidity(priceInput, discountedPriceInput, allowEmpty) {
+            const hasValue = discountedPriceInput.value.trim() !== "";
+            const price = parseUiNumber(priceInput.value);
+            const discountedPrice = parseUiNumber(discountedPriceInput.value);
+            const isValid = (allowEmpty && !hasValue) ||
+                (hasValue && price >= 0 && discountedPrice >= 0 && discountedPrice <= price);
+            const message = discountedPriceInput.dataset.invalidDiscountMessage || "";
+
+            discountedPriceInput.classList.toggle("is-invalid", !isValid);
+            discountedPriceInput.setCustomValidity(isValid ? "" : message);
+            return isValid;
+        }
+
+        function updateRow(row, source) {
+            const priceInput = row.querySelector(".price");
+            const rabatInput = row.querySelector(".rabat");
+            const discountedPriceInput = row.querySelector(".priceWithRabat");
+            let price = parseUiNumber(priceInput.value);
+
+            if (rabatInput.value && (!/^\d+(?:\.\d{0,2})?$/.test(rabatInput.value) || Number(rabatInput.value) > 100)) {
+                rabatInput.classList.add("is-invalid");
+                return;
+            }
+            rabatInput.classList.remove("is-invalid");
+            let rabat = Math.max(0, Math.min(100, parseUiNumber(rabatInput.value) || 0));
+
             if (isNaN(price) || price < 0) {
                 priceInput.classList.add("is-invalid");
-                return; // skip update if invalid
+                return;
             } else {
                 priceInput.classList.remove("is-invalid");
             }
 
-            let totalPrice = calculateRowBaseTotal(row, price, quantity, m2Total);
+            if (source === "discountedPrice") {
+                let discountedPrice = parseUiNumber(discountedPriceInput.value);
+                if (!setDiscountedPriceValidity(priceInput, discountedPriceInput, false)) {
+                    return;
+                }
 
-            if (rabat) {
-                let rbt = rabat / 100;
-                totalPrice -= rbt * totalPrice;
+                if (price <= 0) {
+                    rabat = 0;
+                } else {
+                    rabat = Math.round(((price - discountedPrice) / price) * 10000) / 100;
+                }
+
+                rabatInput.value = rabat.toFixed(2);
+                discountedPriceInput.value = discountedPrice.toFixed(2);
+            } else {
+                discountedPriceInput.value = (price * (1 - rabat / 100)).toFixed(2);
+                setDiscountedPriceValidity(priceInput, discountedPriceInput, false);
             }
+
+            const products = getProductsForRow(row);
+            let totalPrice = 0;
+
+            products.forEach(function (product) {
+                const productTotal = calculateProductBaseTotal(product, price) * (1 - rabat / 100);
+                totalPrice += productTotal;
+
+                product.Rabat = rabat;
+                product.Price = price;
+                product.PriceTotal = productTotal;
+
+                if (product.IsDirectSaleProduct) {
+                    product.DirectSaleOriginalTotal = productTotal;
+                }
+            });
 
             row.querySelector(".priceTotal").textContent = totalPrice.toFixed(2) + "€";
-
             calculateTotal();
-                // --- Sync updated values into productsForExport array --- //
-            let lineId = row.dataset.lineId;
-            let p = productsForExport.find(x => x.LineId === lineId);
-
-            if (p) {
-                p.Rabat = rabat;
-                p.Price = price;
-                p.PriceTotal = Number(totalPrice.toFixed(2));
-
-                if (p.IsDirectSaleProduct) {
-                    p.DirectSaleOriginalTotal = p.PriceTotal;
-                }
-            }
-
-            saveToServer(row.dataset.lineId, price, rabat);
+            saveToServer(products, price, rabat);
         }
 
-        function saveToServer(lineId, price, rabat) {
-            let data = {
-                lineId: lineId,
-                price: Number(price),
-                rabat: Number(rabat),
-            };
+        function saveToServer(products, price, rabat) {
+            const lineIds = products
+                .map(product => product.LineId)
+                .filter(Boolean);
+
+            if (lineIds.length === 0) {
+                return;
+            }
 
             fetch('/InventoryItem/Update', {
                 method: 'POST',
+                keepalive: true,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
+                body: JSON.stringify({
+                    lineIds: lineIds,
+                    price: Number(price),
+                    rabat: Number(rabat)
+                })
             })
                 .then(response => response.json())
                 .then(data => {
@@ -446,56 +770,272 @@
         document.querySelectorAll("#productTable tbody tr").forEach(row => {
             row.querySelectorAll(".price,.rabat").forEach(input => {
                 input.addEventListener("input", function () {
-                    updateRow(row);
+                    updateRow(row, "priceOrRabat");
                 });
+
+                input.addEventListener("blur", function () {
+                    formatDecimalInput(input, input.classList.contains("rabat") ? 100 : undefined);
+                    updateRow(row, "priceOrRabat");
+                });
+            });
+
+            const discountedPriceInput = row.querySelector(".priceWithRabat");
+            discountedPriceInput?.addEventListener("input", function () {
+                setDiscountedPriceValidity(row.querySelector(".price"), discountedPriceInput, true);
+            });
+
+            discountedPriceInput?.addEventListener("blur", function () {
+                formatDecimalInput(discountedPriceInput);
+                updateRow(row, "discountedPrice");
             });
         });
     });
 </script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-    $(document).ready(function () {
-        $("#FullName").on("input", function () {
-            let query = $(this).val().trim();
-            if (query.length < 3) {
-                $("#suggestions").hide();
+    const buyerOptionRows = @Html.Raw(buyerOptionRowsJson);
+
+    function initializeBuyerPicker() {
+        const fullNameInput = document.getElementById("FullName");
+        const buyerSearchInput = document.getElementById("buyerFullNameSearch");
+        const buyerSelectionMessage = document.getElementById("buyerSelectionMessage");
+        const selectBuyerNameText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(selectBuyerNameText));
+        const scannedPurchaseForm = document.querySelector("form.scanned-purchase-form");
+        const applyCustomerRabatsUrl = '@Url.Action("ApplyCustomerProductRabats", "InventoryItem")';
+        let lastAppliedBuyerName = null;
+        let customerRabatRequestVersion = 0;
+
+        function normalizeBuyerName(value) {
+            return (value || "").trim().toLocaleUpperCase();
+        }
+
+        function showBuyerSelectionMessage(message) {
+            if (!buyerSelectionMessage) {
                 return;
             }
 
-            $.getJSON("/InventoryItem/SearchPeople", { query: query }, function (data) {
-                let suggestions = $("#suggestions");
-                suggestions.empty();
+            buyerSelectionMessage.textContent = message;
+            buyerSelectionMessage.hidden = false;
+        }
 
-                if (data.length === 0) {
-                    suggestions.hide();
+        function clearBuyerSelectionMessage() {
+            if (buyerSelectionMessage) {
+                buyerSelectionMessage.hidden = true;
+                buyerSelectionMessage.textContent = "";
+            }
+        }
+
+        async function applyCustomerRabatsForSelectedBuyer() {
+            if (!fullNameInput) {
+                return;
+            }
+
+            const customerFullName = fullNameInput.value.trim();
+            const normalizedCustomerFullName = normalizeBuyerName(customerFullName);
+            if (normalizedCustomerFullName === lastAppliedBuyerName) {
+                return;
+            }
+
+            lastAppliedBuyerName = normalizedCustomerFullName;
+            const requestVersion = ++customerRabatRequestVersion;
+            const formData = new FormData();
+            const antiforgeryToken = scannedPurchaseForm?.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            if (antiforgeryToken) {
+                formData.append("__RequestVerificationToken", antiforgeryToken);
+            }
+
+            formData.append("customerFullName", customerFullName);
+
+            try {
+                const response = await fetch(applyCustomerRabatsUrl, {
+                    method: "POST",
+                    body: formData,
+                    credentials: "same-origin"
+                });
+                const result = await response.json();
+                if (requestVersion !== customerRabatRequestVersion) {
                     return;
                 }
 
-                data.forEach(function (name) {
-                    suggestions.append(`<div class="suggestion-item">${name}</div>`);
-                });
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to apply customer rabats.");
+                }
 
-                suggestions.show();
+                window.applyCustomerRabatsToProductTable?.(result.lines);
+            } catch (error) {
+                if (requestVersion === customerRabatRequestVersion &&
+                    lastAppliedBuyerName === normalizedCustomerFullName) {
+                    lastAppliedBuyerName = null;
+                }
+
+                console.error("Applying customer rabats failed:", error);
+            }
+        }
+
+        function scheduleCustomerRabatApplication() {
+            window.setTimeout(function () {
+                const hasSelectedBuyer = commitUniqueBuyerSearch();
+                if (hasSelectedBuyer || !buyerSearchInput?.value.trim()) {
+                    applyCustomerRabatsForSelectedBuyer();
+                }
+            }, 160);
+        }
+
+        function commitUniqueBuyerSearch() {
+            if (!fullNameInput || !buyerSearchInput) {
+                return true;
+            }
+
+            const enteredName = buyerSearchInput.value.trim();
+            if (!enteredName) {
+                fullNameInput.value = "";
+                return false;
+            }
+
+            if (normalizeBuyerName(enteredName) === normalizeBuyerName(fullNameInput.value)) {
+                return true;
+            }
+
+            const exactMatch = buyerOptionRows.find(row =>
+                normalizeBuyerName(row.fullName) === normalizeBuyerName(enteredName));
+            const matchingRows = buyerOptionRows.filter(row =>
+                normalizeBuyerName(row.fullName).includes(normalizeBuyerName(enteredName)));
+            const resolvedName = exactMatch?.fullName ?? (matchingRows.length === 1 ? matchingRows[0].fullName : "");
+
+            if (!resolvedName) {
+                fullNameInput.value = "";
+                return false;
+            }
+
+            fullNameInput.value = resolvedName;
+            buyerSearchInput.value = resolvedName;
+            return true;
+        }
+
+        if (buyerSearchInput) {
+            window.InventarDependentDropdowns?.init({
+                formSelector: "form.scanned-purchase-form",
+                rows: buyerOptionRows,
+                emptyText: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(noResultsText)),
+                fields: [{
+                    key: "fullName",
+                    inputId: "buyerFullNameSearch",
+                    wrapperSelector: "[data-buyer-combobox=\"fullName\"]"
+                }]
             });
+
+            buyerSearchInput.addEventListener("input", clearBuyerSelectionMessage);
+            buyerSearchInput.addEventListener("blur", scheduleCustomerRabatApplication);
+            buyerSearchInput.addEventListener("keydown", function (event) {
+                if (event.key === "Enter") {
+                    scheduleCustomerRabatApplication();
+                }
+            });
+
+            const buyerOptionsContainer = buyerSearchInput
+                .closest("[data-buyer-combobox]")
+                ?.querySelector("[data-combobox-options]");
+            buyerOptionsContainer?.addEventListener("mousedown", function (event) {
+                if (event.target.closest(".inventar-filter-combobox__option")) {
+                    scheduleCustomerRabatApplication();
+                }
+            });
+            buyerOptionsContainer?.addEventListener("pointerup", function (event) {
+                if (event.target.closest(".inventar-filter-combobox__option")) {
+                    scheduleCustomerRabatApplication();
+                }
+            });
+        }
+
+        window.validateBuyerSelection = function () {
+            if (!buyerSearchInput || commitUniqueBuyerSearch()) {
+                clearBuyerSelectionMessage();
+                return true;
+            }
+
+            buyerSearchInput.classList.add("is-invalid");
+            showBuyerSelectionMessage(selectBuyerNameText);
+            return false;
+        };
+
+        const createBuyerModalElement = document.getElementById("createBuyerModal");
+        const openCreateBuyerModalButton = document.getElementById("openCreateBuyerModal");
+        const createBuyerForm = document.getElementById("createBuyerForm");
+        const newBuyerFullNameInput = document.getElementById("newBuyerFullName");
+        const createBuyerError = document.getElementById("createBuyerError");
+        const createBuyerModal = createBuyerModalElement && window.bootstrap
+            ? window.bootstrap.Modal.getOrCreateInstance(createBuyerModalElement)
+            : null;
+
+        openCreateBuyerModalButton?.addEventListener("click", function () {
+            if (newBuyerFullNameInput && buyerSearchInput?.value) {
+                newBuyerFullNameInput.value = buyerSearchInput.value;
+            }
+
+            if (createBuyerError) {
+                createBuyerError.hidden = true;
+                createBuyerError.textContent = "";
+            }
+
+            createBuyerModal?.show();
+            window.setTimeout(() => newBuyerFullNameInput?.focus(), 150);
         });
 
-        // Fill the input field when user clicks on a suggestion
-        $(document).on("click", ".suggestion-item", function () {
-            $("#FullName").val($(this).text());
-            $("#suggestions").hide();
-        });
+        createBuyerForm?.addEventListener("submit", async function (event) {
+            event.preventDefault();
 
-        // Hide suggestions if user clicks outside
-        $(document).click(function (e) {
-            if (!$(e.target).closest("#FullName, #suggestions").length) {
-                $("#suggestions").hide();
+            if (!newBuyerFullNameInput?.value.trim()) {
+                if (createBuyerError) {
+                    createBuyerError.textContent = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("BuyerNameRequired") ?? "Buyer name is required."));
+                    createBuyerError.hidden = false;
+                }
+                return;
+            }
+
+            try {
+                const response = await fetch("@Url.Action("CreateBuyer", "InventoryItem")", {
+                    method: "POST",
+                    body: new FormData(createBuyerForm)
+                });
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    if (createBuyerError) {
+                        createBuyerError.textContent = result.message || @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("ErrorCreatingBuyer") ?? "An error occurred while creating the buyer."));
+                        createBuyerError.hidden = false;
+                    }
+                    return;
+                }
+
+                fullNameInput.value = result.fullName;
+                buyerSearchInput.value = result.fullName;
+                buyerOptionRows.push({ fullName: result.fullName });
+                buyerSearchInput.classList.remove("is-invalid");
+                clearBuyerSelectionMessage();
+                createBuyerModal?.hide();
+                applyCustomerRabatsForSelectedBuyer();
+            } catch (error) {
+                console.error("Create buyer failed:", error);
+                if (createBuyerError) {
+                    createBuyerError.textContent = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("ErrorCreatingBuyer") ?? "An error occurred while creating the buyer."));
+                    createBuyerError.hidden = false;
+                }
             }
         });
-    });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeBuyerPicker, { once: true });
+    } else {
+        initializeBuyerPicker();
+    }
 </script>
 <script>
     function validateForm() {
         let valid = true;
+        if (window.validateBuyerSelection && !window.validateBuyerSelection()) {
+            valid = false;
+        }
+
         document.querySelectorAll(".price").forEach(input => {
             if (!input.value || parseUiNumber(input.value) < 0) {
                 input.classList.add("is-invalid");
@@ -505,14 +1045,107 @@
             }
         });
 
+        document.querySelectorAll(".priceWithRabat").forEach(input => {
+            const row = input.closest("tr");
+            const priceInput = row?.querySelector(".price");
+            const hasValue = input.value.trim() !== "";
+            const price = parseUiNumber(priceInput?.value);
+            const discountedPrice = parseUiNumber(input.value);
+            const discountedPriceIsValid = hasValue && price >= 0 && discountedPrice >= 0 && discountedPrice <= price;
+
+            input.classList.toggle("is-invalid", !discountedPriceIsValid);
+            input.setCustomValidity(discountedPriceIsValid ? "" : (input.dataset.invalidDiscountMessage || ""));
+            if (!discountedPriceIsValid) {
+                valid = false;
+            }
+        });
+
         return valid;
     }
+</script>
+<script>
+    document.getElementById("scannedPurchaseConfirmationForm")?.addEventListener("submit", function (event) {
+        const form = event.currentTarget;
+        if (form.dataset.submitting === "true") {
+            event.preventDefault();
+            return;
+        }
+
+        form.dataset.submitting = "true";
+        form.setAttribute("aria-busy", "true");
+        form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+            button.classList.add("is-submitting");
+            button.setAttribute("aria-disabled", "true");
+            button.style.pointerEvents = "none";
+        });
+    });
 </script>
 <script>
     // Prefilled client-side copies from server model (so you don't need to gather table DOM)
     const productsForExport = @Html.Raw(productsJson);
     const purchaseTimeForExport = @Html.Raw(purchaseTimeJson); // will be JSON Date if DateTime
     const scannedPurchaseResources = @Html.Raw(scannedPurchaseResourcesJson);
+
+    window.applyCustomerRabatsToProductTable = function (lineUpdates) {
+        const updatesByLineId = new Map((lineUpdates || []).map(update => [update.lineId, update]));
+
+        productsForExport.forEach(function (product) {
+            const update = updatesByLineId.get(product.LineId);
+            if (!update) {
+                return;
+            }
+
+            product.Rabat = update.rabat;
+            product.PriceTotal = update.priceTotal;
+
+            if (product.IsDirectSaleProduct) {
+                product.DirectSaleOriginalTotal = update.priceTotal;
+            }
+        });
+
+        document.querySelectorAll("#productTable tbody tr").forEach(function (row) {
+            const lineIds = (row.dataset.lineIds || "").split(",").filter(Boolean);
+            const products = productsForExport.filter(product => lineIds.includes(product.LineId));
+            if (products.length === 0) {
+                return;
+            }
+
+            const rabatInput = row.querySelector(".rabat");
+            if (rabatInput) {
+                rabatInput.value = Math.max(...products.map(product => Number(product.Rabat) || 0)).toFixed(2);
+            }
+
+            const priceWithRabatInput = row.querySelector(".priceWithRabat");
+            const priceInput = row.querySelector(".price");
+            if (priceWithRabatInput && priceInput && rabatInput) {
+                const price = parseUiNumber(priceInput.value);
+                const rabat = parseUiNumber(rabatInput.value);
+                priceWithRabatInput.value = (price * (1 - rabat / 100)).toFixed(2);
+                priceWithRabatInput.classList.remove("is-invalid");
+                priceWithRabatInput.setCustomValidity("");
+            }
+
+            const priceTotal = products.reduce((sum, product) => sum + parseUiNumber(product.PriceTotal), 0);
+            const priceTotalCell = row.querySelector(".priceTotal");
+            if (priceTotalCell) {
+                priceTotalCell.textContent = priceTotal.toFixed(2) + "€";
+            }
+        });
+
+        // Employees do not see Price/Rabat cells, so keep their hidden row totals in
+        // sync as well; the visible grand total is calculated from the updated lines.
+        document.querySelectorAll("[data-line-ids].priceTotal").forEach(function (priceTotalElement) {
+            const lineIds = (priceTotalElement.dataset.lineIds || "").split(",").filter(Boolean);
+            const priceTotal = productsForExport
+                .filter(product => lineIds.includes(product.LineId))
+                .reduce((sum, product) => sum + parseUiNumber(product.PriceTotal), 0);
+            priceTotalElement.textContent = priceTotal.toFixed(2);
+        });
+
+        const grandTotal = productsForExport
+            .reduce((sum, product) => sum + parseUiNumber(product.PriceTotal), 0);
+        document.getElementById("totalPrice").textContent = grandTotal.toFixed(2);
+    };
 
     function downloadBlobAsFile(blob, filename) {
         const url = window.URL.createObjectURL(blob);

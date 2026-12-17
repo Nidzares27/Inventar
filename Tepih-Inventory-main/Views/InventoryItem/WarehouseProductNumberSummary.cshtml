@@ -1,0 +1,290 @@
+@model Inventar.ViewModels.Inventory.WarehouseProductNumberSummaryViewModel
+@{
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var productNumberQuantityText = Inventar.Resources.Resource.ProductNumber + " + " + Inventar.Resources.Resource.QuantityOrM2;
+    var title = $"{Model.Warehouse} {productNumberQuantityText}";
+    var backAction = string.Equals(Model.Warehouse, Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.Ordinal)
+        ? "KasmirWarehouse"
+        : "NagradaWarehouse";
+    var piecesAbbreviation = Inventar.Resources.Resource.PiecesAbbreviation;
+    ViewData["Title"] = title;
+}
+
+<style>
+    .warehouse-product-number-summary-page {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .warehouse-product-number-summary__header {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .warehouse-product-number-summary__header h2 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        margin-bottom: 0;
+    }
+
+    .warehouse-product-number-summary__table-shell {
+        background: linear-gradient(145deg, #fbf8ff 0%, #f4faff 100%);
+        border: 1px solid #ddd0ee;
+        border-radius: 1rem;
+        box-shadow: 0 0.75rem 1.75rem rgba(87, 48, 126, 0.12);
+        padding: 0.65rem;
+    }
+
+    .warehouse-product-number-summary__table-shell .table-responsive {
+        background-color: #fff;
+        border: 2px solid #593873;
+        border-radius: 0.7rem;
+        box-shadow: 0 0.4rem 1rem rgba(87, 48, 126, 0.18);
+    }
+
+    #WarehouseProductNumberSummaryTable thead .dt-column-order {
+        display: none !important;
+    }
+
+    #WarehouseProductNumberSummaryTable th,
+    #WarehouseProductNumberSummaryTable td {
+        font-weight: 650;
+        letter-spacing: 0.01em;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    #WarehouseProductNumberSummaryTable thead th {
+        background: linear-gradient(135deg, #552b72 0%, #754796 100%);
+        border-color: rgba(255, 255, 255, 0.35) !important;
+        color: #fff;
+        font-weight: 800;
+    }
+
+    #WarehouseProductNumberSummaryTable tbody tr:hover > td {
+        background-color: #f4eaff;
+    }
+
+    .warehouse-product-number-summary__m2-value {
+        color: #198754;
+        font-weight: 800;
+    }
+
+    .warehouse-product-number-summary__actions {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+
+    .warehouse-product-number-summary__actions .btn {
+        border-radius: 0.78rem;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .warehouse-product-number-summary__actions .btn:hover,
+    .warehouse-product-number-summary__actions .btn:focus-visible {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
+    }
+
+    @@media (max-width: 768px) {
+        .warehouse-product-number-summary-page {
+            margin-left: -0.75rem;
+            margin-right: -0.75rem;
+            padding-left: 0;
+            padding-right: 0;
+            width: calc(100% + 1.5rem);
+        }
+
+        .warehouse-product-number-summary__header {
+            justify-content: center;
+            padding: 0 0.5rem;
+            text-align: center;
+        }
+
+        .warehouse-product-number-summary__header h2 {
+            font-size: 1.3rem;
+        }
+
+        .warehouse-product-number-summary__table-shell {
+            border-radius: 0;
+            padding: 0.25rem;
+        }
+
+        .warehouse-product-number-summary__table-shell .table-responsive {
+            border-radius: 0;
+        }
+
+        #WarehouseProductNumberSummaryTable th,
+        #WarehouseProductNumberSummaryTable td {
+            font-size: large;
+            padding-left: 0.28rem;
+            padding-right: 0.28rem;
+        }
+
+        .warehouse-product-number-summary__actions .btn {
+            font-size: larger;
+        }
+    }
+</style>
+
+<div class="container-fluid warehouse-product-number-summary-page">
+    <div class="warehouse-product-number-summary__header">
+        <h2>@title</h2>
+    </div>
+
+    <div class="warehouse-product-number-summary__table-shell">
+        <div class="table-responsive">
+            <table id="WarehouseProductNumberSummaryTable" class="table table-bordered stripe tabela mb-0">
+                <thead>
+                    <tr>
+                        <th class="d-none"></th>
+                        <th>@Inventar.Resources.Resource.ProductNumber</th>
+                        <th>@Inventar.Resources.Resource.QuantityOrM2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var productNumber in Model.ProductNumbers)
+                    {
+                        <tr>
+                            <td class="d-none" data-order="@(productNumber.HasM2Products ? "0" : "1")"></td>
+                            <td>@productNumber.ProductNumber</td>
+                            <td data-order="@(productNumber.IsM2Only
+                                ? productNumber.TotalM2.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                : productNumber.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                                @if (productNumber.IsM2Only)
+                                {
+                                    <span class="warehouse-product-number-summary__m2-value">@productNumber.TotalM2.ToString("0.00") m²</span>
+                                }
+                                else if (productNumber.IsUnitOnly)
+                                {
+                                    <span>@productNumber.Quantity @piecesAbbreviation</span>
+                                }
+                                else
+                                {
+                                    <span class="warehouse-product-number-summary__m2-value">@productNumber.TotalM2.ToString("0.00") m²</span>
+                                    <span> | @productNumber.Quantity @piecesAbbreviation</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="warehouse-product-number-summary__actions">
+        <a asp-action="ExportWarehouseProductNumberSummaryToExcel"
+           asp-route-warehouse="@Model.Warehouse"
+           asp-route-includeUnit="@Model.IncludeUnit"
+           asp-route-includeM2="@Model.IncludeM2"
+           class="btn btn-success">@Inventar.Resources.Resource.Excel</a>
+        <a asp-action="@backAction"
+           asp-route-includeUnit="@Model.IncludeUnit"
+           asp-route-includeM2="@Model.IncludeM2"
+           class="btn btn-secondary">@Inventar.Resources.Resource.BackToList</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const typeOrderColumnIndex = 0;
+            const productNumberColumnIndex = 1;
+
+            // Keep the browser table aligned with the natural server-side product-number order.
+            function compareProductNumbers(left, right) {
+                const leftValue = $('<div>').html(left).text().trim();
+                const rightValue = $('<div>').html(right).text().trim();
+                let leftIndex = 0;
+                let rightIndex = 0;
+
+                while (leftIndex < leftValue.length && rightIndex < rightValue.length) {
+                    const leftIsDigit = /\d/.test(leftValue[leftIndex]);
+                    const rightIsDigit = /\d/.test(rightValue[rightIndex]);
+
+                    if (leftIsDigit && rightIsDigit) {
+                        const leftStart = leftIndex;
+                        const rightStart = rightIndex;
+
+                        while (leftIndex < leftValue.length && /\d/.test(leftValue[leftIndex])) {
+                            leftIndex++;
+                        }
+
+                        while (rightIndex < rightValue.length && /\d/.test(rightValue[rightIndex])) {
+                            rightIndex++;
+                        }
+
+                        const leftDigits = leftValue.slice(leftStart, leftIndex);
+                        const rightDigits = rightValue.slice(rightStart, rightIndex);
+                        const leftSignificant = leftDigits.replace(/^0+/, '') || '0';
+                        const rightSignificant = rightDigits.replace(/^0+/, '') || '0';
+
+                        if (leftSignificant.length !== rightSignificant.length) {
+                            return leftSignificant.length - rightSignificant.length;
+                        }
+
+                        const numericComparison = leftSignificant.localeCompare(rightSignificant, undefined, { numeric: false });
+                        if (numericComparison !== 0) {
+                            return numericComparison;
+                        }
+
+                        if (leftDigits.length !== rightDigits.length) {
+                            return leftDigits.length - rightDigits.length;
+                        }
+
+                        continue;
+                    }
+
+                    const characterComparison = leftValue[leftIndex].localeCompare(
+                        rightValue[rightIndex],
+                        undefined,
+                        { sensitivity: 'accent' });
+                    if (characterComparison !== 0) {
+                        return characterComparison;
+                    }
+
+                    leftIndex++;
+                    rightIndex++;
+                }
+
+                return leftValue.length - rightValue.length;
+            }
+
+            $.fn.dataTable.ext.type.order['product-number-natural-asc'] = compareProductNumbers;
+            $.fn.dataTable.ext.type.order['product-number-natural-desc'] = function (left, right) {
+                return compareProductNumbers(right, left);
+            };
+
+            const table = $('#WarehouseProductNumberSummaryTable').DataTable({
+                paging: true,
+                pageLength: 50,
+                orderFixed: {
+                    pre: [[typeOrderColumnIndex, 'asc']]
+                },
+                order: [[productNumberColumnIndex, 'asc']],
+                columnDefs: [
+                    { targets: typeOrderColumnIndex, visible: false, searchable: false },
+                    { targets: productNumberColumnIndex, type: 'product-number-natural' }
+                ]
+            });
+
+            $('#WarehouseProductNumberSummaryTable thead .dt-column-order').remove();
+        });
+    </script>
+}

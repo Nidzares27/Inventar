@@ -8,8 +8,12 @@ public sealed class SaleEditSessionContext
     public List<int> ExistingSaleIds { get; set; } = new();
     public string CustomerFullName { get; set; } = string.Empty;
     public DateTime SaleTime { get; set; }
+    public DateTime? SaleDate { get; set; }
+    public bool IsGroupedByDay { get; set; }
     public string? PlannedPaymentType { get; set; }
     public string? ReturnToDetailsUrl { get; set; }
+    public bool IsReservation { get; set; }
+    public int? DailySalesCompletionId { get; set; }
 }
 
 public static class SaleEditSession

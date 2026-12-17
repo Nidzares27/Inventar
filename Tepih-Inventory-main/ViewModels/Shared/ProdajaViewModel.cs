@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Inventar.ViewModels.Shared
 {
@@ -20,11 +20,12 @@ namespace Inventar.ViewModels.Shared
         public decimal? M2Total { get; set; }
         public string Color { get; set; }
         [Range(0, 100)]
-        public int? Rabat { get; set; }
+        public decimal? Rabat { get; set; }
         public decimal Price { get; set; }
         public bool PerM2 { get; set; }
         public decimal PriceTotal { get; set; }
         public bool IsDirectSaleProduct { get; set; }
+        public bool IsProductDisabled { get; set; }
         public bool IsDzakSale { get; set; }
         [Range(0, int.MaxValue)]
         public int Quantity { get; set; }

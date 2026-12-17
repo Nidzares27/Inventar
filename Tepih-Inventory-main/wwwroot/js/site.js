@@ -1,7 +1,261 @@
 // Please see documentation at https://docs.microsoft.com/aspnet/core/client-side/bundling-and-minification
 // for details on configuring this project to bundle and minify static web assets.
 
-// Write your JavaScript code.
+// Table filters retain their existing handlers; suggestions are built only when opened.
+(function () {
+    var activeInput = null;
+    var activeOptions = [];
+    var menu = null;
+    var highlighted = -1;
+    var choosing = false;
+    var tableConstraints = new WeakMap();
+    var tableOptionRows = new WeakMap();
+
+    function targetFor(input) {
+        if (!(input instanceof HTMLInputElement) || input.disabled) return null;
+        if (input.id === 'generalPriceRabatsCustomerFilter') return { modal: true };
+        if (input.id === 'webCustomerNameFilter') return { table: input.closest('table'), column: 1 };
+        var table = input.closest('table');
+        var cell = input.closest('thead tr.filters th');
+        if (!table || !cell) return null;
+        var columnAttribute = input.dataset.columnIndex ?? cell.getAttribute('data-dt-column');
+        var column = columnAttribute !== null && columnAttribute !== undefined && /^\d+$/.test(columnAttribute)
+            ? Number(columnAttribute)
+            : Array.prototype.indexOf.call(cell.parentElement.children, cell);
+        var controller = document.body.dataset.controller;
+        var action = document.body.dataset.action;
+        var allowed = [];
+        switch (table.id) {
+            case 'TepisiTable': allowed = controller === 'storefrontcatalog' ? [2, 3, 4, 5] : [2, 3, 5, 6]; break;
+            case 'GroupedQRCodesTable': allowed = [1, 2, 3, 4]; break;
+            case 'DzakTable': allowed = [0, 1, 2, 3]; break;
+            // AllSales can hide Id and conditionally show the discounted-price column,
+            // so its Customer Full Name filter supplies its actual data-column index.
+            case 'SalesTable': allowed = action === 'index' ? [2] : [2, 3, 4, 5, 6, 14, 15]; break;
+            case 'DetailsTable': allowed = [1, 2, 3, 4]; break;
+            case 'PerProductsTable': allowed = table.querySelectorAll('thead tr.filters th').length === 8 ? [1, 2] : [2, 3, 4, 5]; break;
+            case 'detailsGroupedTable': allowed = [3, 4]; break;
+            case 'detailsUngroupedTable': allowed = []; break;
+            case 'PerDayTable': allowed = [1]; break;
+            case 'StorefrontOrdersTable': allowed = [2]; break;
+            case 'ClientsListTable': allowed = [0]; break;
+            case 'GeneralPricesTable': allowed = [0, 1]; break;
+        }
+        if ((table.id === 'detailsGroupedTable' || table.id === 'detailsUngroupedTable') && input.placeholder === 'Customer') return { table: table, column: column };
+        if (table.id === 'detailsGroupedTable' && (input.placeholder === 'Model' || input.placeholder === 'Color')) return { table: table, column: column };
+        if (table.id === 'detailsGroupedTable' || table.id === 'detailsUngroupedTable') return null;
+        return allowed.indexOf(column) >= 0 ? { table: table, column: column } : null;
+    }
+
+    function normalize(value) {
+        return (value || '').replace(/\s+/g, ' ').trim().toLocaleUpperCase();
+    }
+
+    function cellValue(cell) {
+        if (!cell) return '';
+        if (cell.dataset.filterValue !== undefined) return cell.dataset.filterValue;
+        if (!cell.querySelector('.small')) return cell.textContent;
+        var copy = cell.cloneNode(true);
+        copy.querySelectorAll('.small').forEach(function (label) { label.remove(); });
+        return copy.textContent;
+    }
+
+    function refreshConstraints(table) {
+        if (!table) return;
+        var constraints = [];
+        table.querySelectorAll('thead input[data-exact-filter-value]').forEach(function (input) {
+            var target = targetFor(input);
+            if (target && input.dataset.exactFilterValue) {
+                constraints.push({ input: input, column: target.column, value: normalize(input.dataset.exactFilterValue) });
+            }
+        });
+        tableConstraints.set(table, constraints);
+    }
+
+    function matchesConstraints(cells, constraints, excludedInput) {
+        return constraints.every(function (constraint) {
+            return constraint.input === excludedInput
+                || normalize(constraint.input.value) !== constraint.value
+                || normalize(cellValue(cells[constraint.column])) === constraint.value;
+        });
+    }
+
+    function optionRowValue(row, column) {
+        if (!row) return '';
+        var value = Array.isArray(row) ? row[column] : row[column] ?? row[String(column)];
+        return value === null || value === undefined ? '' : String(value);
+    }
+
+    function matchesOptionConstraints(row, constraints, excludedInput) {
+        return constraints.every(function (constraint) {
+            return constraint.input === excludedInput
+                || normalize(constraint.input.value) !== constraint.value
+                || normalize(optionRowValue(row, constraint.column)) === constraint.value;
+        });
+    }
+
+    function valuesFor(target) {
+        var values = new Map();
+        function add(value) {
+            value = (value || '').replace(/\s+/g, ' ').trim();
+            if (value && !values.has(value.toLocaleUpperCase())) values.set(value.toLocaleUpperCase(), value);
+        }
+        if (target.modal) {
+            document.querySelectorAll('#generalPriceRabatsTableBody tr[data-customer-full-name]').forEach(function (row) { add(row.dataset.customerFullName); });
+        } else if (target.table.id === 'webCustomerTable') {
+            target.table.querySelectorAll('tbody tr[data-customer-name]').forEach(function (row) { add(row.dataset.customerName); });
+        } else if (window.jQuery && $.fn.dataTable && $.fn.dataTable.isDataTable(target.table)) {
+            var settings = $(target.table).DataTable().settings()[0];
+            var constraints = tableConstraints.get(target.table) || [];
+            if (tableOptionRows.has(target.table)) {
+                tableOptionRows.get(target.table).forEach(function (row) {
+                    if (matchesOptionConstraints(row, constraints, activeInput)) add(optionRowValue(row, target.column));
+                });
+            } else {
+                settings.aoData.forEach(function (row) {
+                    if (row && row.anCells && matchesConstraints(row.anCells, constraints, activeInput)) add(cellValue(row.anCells[target.column]));
+                });
+            }
+        } else {
+            target.table.querySelectorAll('tbody tr').forEach(function (row) { if (row.cells[target.column]) add(cellValue(row.cells[target.column])); });
+        }
+        return Array.from(values.values()).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); });
+    }
+
+    function close() {
+        if (menu) menu.hidden = true;
+        if (activeInput) activeInput.setAttribute('aria-expanded', 'false');
+        activeInput = null;
+        highlighted = -1;
+    }
+
+    function choose(value) {
+        var input = activeInput;
+        if (!input) return;
+        var target = targetFor(input);
+        input.value = value;
+        if (value) input.dataset.exactFilterValue = value;
+        else delete input.dataset.exactFilterValue;
+        if (target?.table) refreshConstraints(target.table);
+        close();
+        choosing = true;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        choosing = false;
+        if (target?.table && window.jQuery && $.fn.dataTable?.isDataTable(target.table)) {
+            $(target.table).DataTable().draw();
+        }
+        input.focus();
+        close();
+    }
+
+    function render() {
+        if (!activeInput) return;
+        var query = activeInput.value.trim().toLocaleUpperCase();
+        var matches = activeOptions.filter(function (value) { return value.toLocaleUpperCase().includes(query); }).slice(0, 100);
+        menu.replaceChildren();
+        var clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'inventar-filter-combobox__option inventar-filter-combobox__option--clear';
+        clear.textContent = '\u2014';
+        clear.addEventListener('click', function () { choose(''); });
+        menu.appendChild(clear);
+        matches.forEach(function (value) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'inventar-filter-combobox__option';
+            button.textContent = value;
+            button.addEventListener('click', function () { choose(value); });
+            menu.appendChild(button);
+        });
+        var rect = activeInput.getBoundingClientRect();
+        var width = Math.min(Math.max(rect.width, 160), window.innerWidth - 8);
+        menu.style.left = Math.max(4, Math.min(rect.left, window.innerWidth - width - 4)) + 'px';
+        menu.style.top = Math.min(rect.bottom, window.innerHeight - 120) + 'px';
+        menu.style.width = width + 'px';
+        menu.hidden = false;
+        activeInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function openForEvent(event) {
+        var target = targetFor(event.target);
+        if (!target) { if (!menu || !menu.contains(event.target)) close(); return; }
+        activeInput = event.target;
+        activeOptions = valuesFor(target);
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.className = 'inventar-table-filter-menu';
+            menu.setAttribute('role', 'listbox');
+            menu.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            document.body.appendChild(menu);
+        }
+        activeInput.setAttribute('aria-expanded', 'true');
+        activeInput.setAttribute('aria-autocomplete', 'list');
+        render();
+    }
+    document.addEventListener('focusin', openForEvent);
+    document.addEventListener('click', function (event) {
+        if (event.target !== activeInput && event.target === document.activeElement) openForEvent(event);
+    });
+    document.addEventListener('input', function (event) {
+        if (!choosing && event.target instanceof HTMLInputElement && event.target.dataset.exactFilterValue) {
+            delete event.target.dataset.exactFilterValue;
+            var target = targetFor(event.target);
+            if (target?.table) refreshConstraints(target.table);
+        }
+        if (event.target === activeInput) { highlighted = -1; render(); }
+    }, true);
+    document.addEventListener('keydown', function (event) {
+        if (event.target !== activeInput || !menu || menu.hidden) return;
+        var buttons = menu.querySelectorAll('button');
+        if (event.key === 'Escape') { event.preventDefault(); close(); }
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            highlighted = Math.max(0, Math.min(buttons.length - 1, highlighted + (event.key === 'ArrowDown' ? 1 : -1)));
+            buttons.forEach(function (button, index) { button.classList.toggle('is-active', index === highlighted); });
+            buttons[highlighted]?.scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'Enter' && highlighted >= 0) { event.preventDefault(); buttons[highlighted]?.click(); }
+    });
+    document.addEventListener('pointerdown', function (event) { if (activeInput && event.target !== activeInput && !menu?.contains(event.target)) close(); });
+    window.addEventListener('scroll', function (event) { if (activeInput && event.target !== menu && !menu?.contains(event.target)) close(); }, true);
+    window.addEventListener('resize', close);
+
+    function markFilters(root) {
+        root.querySelectorAll('thead input, #generalPriceRabatsCustomerFilter').forEach(function (input) {
+            if (targetFor(input)) {
+                input.classList.add('inventar-table-filter-search');
+                input.setAttribute('aria-haspopup', 'listbox');
+                input.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        markFilters(document);
+        if (window.jQuery) {
+            if ($.fn.dataTable?.ext?.search) {
+                $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                    var constraints = tableConstraints.get(settings.nTable);
+                    var row = settings.aoData[dataIndex];
+                    return !constraints?.length || !row?.anCells || matchesConstraints(row.anCells, constraints, null);
+                });
+            }
+            $(document).on('init.dt', function (event, settings) {
+                if (settings && settings.nTable) markFilters(settings.nTable);
+            });
+        }
+    });
+
+    window.InventarTableFilterOptions = {
+        set: function (table, rows) {
+            if (table) {
+                tableOptionRows.set(table, Array.isArray(rows) ? rows : []);
+            }
+        },
+        refresh: function (table) {
+            refreshConstraints(table);
+        }
+    };
+})();
 (function () {
     function onNextFrame(callback) {
         if (typeof window.requestAnimationFrame !== 'function') {
@@ -17,14 +271,68 @@
     var pendingTasks = new Set();
     var taskMessages = new Map();
     var loaderInitialized = false;
-    var dataTableTrackingInitialized = false;
     var bootOverlayReleased = false;
-    var bootTrackingEnabled = true;
-    var dataTableSequence = 0;
     var defaultLoaderMessage = '';
+    var navigationStorageKey = 'inventar-navigation-pending';
+
+    function isLocalPageNavigation(anchor, event) {
+        if (!(anchor instanceof HTMLAnchorElement)
+            || event.defaultPrevented
+            || event.button !== 0
+            || event.metaKey
+            || event.ctrlKey
+            || event.shiftKey
+            || event.altKey
+            || anchor.target
+            || anchor.hasAttribute('download')
+            || anchor.matches('[data-bs-toggle], [data-bs-target], [data-toggle], [data-target], [data-no-loading]')) {
+            return false;
+        }
+
+        var href = anchor.getAttribute('href');
+        if (!href || href === '#' || href.startsWith('javascript:')) {
+            return false;
+        }
+
+        var destination;
+        try {
+            destination = new URL(anchor.href, window.location.href);
+        } catch {
+            return false;
+        }
+
+        if (destination.origin !== window.location.origin) {
+            return false;
+        }
+
+        // In-page anchors do not replace the page and therefore do not need the overlay.
+        return destination.pathname !== window.location.pathname
+            || destination.search !== window.location.search;
+    }
 
     function getBody() {
         return document.body instanceof HTMLElement ? document.body : null;
+    }
+
+    function markNavigationPending() {
+        try {
+            window.sessionStorage.setItem(navigationStorageKey, '1');
+        } catch {
+            // The outgoing-document overlay remains available when storage is blocked.
+        }
+    }
+
+    function consumeNavigationPending() {
+        var isPending = document.documentElement.classList.contains('inventar-navigation-pending');
+        document.documentElement.classList.remove('inventar-navigation-pending');
+
+        try {
+            window.sessionStorage.removeItem(navigationStorageKey);
+        } catch {
+            // Nothing else is required when storage is unavailable.
+        }
+
+        return isPending;
     }
 
     function getLoaderMessageElement() {
@@ -85,17 +393,12 @@
 
         if (!hasPendingTasks && !bootOverlayReleased) {
             bootOverlayReleased = true;
-            bootTrackingEnabled = false;
             body.classList.remove('inventar-navigation-loading');
         }
     }
 
     function beginTask(taskName, options) {
         if (!taskName) {
-            return null;
-        }
-
-        if (options && options.bootOnly && (!bootTrackingEnabled || bootOverlayReleased)) {
             return null;
         }
 
@@ -159,70 +462,159 @@
         return beginTask(taskName, { message: resolveExportMessage(normalizedType) });
     }
 
+    function waitForStablePageLayout(onStable) {
+        var quietPeriodMs = 900;
+        var maximumWaitMs = 10000;
+        var startedAt = performance.now();
+        var lastActivityAt = startedAt;
+        var lastSignature = '';
+        var completed = false;
+        var mutationObserver = null;
+        var resizeObserver = null;
+        var dataTableActivityNamespace = '.inventarLayoutStability';
+
+        function noteActivity() {
+            lastActivityAt = performance.now();
+        }
+
+        function getLayoutSignature() {
+            var elements = [document.body, document.querySelector('main')];
+            var layoutSensitiveElements = document.querySelectorAll('table, .dt-container, .dataTables_wrapper');
+
+            for (var index = 0; index < layoutSensitiveElements.length && index < 12; index += 1) {
+                elements.push(layoutSensitiveElements[index]);
+            }
+
+            return elements
+                .filter(function (element) { return element instanceof HTMLElement; })
+                .map(function (element) {
+                    var bounds = element.getBoundingClientRect();
+                    return [
+                        Math.round(bounds.left),
+                        Math.round(bounds.top),
+                        Math.round(bounds.width),
+                        Math.round(bounds.height),
+                        element.scrollWidth,
+                        element.scrollHeight
+                    ].join(',');
+                })
+                .concat([window.innerWidth, window.innerHeight, document.documentElement.scrollHeight])
+                .join('|');
+        }
+
+        function complete() {
+            if (completed) {
+                return;
+            }
+
+            completed = true;
+            mutationObserver?.disconnect();
+            resizeObserver?.disconnect();
+            window.removeEventListener('resize', noteActivity);
+
+            if (window.jQuery) {
+                window.jQuery(document).off(dataTableActivityNamespace);
+            }
+
+            onStable();
+        }
+
+        function checkForStability() {
+            var signature = getLayoutSignature();
+            if (signature !== lastSignature) {
+                lastSignature = signature;
+                noteActivity();
+            }
+
+            var now = performance.now();
+            if (now - lastActivityAt >= quietPeriodMs || now - startedAt >= maximumWaitMs) {
+                complete();
+                return;
+            }
+
+            window.requestAnimationFrame(checkForStability);
+        }
+
+        mutationObserver = new MutationObserver(noteActivity);
+        mutationObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true
+        });
+
+        if (typeof ResizeObserver === 'function') {
+            resizeObserver = new ResizeObserver(noteActivity);
+            resizeObserver.observe(document.documentElement);
+            resizeObserver.observe(document.body);
+        }
+
+        window.addEventListener('resize', noteActivity);
+        document.fonts?.ready?.then(noteActivity, noteActivity);
+
+        // DataTables can redraw after the window load event while it restores
+        // saved filters or applies responsive column widths. Treat each redraw
+        // as layout activity so the page stays hidden until it has settled.
+        if (window.jQuery) {
+            window.jQuery(document).on(
+                'init.dt' + dataTableActivityNamespace
+                + ' draw.dt' + dataTableActivityNamespace
+                + ' column-sizing.dt' + dataTableActivityNamespace
+                + ' responsive-resize.dt' + dataTableActivityNamespace,
+                noteActivity);
+        }
+
+        window.requestAnimationFrame(checkForStability);
+    }
+
     function initializeLoader() {
         if (loaderInitialized) {
             return;
         }
 
         loaderInitialized = true;
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                pendingTasks.delete('navigation');
+                taskMessages.delete('navigation');
+                pendingTasks.delete('navigation-arrival');
+                taskMessages.delete('navigation-arrival');
+                getBody()?.classList.remove('inventar-navigation-loading');
+                consumeNavigationPending();
+                updateLoaderMessage();
+
+                // Browser Back/Forward can restore a cached scanner or cart.
+                // Keep the same overlay in place while that restored view
+                // re-applies its responsive layout and client-side widgets.
+                var historyArrivalTask = beginTask('history-arrival');
+                waitForStablePageLayout(function () {
+                    finishTask(historyArrivalTask);
+                });
+            }
+        });
         captureDefaultLoaderMessage();
         updateLoaderMessage();
-        beginTask('window-load');
+        var navigationArrivalTask = consumeNavigationPending()
+            ? beginTask('navigation-arrival')
+            : null;
 
-        if (document.readyState === 'complete') {
-            finishTask('window-load');
-        } else {
-            window.addEventListener('load', function () {
-                finishTask('window-load');
-            }, { once: true });
-        }
-
-        if (document.readyState !== 'loading') {
+        if (!navigationArrivalTask) {
             syncBodyState();
-        } else {
-            document.addEventListener('DOMContentLoaded', function () {
-                syncBodyState();
-            }, { once: true });
-        }
-    }
-
-    function initializeDataTableTracking() {
-        if (dataTableTrackingInitialized || !(window.jQuery && $.fn && $.fn.dataTable)) {
             return;
         }
 
-        dataTableTrackingInitialized = true;
+        // Keep the outgoing overlay until the destination's responsive layout,
+        // fonts, and DataTables geometry stop changing.
+        var releaseNavigationArrival = function () {
+            waitForStablePageLayout(function () {
+                finishTask(navigationArrivalTask);
+            });
+        };
 
-        $(document).on('preInit.dt.inventarPageLoader', function (event, settings) {
-            if (!settings || settings._inventarPageLoaderTaskName) {
-                return;
-            }
-
-            var tableId = settings.sTableId || settings.nTable?.id || ('datatable-' + (++dataTableSequence));
-            var taskName = beginTask('datatable:' + tableId + ':' + (++dataTableSequence), { bootOnly: true });
-            if (!taskName) {
-                return;
-            }
-
-            settings._inventarPageLoaderTaskName = taskName;
-            settings._inventarPageLoaderFailSafe = window.setTimeout(function () {
-                finishTask(taskName);
-            }, 15000);
-        });
-
-        $(document).on('init.dt.inventarPageLoader', function (event, settings) {
-            if (!settings || !settings._inventarPageLoaderTaskName) {
-                return;
-            }
-
-            if (settings._inventarPageLoaderFailSafe) {
-                window.clearTimeout(settings._inventarPageLoaderFailSafe);
-            }
-
-            finishTask(settings._inventarPageLoaderTaskName);
-            delete settings._inventarPageLoaderTaskName;
-            delete settings._inventarPageLoaderFailSafe;
-        });
+        if (document.readyState === 'complete') {
+            releaseNavigationArrival();
+        } else {
+            window.addEventListener('load', releaseNavigationArrival, { once: true });
+        }
     }
 
     function showForNavigation() {
@@ -231,21 +623,68 @@
             return;
         }
 
-        bootTrackingEnabled = true;
         bootOverlayReleased = false;
+        markNavigationPending();
         body.classList.add('inventar-navigation-loading');
         beginTask('navigation');
     }
 
     window.InventarPageLoader = {
         initialize: initializeLoader,
-        initializeDataTableTracking: initializeDataTableTracking,
         beginTask: beginTask,
         finishTask: finishTask,
         showForNavigation: showForNavigation,
         beginExport: beginExport,
         finishExport: finishTask
     };
+
+    // Back-to-list links are ordinary local anchors in many views. Start the
+    // common overlay for every genuine in-app navigation instead of relying on
+    // individual views to remember data-loading="true".
+    document.addEventListener('click', function (event) {
+        var anchor = event.target instanceof Element
+            ? event.target.closest('a[href]')
+            : null;
+
+        if (isLocalPageNavigation(anchor, event)) {
+            showForNavigation();
+        }
+    }, true);
+
+    // Some switches navigate with window.location.assign rather than an
+    // anchor. Recording the transition here lets the destination show the
+    // overlay from its first paint even when a view-specific handler omitted it.
+    window.addEventListener('beforeunload', markNavigationPending);
+})();
+
+(function () {
+    function shouldUppercaseTextInput(input) {
+        if (!(input instanceof HTMLInputElement) || document.body?.dataset.controller === 'home') {
+            return false;
+        }
+
+        return input.type === 'text' || input.type === 'search';
+    }
+
+    document.addEventListener('input', function (event) {
+        const input = event.target;
+        if (!shouldUppercaseTextInput(input)) {
+            return;
+        }
+
+        const uppercaseValue = input.value.toUpperCase();
+        if (input.value === uppercaseValue) {
+            return;
+        }
+
+        const selectionStart = input.selectionStart;
+        const selectionEnd = input.selectionEnd;
+        input.value = uppercaseValue;
+
+        if (selectionStart !== null && selectionEnd !== null) {
+            input.setSelectionRange(selectionStart, selectionEnd);
+        }
+    });
 })();
 
 (function () {
@@ -295,6 +734,9 @@
 
     function resolveAvailableOptions(rows, states, targetKey, searchText) {
         var normalizedSearch = normalizeValue(searchText);
+        var targetState = states.find(function (state) {
+            return state.key === targetKey;
+        });
         var uniqueValues = new Map();
         var exactMatches = [];
         var partialMatches = [];
@@ -339,11 +781,15 @@
             }
         });
 
-        if (exactMatches.length > 0) {
+        if (exactMatches.length > 0 && (!targetState || targetState.preferExactMatch !== false)) {
             return sortValues(exactMatches);
         }
 
         if (normalizedSearch) {
+            if (targetState && targetState.preferExactMatch === false) {
+                return sortValues(exactMatches.concat(partialMatches));
+            }
+
             return sortValues(partialMatches);
         }
 
@@ -408,6 +854,7 @@
             if (!isStillValid) {
                 state.hiddenInput.value = '';
                 state.textInput.value = '';
+                state.hiddenInput.dispatchEvent(new Event('inventar-dropdown-selection', { bubbles: true }));
             }
         });
     }
@@ -416,6 +863,7 @@
         state.hiddenInput.value = value;
         state.textInput.value = value;
         clearInvalidSelections(state.key, rows, states);
+        state.hiddenInput.dispatchEvent(new Event('inventar-dropdown-selection', { bubbles: true }));
     }
 
     function tryCommitUniqueSearch(state, rows, states) {
@@ -423,6 +871,7 @@
         if (!searchText) {
             state.hiddenInput.value = '';
             state.textInput.value = '';
+            state.hiddenInput.dispatchEvent(new Event('inventar-dropdown-selection', { bubbles: true }));
             return true;
         }
 
@@ -488,6 +937,7 @@
                     hiddenInput: hiddenInput,
                     menu: menu,
                     optionsContainer: optionsContainer,
+                    preferExactMatch: field.preferExactMatch !== false,
                     availableOptions: [],
                     highlightedIndex: -1
                 };
@@ -539,10 +989,21 @@
 
         states.forEach(function (state) {
             state.textInput.addEventListener('focus', function () {
-                var searchText = normalizeValue(state.textInput.value) === normalizeValue(state.hiddenInput.value)
+                var hasCommittedValue = !!state.hiddenInput.value &&
+                    normalizeValue(state.textInput.value) === normalizeValue(state.hiddenInput.value);
+                var searchText = hasCommittedValue
                     ? ''
                     : state.textInput.value;
                 openDropdown(state, searchText);
+
+                if (config.selectExistingValueOnFocus === true && hasCommittedValue) {
+                    // Let a user replace a previous selection immediately by starting to type.
+                    window.requestAnimationFrame(function () {
+                        if (document.activeElement === state.textInput) {
+                            state.textInput.select();
+                        }
+                    });
+                }
             });
 
             state.textInput.addEventListener('input', function () {
@@ -1066,6 +1527,18 @@
 
 (function () {
     const restorableActionPattern = /\/[^/?]*(details|edit|delete)(\/|$|\?)/i;
+    const presentationFilterQueryParameters = new Set([
+        'includekasmir',
+        'includenagrada',
+        'includeunit',
+        'includem2'
+    ]);
+    const sharedFilterControlSelector = [
+        '.inventory-table__warehouse-filters input',
+        '.inventory-table__type-filters input',
+        '[data-warehouse-report-filters] input',
+        '[data-product-type-report-filters] input'
+    ].join(', ');
 
     function getSessionStorage() {
         try {
@@ -1085,9 +1558,22 @@
     }
 
     function getCurrentLocationKey() {
-        const path = (window.location.pathname || '').toLowerCase();
-        const search = window.location.search || '';
-        return `${path}${search}`;
+        try {
+            const currentUrl = new URL(window.location.href);
+            Array.from(currentUrl.searchParams.keys()).forEach(function (name) {
+                if (presentationFilterQueryParameters.has(name.toLowerCase())) {
+                    currentUrl.searchParams.delete(name);
+                }
+            });
+
+            const path = (currentUrl.pathname || '').toLowerCase();
+            const search = currentUrl.searchParams.toString();
+            return search ? `${path}?${search}` : path;
+        } catch {
+            const path = (window.location.pathname || '').toLowerCase();
+            const search = window.location.search || '';
+            return `${path}${search}`;
+        }
     }
 
     function getTableStorageKey(settings) {
@@ -1110,7 +1596,9 @@
         const seenElements = new Set();
 
         function pushControl(control) {
-            if (!(control instanceof HTMLElement) || seenElements.has(control)) {
+            if (!(control instanceof HTMLElement)
+                || seenElements.has(control)
+                || control.closest('[data-datatable-state-ignore="true"]')) {
                 return;
             }
 
@@ -1126,6 +1614,12 @@
             document
                 .querySelectorAll(`[data-datatable-target="${tableElement.id}"]`)
                 .forEach(pushControl);
+        }
+
+        // Warehouse/type fields live outside the table but control the same result set.
+        // A page with one DataTable can safely restore them as part of that table's state.
+        if (window.jQuery && $.fn?.dataTable && $.fn.dataTable.tables().length === 1) {
+            document.querySelectorAll(sharedFilterControlSelector).forEach(pushControl);
         }
 
         return tracked.map(function (control, index) {
@@ -1148,7 +1642,10 @@
             return control.checked;
         }
 
-        return control.value ?? '';
+        return {
+            value: control.value ?? '',
+            exactFilterValue: control.dataset?.exactFilterValue || null
+        };
     }
 
     function writeControlValue(control, value) {
@@ -1161,7 +1658,16 @@
             return;
         }
 
-        control.value = value ?? '';
+        const savedControlValue = value && typeof value === 'object' && !Array.isArray(value)
+            ? value
+            : { value: value ?? '', exactFilterValue: null };
+
+        control.value = savedControlValue.value ?? '';
+        if (savedControlValue.exactFilterValue) {
+            control.dataset.exactFilterValue = savedControlValue.exactFilterValue;
+        } else {
+            delete control.dataset.exactFilterValue;
+        }
     }
 
     function captureExtraControlState(tableElement) {
@@ -1186,6 +1692,15 @@
         control.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    function shouldRefreshControl(control) {
+        if (!(control instanceof HTMLElement)) {
+            return false;
+        }
+
+        return control.matches('thead tr.filters input[type="date"]')
+            || control.closest('[data-datatable-state-refresh="true"]') !== null;
+    }
+
     function restoreExtraControlState(tableElement, savedValues) {
         if (!tableElement || !savedValues || typeof savedValues !== 'object') {
             return;
@@ -1199,7 +1714,9 @@
             }
 
             writeControlValue(entry.control, savedValues[entry.key]);
-            restoredControls.push(entry.control);
+            if (shouldRefreshControl(entry.control)) {
+                restoredControls.push(entry.control);
+            }
         });
 
         if (restoredControls.length === 0) {
@@ -1255,6 +1772,10 @@
 
     function getPendingStatePath(storageKey) {
         return `${storageKey}::pending`;
+    }
+
+    function getSavedStatePath(storageKey) {
+        return `${storageKey}::saved`;
     }
 
     function cloneState(value) {
@@ -1317,12 +1838,52 @@
         return tableElement;
     }
 
+    function getSingleDataTableElement() {
+        if (!(window.jQuery && $.fn?.dataTable)) {
+            return null;
+        }
+
+        const tableElements = $.fn.dataTable.tables();
+        return tableElements.length === 1 && $.fn.dataTable.isDataTable(tableElements[0])
+            ? tableElements[0]
+            : null;
+    }
+
     function getCurrentStateFromSettings(settings) {
         if (!settings) {
             return null;
         }
 
         return cloneState(settings._inventarCurrentState) || null;
+    }
+
+    function saveCurrentDataTableState(tableElement, expectedReferrerPath) {
+        if (!tableElement || !(window.jQuery && $.fn?.dataTable) || !$.fn.dataTable.isDataTable(tableElement)) {
+            return;
+        }
+
+        const api = $(tableElement).DataTable();
+        if (!api) {
+            return;
+        }
+
+        if (api.state && typeof api.state.save === 'function') {
+            api.state.save();
+        }
+
+        const settings = api.settings()[0];
+        const state = getCurrentStateFromSettings(settings);
+        if (!state) {
+            return;
+        }
+
+        state._inventarExtraControls = captureExtraControlState(tableElement);
+        settings._inventarCurrentState = cloneState(state);
+        persistSavedState(settings, state);
+
+        if (expectedReferrerPath) {
+            persistPendingState(settings, state, expectedReferrerPath);
+        }
     }
 
     function persistPendingState(settings, state, expectedReferrerPath) {
@@ -1339,6 +1900,22 @@
             };
 
             storage.setItem(getPendingStatePath(getTableStorageKey(settings)), JSON.stringify(payload));
+        } catch {
+            // Ignore private mode/quota failures and fall back gracefully.
+        }
+    }
+
+    function persistSavedState(settings, state) {
+        const storage = getSessionStorage();
+        if (!storage || !state) {
+            return;
+        }
+
+        try {
+            storage.setItem(getSavedStatePath(getTableStorageKey(settings)), JSON.stringify({
+                state: state,
+                savedAtUtc: new Date().toISOString()
+            }));
         } catch {
             // Ignore private mode/quota failures and fall back gracefully.
         }
@@ -1373,6 +1950,25 @@
         }
     }
 
+    function loadSavedState(settings) {
+        const storage = getSessionStorage();
+        if (!storage) {
+            return null;
+        }
+
+        try {
+            const rawState = storage.getItem(getSavedStatePath(getTableStorageKey(settings)));
+            if (!rawState) {
+                return null;
+            }
+
+            const payload = JSON.parse(rawState);
+            return payload?.state || null;
+        } catch {
+            return null;
+        }
+    }
+
     function restoreColumnFilterInputs(tableElement, loadedState) {
         if (!tableElement || !loadedState?.columns) {
             return;
@@ -1393,6 +1989,10 @@
                 return;
             }
 
+            if (control instanceof HTMLInputElement && control.type === 'date') {
+                return;
+            }
+
             const columnState = loadedState.columns[columnIndex];
             const searchValue = columnState?.search?.search ?? '';
             if (typeof searchValue !== 'string') {
@@ -1400,6 +2000,23 @@
             }
 
             control.value = searchValue;
+        });
+    }
+
+    function persistAllDataTableStates() {
+        if (!(window.jQuery && $.fn?.dataTable)) {
+            return;
+        }
+
+        $.fn.dataTable.tables().forEach(function (tableElement) {
+            if (!$.fn.dataTable.isDataTable(tableElement)) {
+                return;
+            }
+
+            const api = $(tableElement).DataTable();
+            if (api?.state && typeof api.state.save === 'function') {
+                api.state.save();
+            }
         });
     }
 
@@ -1420,10 +2037,12 @@
                 stateSave: true,
                 stateDuration: -1,
                 stateSaveCallback: function (settings, data) {
-                    settings._inventarCurrentState = cloneState(data);
+                    const savedState = cloneState(data);
+                    settings._inventarCurrentState = savedState;
+                    persistSavedState(settings, savedState);
                 },
                 stateLoadCallback: function (settings) {
-                    const loadedState = loadPendingState(settings);
+                    const loadedState = loadPendingState(settings) || loadSavedState(settings);
                     if (loadedState) {
                         settings._inventarCurrentState = cloneState(loadedState);
                     }
@@ -1458,36 +2077,43 @@
                 }
                 restoreColumnFilterInputs(settings.nTable, loadedState);
 
+                // Dropdown filters retain their exact selected value separately from
+                // DataTables' text search. Rebuild those exact-match constraints.
+                window.InventarTableFilterOptions?.refresh?.(settings.nTable);
+                window.setTimeout(function () {
+                    api.draw(false);
+                }, 0);
+
                 schedulePagingRestore(api, loadedState);
             });
 
-            $(document).on('click.inventarState', 'table a[href]', function () {
+            $(document).on('input.inventarState change.inventarState',
+                'thead tr.filters input, thead tr.filters select, thead tr.filters textarea, ' + sharedFilterControlSelector,
+                function () {
+                    const tableElement = getOwningDataTableElement(this) || getSingleDataTableElement();
+                    saveCurrentDataTableState(tableElement);
+                });
+
+            // Capture warehouse/type changes before individual views can start a
+            // server-side reload. This preserves column filters and date ranges
+            // even when the view navigates immediately from its own change handler.
+            document.addEventListener('change', function (event) {
+                const control = event.target;
+                if (!(control instanceof HTMLElement) || !control.matches(sharedFilterControlSelector)) {
+                    return;
+                }
+
+                saveCurrentDataTableState(getOwningDataTableElement(control) || getSingleDataTableElement());
+            }, true);
+
+            $(document).on('click.inventarState', 'a[href]', function () {
                 const href = this.getAttribute('href');
                 if (!isRestorableActionUrl(href)) {
                     return;
                 }
 
-                const tableElement = getOwningDataTableElement(this);
-                if (!tableElement) {
-                    return;
-                }
-
-                const api = $(tableElement).DataTable();
-                if (!api) {
-                    return;
-                }
-
-                if (api.state && typeof api.state.save === 'function') {
-                    api.state.save();
-                }
-
-                const state = getCurrentStateFromSettings(api.settings()[0]);
-                if (!state) {
-                    return;
-                }
-
-                state._inventarExtraControls = captureExtraControlState(tableElement);
-                persistPendingState(api.settings()[0], state, getNormalizedPathname(href));
+                const tableElement = getOwningDataTableElement(this) || getSingleDataTableElement();
+                saveCurrentDataTableState(tableElement, getNormalizedPathname(href));
             });
 
             $(document).on('submit.inventarState', 'table form[action]', function () {
@@ -1496,30 +2122,391 @@
                     return;
                 }
 
-                const tableElement = getOwningDataTableElement(this);
-                if (!tableElement) {
-                    return;
-                }
-
-                const api = $(tableElement).DataTable();
-                if (!api) {
-                    return;
-                }
-
-                if (api.state && typeof api.state.save === 'function') {
-                    api.state.save();
-                }
-
-                const state = getCurrentStateFromSettings(api.settings()[0]);
-                if (!state) {
-                    return;
-                }
-
-                state._inventarExtraControls = captureExtraControlState(tableElement);
-                persistPendingState(api.settings()[0], state, getNormalizedPathname(action));
+                const tableElement = getOwningDataTableElement(this) || getSingleDataTableElement();
+                saveCurrentDataTableState(tableElement, getNormalizedPathname(action));
             });
+
+            window.addEventListener('pagehide', persistAllDataTableStates);
         }
     };
+
+    window.InventarDataTableState.persistAll = persistAllDataTableStates;
+})();
+
+(function () {
+    // Version two stores every column as a proportion of the table, rather than
+    // independent pixel widths that could make a table wider than its container.
+    const storagePrefix = 'inventar::datatable-column-widths-v2';
+    const minimumColumnWidth = 48;
+    const enabledTables = new WeakMap();
+
+    function supportsColumnResizing() {
+        return window.innerWidth > 768
+            && typeof window.matchMedia === 'function'
+            && window.matchMedia('(pointer: fine)').matches;
+    }
+
+    function getSessionStorage() {
+        try {
+            return window.sessionStorage;
+        } catch {
+            return null;
+        }
+    }
+
+    function getTableScope() {
+        const scope = document.body?.dataset?.datatableStateScope;
+        return scope && scope.trim()
+            ? encodeURIComponent(scope.trim().toLowerCase())
+            : 'anonymous';
+    }
+
+    function getStorageKey(tableElement) {
+        const path = (window.location.pathname || '').toLowerCase();
+        const tableId = tableElement.id || 'datatable';
+        return [storagePrefix, getTableScope(), path, tableId].join('::');
+    }
+
+    function getSavedWidths(tableElement) {
+        const storage = getSessionStorage();
+        if (!storage) {
+            return {};
+        }
+
+        try {
+            const savedWidths = JSON.parse(storage.getItem(getStorageKey(tableElement)) || '{}');
+            return savedWidths && typeof savedWidths === 'object' ? savedWidths : {};
+        } catch {
+            return {};
+        }
+    }
+
+    function saveWidths(tableElement, widths) {
+        const storage = getSessionStorage();
+        if (!storage) {
+            return;
+        }
+
+        try {
+            storage.setItem(getStorageKey(tableElement), JSON.stringify(widths));
+        } catch {
+            // Ignore unavailable storage and keep the resizing behavior functional.
+        }
+    }
+
+    function getHeaderCells(tableElement) {
+        const headerRow = tableElement.tHead?.rows?.[0];
+        return headerRow ? Array.from(headerRow.cells) : [];
+    }
+
+    function isResizableHeaderCell(headerCell) {
+        return headerCell
+            && headerCell.colSpan === 1
+            && headerCell.getClientRects().length > 0
+            && window.getComputedStyle(headerCell).display !== 'none';
+    }
+
+    function getResizableColumnIndexes(tableElement) {
+        return getHeaderCells(tableElement)
+            .map(function (headerCell, columnIndex) {
+                return isResizableHeaderCell(headerCell) ? columnIndex : null;
+            })
+            .filter(function (columnIndex) {
+                return Number.isInteger(columnIndex);
+            });
+    }
+
+    function getEffectiveMinimumColumnWidth(tableElement) {
+        const columnIndexes = getResizableColumnIndexes(tableElement);
+        const totalWidth = columnIndexes.reduce(function (sum, columnIndex) {
+            const headerCell = getHeaderCells(tableElement)[columnIndex];
+            return sum + (headerCell?.getBoundingClientRect().width || 0);
+        }, 0);
+
+        if (!columnIndexes.length || totalWidth <= 0) {
+            return minimumColumnWidth;
+        }
+
+        // Dense tables may have more columns than can all be 48px wide.
+        return Math.min(minimumColumnWidth, Math.max(24, totalWidth / columnIndexes.length));
+    }
+
+    function getColumnElement(tableElement, columnIndex) {
+        return tableElement.querySelector(`colgroup col[data-dt-column="${columnIndex}"]`)
+            || tableElement.querySelectorAll('colgroup col')[columnIndex]
+            || null;
+    }
+
+    function applyColumnWidth(tableElement, columnIndex, width, minimumWidth) {
+        const normalizedWidth = Math.max(minimumWidth, Math.round(Number(width) || 0));
+        const headerCell = getHeaderCells(tableElement)[columnIndex];
+        const columnElement = getColumnElement(tableElement, columnIndex);
+
+        if (headerCell) {
+            headerCell.style.width = `${normalizedWidth}px`;
+            headerCell.style.minWidth = `${normalizedWidth}px`;
+        }
+
+        if (columnElement) {
+            columnElement.style.width = `${normalizedWidth}px`;
+            columnElement.style.minWidth = `${normalizedWidth}px`;
+        }
+    }
+
+    function getCurrentColumnWidths(tableElement) {
+        const widths = {};
+        getResizableColumnIndexes(tableElement).forEach(function (columnIndex) {
+            const headerCell = getHeaderCells(tableElement)[columnIndex];
+            const width = headerCell?.getBoundingClientRect().width || 0;
+            if (width > 0) {
+                widths[columnIndex] = width;
+            }
+        });
+
+        return widths;
+    }
+
+    function normalizeWidths(widths) {
+        const totalWidth = Object.values(widths).reduce(function (sum, width) {
+            return sum + width;
+        }, 0);
+
+        if (totalWidth <= 0) {
+            return {};
+        }
+
+        return Object.fromEntries(Object.entries(widths).map(function ([columnIndex, width]) {
+            return [columnIndex, width / totalWidth];
+        }));
+    }
+
+    function lockTableLayout(tableElement, widths) {
+        const minimumWidth = getEffectiveMinimumColumnWidth(tableElement);
+        tableElement.classList.add('inventar-column-resize-locked');
+        tableElement.style.tableLayout = 'fixed';
+        tableElement.style.width = '100%';
+        tableElement.style.maxWidth = '100%';
+
+        Object.entries(widths).forEach(function ([columnIndex, width]) {
+            applyColumnWidth(tableElement, Number(columnIndex), width, minimumWidth);
+        });
+    }
+
+    function getResizePartner(tableElement, columnIndex) {
+        const columnIndexes = getResizableColumnIndexes(tableElement);
+        const currentPosition = columnIndexes.indexOf(columnIndex);
+        if (currentPosition < 0) {
+            return null;
+        }
+
+        return columnIndexes[currentPosition + 1]
+            ?? columnIndexes[currentPosition - 1]
+            ?? null;
+    }
+
+    function applySavedWidths(tableElement) {
+        const widths = getSavedWidths(tableElement);
+        const currentWidths = getCurrentColumnWidths(tableElement);
+        const columnIndexes = Object.keys(currentWidths);
+        if (!columnIndexes.length || !Object.keys(widths).length) {
+            return;
+        }
+
+        const savedRatios = {};
+        let ratioTotal = 0;
+        columnIndexes.forEach(function (columnIndex) {
+            const savedRatio = Number(widths[columnIndex]);
+            const ratio = Number.isFinite(savedRatio) && savedRatio > 0
+                ? savedRatio
+                : currentWidths[columnIndex];
+            savedRatios[columnIndex] = ratio;
+            ratioTotal += ratio;
+        });
+
+        const currentTotalWidth = Object.values(currentWidths).reduce(function (sum, width) {
+            return sum + width;
+        }, 0);
+        if (ratioTotal <= 0 || currentTotalWidth <= 0) {
+            return;
+        }
+
+        const restoredWidths = {};
+        columnIndexes.forEach(function (columnIndex) {
+            restoredWidths[columnIndex] = (savedRatios[columnIndex] / ratioTotal) * currentTotalWidth;
+        });
+
+        lockTableLayout(tableElement, restoredWidths);
+    }
+
+    function addResizeHandles(tableElement) {
+        const resizableColumnIndexes = getResizableColumnIndexes(tableElement);
+        const lastResizableColumnIndex = resizableColumnIndexes.at(-1);
+        getHeaderCells(tableElement).forEach(function (headerCell, columnIndex) {
+            if (!isResizableHeaderCell(headerCell) || columnIndex === lastResizableColumnIndex) {
+                headerCell.querySelector('.inventar-column-resize-handle')?.remove();
+                return;
+            }
+
+            if (headerCell.querySelector('.inventar-column-resize-handle')) {
+                return;
+            }
+
+            const handle = document.createElement('span');
+            handle.className = 'inventar-column-resize-handle';
+            handle.dataset.columnIndex = String(columnIndex);
+            handle.setAttribute('aria-hidden', 'true');
+            headerCell.appendChild(handle);
+        });
+    }
+
+    function scheduleSavedWidthApplication(tableElement) {
+        // DataTables can finish its automatic width calculation after initialization.
+        [0, 80, 220].forEach(function (delay) {
+            window.setTimeout(function () {
+                applySavedWidths(tableElement);
+            }, delay);
+        });
+    }
+
+    function enable(tableElement) {
+        if (!(tableElement instanceof HTMLTableElement)
+            || tableElement.dataset.columnResizing === 'false'
+            || !getHeaderCells(tableElement).length
+            || !supportsColumnResizing()) {
+            return;
+        }
+
+        if (enabledTables.has(tableElement)) {
+            addResizeHandles(tableElement);
+            scheduleSavedWidthApplication(tableElement);
+            return;
+        }
+
+        const state = {
+            widths: getSavedWidths(tableElement),
+            activeResize: null,
+            suppressHandleClickUntil: 0
+        };
+
+        enabledTables.set(tableElement, state);
+        tableElement.classList.add('inventar-column-resizable');
+        addResizeHandles(tableElement);
+        scheduleSavedWidthApplication(tableElement);
+
+        tableElement.addEventListener('pointerdown', function (event) {
+            const handle = event.target instanceof Element
+                ? event.target.closest('.inventar-column-resize-handle')
+                : null;
+            if (!handle || !tableElement.contains(handle) || event.button !== 0) {
+                return;
+            }
+
+            const columnIndex = Number(handle.dataset.columnIndex);
+            const partnerColumnIndex = getResizePartner(tableElement, columnIndex);
+            if (!Number.isInteger(columnIndex) || !Number.isInteger(partnerColumnIndex)) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            // Freeze the current distribution first, so changing two columns
+            // cannot increase the table's total width.
+            lockTableLayout(tableElement, getCurrentColumnWidths(tableElement));
+
+            const headerCell = getHeaderCells(tableElement)[columnIndex];
+            const partnerHeaderCell = getHeaderCells(tableElement)[partnerColumnIndex];
+            if (!headerCell || !partnerHeaderCell) {
+                return;
+            }
+
+            state.activeResize = {
+                columnIndex: columnIndex,
+                partnerColumnIndex: partnerColumnIndex,
+                startX: event.clientX,
+                startWidth: headerCell.getBoundingClientRect().width,
+                startPartnerWidth: partnerHeaderCell.getBoundingClientRect().width,
+                minimumWidth: getEffectiveMinimumColumnWidth(tableElement)
+            };
+
+            document.body.classList.add('inventar-column-resizing');
+        });
+
+        tableElement.addEventListener('click', function (event) {
+            const handle = event.target instanceof Element
+                ? event.target.closest('.inventar-column-resize-handle')
+                : null;
+            if (!handle || Date.now() > state.suppressHandleClickUntil) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+
+        window.addEventListener('pointermove', function (event) {
+            if (!state.activeResize) {
+                return;
+            }
+
+            const requestedDelta = event.clientX - state.activeResize.startX;
+            const minimumDelta = state.activeResize.minimumWidth - state.activeResize.startWidth;
+            const maximumDelta = state.activeResize.startPartnerWidth - state.activeResize.minimumWidth;
+            const delta = Math.min(maximumDelta, Math.max(minimumDelta, requestedDelta));
+
+            applyColumnWidth(
+                tableElement,
+                state.activeResize.columnIndex,
+                state.activeResize.startWidth + delta,
+                state.activeResize.minimumWidth);
+            applyColumnWidth(
+                tableElement,
+                state.activeResize.partnerColumnIndex,
+                state.activeResize.startPartnerWidth - delta,
+                state.activeResize.minimumWidth);
+        });
+
+        function finishResize() {
+            if (!state.activeResize) {
+                return;
+            }
+
+            state.widths = normalizeWidths(getCurrentColumnWidths(tableElement));
+            saveWidths(tableElement, state.widths);
+
+            state.activeResize = null;
+            state.suppressHandleClickUntil = Date.now() + 300;
+            document.body.classList.remove('inventar-column-resizing');
+        }
+
+        window.addEventListener('pointerup', finishResize);
+        window.addEventListener('pointercancel', finishResize);
+    }
+
+    function enableExistingTables() {
+        document.querySelectorAll('table').forEach(enable);
+    }
+
+    function initialize() {
+        if (window.__inventarColumnResizerInitialized) {
+            return;
+        }
+
+        window.__inventarColumnResizerInitialized = true;
+
+        if (window.jQuery && $.fn && $.fn.dataTable) {
+            $(document).on('init.dt.inventarColumnResizer', function (event, settings) {
+                enable(settings?.nTable);
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', enableExistingTables, { once: true });
+        } else {
+            enableExistingTables();
+        }
+    }
+
 })();
 
 (function () {
@@ -1527,7 +2514,11 @@
         return Array.from(document.querySelectorAll('.inventory-report-warehouse-filter'));
     }
 
-    function getWarehouseSelection() {
+    function getProductTypeFilterInputs() {
+        return Array.from(document.querySelectorAll('.inventory-report-product-type-filter'));
+    }
+
+    function getReportFilterSelection() {
         var filters = getWarehouseFilterInputs();
         var kasmirFilter = filters.find(function (input) {
             return input.dataset.warehouse === 'kasmir';
@@ -1535,14 +2526,23 @@
         var nagradaFilter = filters.find(function (input) {
             return input.dataset.warehouse === 'nagrada';
         });
+        var typeFilters = getProductTypeFilterInputs();
+        var unitFilter = typeFilters.find(function (input) {
+            return input.dataset.productType === 'unit';
+        });
+        var m2Filter = typeFilters.find(function (input) {
+            return input.dataset.productType === 'm2';
+        });
 
         return {
             includeKasmir: kasmirFilter ? kasmirFilter.checked : true,
-            includeNagrada: nagradaFilter ? nagradaFilter.checked : true
+            includeNagrada: nagradaFilter ? nagradaFilter.checked : true,
+            includeUnit: unitFilter ? unitFilter.checked : true,
+            includeM2: m2Filter ? m2Filter.checked : true
         };
     }
 
-    function synchronizeWarehouseFilters(selection) {
+    function synchronizeReportFilters(selection) {
         getWarehouseFilterInputs().forEach(function (input) {
             if (input.dataset.warehouse === 'kasmir') {
                 input.checked = selection.includeKasmir;
@@ -1552,14 +2552,26 @@
                 input.checked = selection.includeNagrada;
             }
         });
+
+        getProductTypeFilterInputs().forEach(function (input) {
+            if (input.dataset.productType === 'unit') {
+                input.checked = selection.includeUnit;
+            }
+
+            if (input.dataset.productType === 'm2') {
+                input.checked = selection.includeM2;
+            }
+        });
     }
 
     document.addEventListener('change', function (event) {
-        if (!(event.target instanceof HTMLInputElement) || !event.target.classList.contains('inventory-report-warehouse-filter')) {
+        if (!(event.target instanceof HTMLInputElement) ||
+            (!event.target.classList.contains('inventory-report-warehouse-filter') &&
+                !event.target.classList.contains('inventory-report-product-type-filter'))) {
             return;
         }
 
-        var selection = getWarehouseSelection();
+        var selection = getReportFilterSelection();
         if (event.target.dataset.warehouse === 'kasmir') {
             selection.includeKasmir = event.target.checked;
         }
@@ -1568,17 +2580,32 @@
             selection.includeNagrada = event.target.checked;
         }
 
-        synchronizeWarehouseFilters(selection);
+        if (event.target.dataset.productType === 'unit') {
+            selection.includeUnit = event.target.checked;
+        }
+
+        if (event.target.dataset.productType === 'm2') {
+            selection.includeM2 = event.target.checked;
+        }
+
+        if (!selection.includeUnit && !selection.includeM2) {
+            event.target.checked = true;
+            return;
+        }
+
+        synchronizeReportFilters(selection);
 
         var url = new URL(window.location.href);
         url.searchParams.set('includeKasmir', selection.includeKasmir.toString());
         url.searchParams.set('includeNagrada', selection.includeNagrada.toString());
+        url.searchParams.set('includeUnit', selection.includeUnit.toString());
+        url.searchParams.set('includeM2', selection.includeM2.toString());
         window.InventarPageLoader?.showForNavigation();
         window.location.assign(url.toString());
     });
 
     window.InventarWarehouseReportFilters = {
-        getSelection: getWarehouseSelection
+        getSelection: getReportFilterSelection
     };
 })();
 

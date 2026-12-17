@@ -26,6 +26,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Serilog;
 using Serilog.Events;
+using Serilog.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration
@@ -54,6 +55,14 @@ builder.Services.AddScoped<ITepihRepository, TepihRepository>();
 builder.Services.AddScoped<IKupacRepository, KupacRepository>();
 builder.Services.AddScoped<ISalesRepository, SalesRepository>();
 builder.Services.AddScoped<IPhotoService, PhotoService>();
+builder.Services.AddScoped<IQrLabelPdfService, QrLabelPdfService>();
+builder.Services.AddScoped<IProductCatalogPdfService, ProductCatalogPdfService>();
+builder.Services.AddScoped<BulkProductExcelService>();
+builder.Services.AddScoped<IBusinessAuditLogger, BusinessAuditLogger>();
+builder.Services.AddScoped<IAdminNotificationService, AdminNotificationService>();
+builder.Services.AddScoped<IRazorPartialRenderer, RazorPartialRenderer>();
+builder.Services.AddScoped<BusinessAuditSaveChangesInterceptor>();
+builder.Services.AddSingleton<ILiveCartDisplayService, LiveCartDisplayService>();
 builder.Services.AddScoped<IPlacanjeRepository, PlacanjeRepository>();
 builder.Services.AddScoped<IDugRepository, DugRepository>();
 builder.Services.AddTransient<IEmailSender, EmailSender>();
@@ -113,7 +122,7 @@ if (OperatingSystem.IsWindows() && protectKeysWithDpapi)
     dataProtectionBuilder.ProtectKeysWithDpapi();
 }
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
 {
     options.UseSqlServer(
         inventarConnectionString,
@@ -130,6 +139,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.EnableDetailedErrors();
         options.EnableSensitiveDataLogging();
     }
+
+    options.AddInterceptors(
+        serviceProvider.GetRequiredService<BusinessAuditSaveChangesInterceptor>());
 });
 
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
@@ -265,22 +277,34 @@ builder.Host.UseSerilog((context, services, configuration) =>
 {
     var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
     var defaultLevel = context.HostingEnvironment.IsDevelopment() ? LogEventLevel.Information : LogEventLevel.Warning;
+    var auditLogsDirectory = Path.Combine(context.HostingEnvironment.ContentRootPath, "AuditLogs");
+    Directory.CreateDirectory(auditLogsDirectory);
 
     configuration
         .MinimumLevel.Is(defaultLevel)
         .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
         .MinimumLevel.Override("System", LogEventLevel.Warning)
         .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        // Business audit events are intentionally informational, including in production.
+        .MinimumLevel.Override(BusinessAuditLogger.LoggerCategory, LogEventLevel.Information)
         .Enrich.FromLogContext()
         .Enrich.With(new UserEnricher(httpContextAccessor))
         .Enrich.WithProperty("Application", "Inventar.Admin")
-        .WriteTo.File(
-            path: "Logs/log-.txt",
-            rollingInterval: RollingInterval.Day,
-            retainedFileCountLimit: 30,
-            shared: true,
-            outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{UserName}] [{Application}] {Message:lj}{NewLine}{Exception}"
-        );
+        .WriteTo.Logger(applicationLogger => applicationLogger
+            .Filter.ByExcluding(Matching.FromSource(BusinessAuditLogger.LoggerCategory))
+            .WriteTo.File(
+                path: "Logs/log-.txt",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                shared: true,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{UserName}] [{Application}] {Message:lj}{NewLine}{Exception}"))
+        .WriteTo.Logger(auditLogger => auditLogger
+            .Filter.ByIncludingOnly(Matching.FromSource(BusinessAuditLogger.LoggerCategory))
+            .WriteTo.File(
+                path: Path.Combine(auditLogsDirectory, "audit-.txt"),
+                rollingInterval: RollingInterval.Day,
+                shared: true,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{UserName}] [{Application}] {Message:lj}{NewLine}{Exception}"));
 });
 
 var app = builder.Build();
@@ -291,6 +315,17 @@ if (args.Length == 1 && args[0].Equals("seeddata", StringComparison.OrdinalIgnor
 }
 
 var startupLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
+    startupLogger.LogCritical(
+        eventArgs.ExceptionObject as Exception,
+        "Unhandled process-level exception. IsTerminating: {IsTerminating}.",
+        eventArgs.IsTerminating);
+TaskScheduler.UnobservedTaskException += (_, eventArgs) =>
+{
+    startupLogger.LogError(eventArgs.Exception, "Unobserved task exception.");
+    eventArgs.SetObserved();
+};
+
 if (!app.Environment.IsDevelopment())
 {
     if (string.IsNullOrWhiteSpace(inventarConnectionString))

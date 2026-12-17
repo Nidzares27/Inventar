@@ -32,3 +32,208 @@
         margin-bottom:4rem;
     }
 }
+
+body:has(.home-login-page) {
+    background:
+        radial-gradient(circle at 12% 18%, rgb(207 179 122 / 0.23), transparent 26rem),
+        radial-gradient(circle at 86% 86%, rgb(183 150 91 / 0.18), transparent 28rem),
+        linear-gradient(135deg, #f8f5ee, #ece5d8);
+}
+
+.home-login-page {
+    display: grid;
+    min-height: calc(100vh - 11rem);
+    padding: clamp(1.5rem, 5vw, 4rem) 1rem;
+    place-items: center;
+    color: #292622;
+    font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.012em;
+}
+
+.home-login-page__card {
+    width: min(100%, 30rem);
+    padding: clamp(1.35rem, 4vw, 2.35rem);
+    border: 1px solid transparent;
+    border-radius: 1.1rem;
+    background: linear-gradient(145deg, rgb(255 255 253 / 0.12), rgb(248 244 235 / 0.1));
+    box-shadow: none;
+}
+
+.home-login-page__brand {
+    display: grid;
+    min-height: 10.5rem;
+    margin-bottom: 0.75rem;
+    place-items: center;
+}
+
+.home-login-page__logo {
+    display: block;
+    width: min(100%, 13.5rem);
+    height: auto;
+    filter: drop-shadow(0 0.45rem 0.55rem rgb(77 59 28 / 0.16));
+}
+
+.home-login-page__title {
+    margin: 0 0 1.5rem;
+    color: #24211e;
+    font-size: clamp(1.35rem, 4vw, 1.85rem);
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    text-align: center;
+}
+
+.home-login-page__alert {
+    margin-bottom: 1.1rem;
+    border-color: #e1b7af;
+    border-radius: 0.75rem;
+    background: #fff3f0;
+    color: #862d20;
+}
+
+.home-login-page__form-wrap {
+    margin-top: 0.4rem;
+}
+
+.home-login-page__field {
+    margin-bottom: 1.1rem;
+}
+
+.home-login-page__field label {
+    display: block;
+    margin-right: 0;
+    margin-bottom: 0.4rem;
+    color: #5e4a25;
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: 0.02em;
+}
+
+.home-login-page .form-control {
+    min-height: 2.85rem;
+    margin-top: 0;
+    border: 1px solid #d8c9ac;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #fffefb, #f7f1e7);
+    color: #292622;
+    font-family: inherit;
+    font-size: 1rem !important;
+    font-weight: 650;
+    line-height: 1.5 !important;
+    letter-spacing: 0.01em;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.home-login-page .form-control:focus {
+    border-color: #b18f4f;
+    background: #fffefb;
+    box-shadow: 0 0 0 0.22rem rgb(177 143 79 / 0.18);
+}
+
+.home-login-page .text-danger {
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.home-login-page__actions {
+    display: flex;
+    justify-content: center;
+    margin: 1.5rem 0 0;
+}
+
+.home-login-page__submit {
+    min-width: 9.5rem;
+    padding: 0.62rem 1.35rem;
+    border: 1px solid #302a20;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #3a3328, #171411);
+    box-shadow: 0 0.32rem 0.7rem rgb(40 33 23 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    color: #f8e8c5;
+    font-family: inherit;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.home-login-page #confirmBtn {
+    margin-top: 0;
+    color: #f8e8c5;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.home-login-page__submit:hover,
+.home-login-page__submit:focus-visible {
+    border-color: #a9833f;
+    background: linear-gradient(135deg, #4a3d27, #211b14);
+    box-shadow: 0 0.46rem 0.95rem rgb(40 33 23 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.16);
+    color: #fff1d1;
+    transform: translateY(-1px);
+}
+
+.home-login-page__submit:focus-visible {
+    outline: 3px solid rgb(177 143 79 / 0.36);
+    outline-offset: 3px;
+}
+
+@media (max-width: 1199.98px) {
+    .home-login-page__card {
+        /* Keep the login area comfortably above the visual center on phones and tablets. */
+        transform: translateY(clamp(-1.75rem, -3vh, -0.75rem));
+    }
+}
+
+@media (min-width: 768px) {
+    .home-login-page__card {
+        width: min(100%, 34rem);
+        padding: 2.75rem 3rem;
+    }
+
+    .home-login-page__brand {
+        min-height: 12.5rem;
+    }
+
+    .home-login-page__logo {
+        width: min(100%, 16rem);
+    }
+
+    .home-login-page__title {
+        margin-bottom: 2rem;
+        font-size: 2.1rem;
+    }
+
+    .home-login-page__field label {
+        font-size: 1.12rem;
+    }
+
+    .home-login-page .form-control {
+        min-height: 3.25rem;
+        font-size: 1.12rem !important;
+    }
+
+    .home-login-page #confirmBtn {
+        min-width: 11rem;
+        padding: 0.75rem 1.7rem;
+        font-size: 1.12rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .home-login-page {
+        min-height: calc(100vh - 8.5rem);
+        padding: 1.1rem 0.7rem 1.8rem;
+    }
+
+    .home-login-page__card {
+        padding: 1.2rem 1rem 1.35rem;
+        border-radius: 0.9rem;
+    }
+
+    .home-login-page__brand {
+        min-height: 8.5rem;
+    }
+
+    .home-login-page__logo {
+        width: min(100%, 11.5rem);
+    }
+}

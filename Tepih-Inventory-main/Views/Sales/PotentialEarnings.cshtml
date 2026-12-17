@@ -1,0 +1,353 @@
+@using Inventar.Utils
+@using Inventar.ViewModels.Sales
+@model PotentialEarningsViewModel
+@{
+    var resources = Inventar.Resources.Resource.ResourceManager;
+    var potentialEarningsText = resources.GetString("PotentialEarnings") ?? "Potential Earnings";
+    var actualEarningsText = resources.GetString("ActualEarnings") ?? "Actual Earnings";
+    var possibleEarningsText = resources.GetString("PossibleEarnings") ?? "Possible Earnings (without Rabat)";
+    var earningsDifferenceText = resources.GetString("EarningsDifference") ?? "Difference";
+    var warehouseText = resources.GetString("Warehouse") ?? "Warehouse";
+    var unitText = resources.GetString("Unit") ?? "unit";
+    var noSalesText = resources.GetString("PotentialEarningsNoSales") ?? "No sales were found for the selected period and filters.";
+    var totalQuantityPerM2Text = $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerM2})";
+    var totalQuantityPerUnitText = $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerUnit})";
+    ViewData["Title"] = potentialEarningsText;
+}
+
+<style>
+    .potential-earnings-page {
+        color: #263238;
+        font-family: Avenir, "Trebuchet MS", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .potential-earnings-page h2 {
+        margin: 0 0 0.8rem;
+        color: #263238;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .potential-earnings__form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(10rem, 1fr)) max-content max-content;
+        align-items: end;
+        gap: 0.9rem;
+        padding: 1rem;
+        margin-bottom: 1.25rem;
+        border: 1px solid #d8c3db;
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, #fff 0%, #f7eff8 100%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .potential-earnings__date-field {
+        min-width: 0;
+    }
+
+    .potential-earnings__date-field label {
+        display: block;
+        margin-bottom: 0.3rem;
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    .potential-earnings__date-field input {
+        width: 100%;
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-family: inherit;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
+    .potential-earnings__warehouse-filters,
+    .potential-earnings__type-filters {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.4rem;
+        white-space: nowrap;
+    }
+
+    .potential-earnings__warehouse-filters {
+        border: 1px solid #c9d9dc;
+        margin: 0;
+        padding: 0.2rem 0.45rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .potential-earnings__type-filters {
+        border: 1px solid #c9d9dc;
+        margin: 0;
+        padding: 0.35rem 0.5rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .potential-earnings__filter-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .potential-earnings__filter-label input {
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+    }
+
+    .potential-earnings__summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+        gap: 0.85rem;
+    }
+
+    .potential-earnings__metric {
+        min-width: 0;
+        padding: 1rem;
+        border: 1px solid #e0e7ee;
+        border-radius: 0.8rem;
+        background-color: #fff;
+        box-shadow: 0 0.2rem 0.75rem rgba(36, 59, 83, 0.08);
+    }
+
+    .potential-earnings__metric--actual {
+        border-top: 0.3rem solid #198754;
+    }
+
+    .potential-earnings__metric--possible {
+        border-top: 0.3rem solid #0d6efd;
+    }
+
+    .potential-earnings__metric--difference {
+        border-top: 0.3rem solid #d89000;
+        background-color: #fffaf0;
+    }
+
+    .potential-earnings__metric-label {
+        display: block;
+        min-height: 2.8rem;
+        color: #52606d;
+        font-size: 0.85rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .potential-earnings__metric-value {
+        display: block;
+        margin-top: 0.25rem;
+        overflow-wrap: anywhere;
+        color: #182b3a;
+        font-size: 1.3rem;
+        font-weight: 800;
+    }
+
+    .potential-earnings__metric--actual .potential-earnings__metric-value {
+        color: #146c43;
+    }
+
+    .potential-earnings__metric--possible .potential-earnings__metric-value {
+        color: #084298;
+    }
+
+    .potential-earnings__metric--difference .potential-earnings__metric-value {
+        color: #9a6700;
+    }
+
+    @@media (max-width: 1200px) {
+        .potential-earnings__form {
+            grid-template-columns: repeat(2, minmax(12rem, 1fr));
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .potential-earnings__form {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 0.7rem;
+            padding: 0.8rem;
+        }
+
+        .potential-earnings__warehouse-filters,
+        .potential-earnings__type-filters {
+            gap: 0.3rem;
+            width: max-content;
+        }
+
+        .potential-earnings__warehouse-filters {
+            justify-self: start;
+        }
+
+        .potential-earnings__type-filters {
+            justify-self: end;
+        }
+
+        .potential-earnings__summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+
+        .potential-earnings__metric {
+            padding: 0.75rem;
+        }
+
+        .potential-earnings__metric-label {
+            min-height: 0;
+        }
+    }
+</style>
+
+<div class="container-fluid potential-earnings-page">
+<div class="inventory-page-header">
+    <h2>@potentialEarningsText</h2>
+</div>
+
+<form method="get" asp-controller="Sales" asp-action="PotentialEarnings" class="potential-earnings__form">
+    <input type="hidden" name="submitted" value="true" />
+
+    <div class="potential-earnings__date-field">
+        <label for="potentialEarningsStartDate">@Inventar.Resources.Resource.StartDate</label>
+        <input id="potentialEarningsStartDate" name="startDate" type="date" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" required />
+    </div>
+
+    <div class="potential-earnings__date-field">
+        <label for="potentialEarningsEndDate">@Inventar.Resources.Resource.EndDate</label>
+        <input id="potentialEarningsEndDate" name="endDate" type="date" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" required />
+    </div>
+
+    <fieldset class="potential-earnings__warehouse-filters">
+        <legend class="visually-hidden">@warehouseText</legend>
+        <label class="potential-earnings__filter-label" for="potentialEarningsKasmir">
+            <input id="potentialEarningsKasmir" name="includeKasmir" type="checkbox" value="true" checked="@Model.IncludeKasmir" />
+            <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+        </label>
+        <label class="potential-earnings__filter-label" for="potentialEarningsNagrada">
+            <input id="potentialEarningsNagrada" name="includeNagrada" type="checkbox" value="true" checked="@Model.IncludeNagrada" />
+            <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+        </label>
+    </fieldset>
+
+    <fieldset class="potential-earnings__type-filters">
+        <legend class="visually-hidden">@Inventar.Resources.Resource.Type</legend>
+        <label class="potential-earnings__filter-label" for="potentialEarningsUnit">
+            <input id="potentialEarningsUnit" name="includeUnit" type="checkbox" value="true" checked="@Model.IncludeUnit" />
+            <span>@unitText</span>
+        </label>
+        <label class="potential-earnings__filter-label" for="potentialEarningsM2">
+            <input id="potentialEarningsM2" name="includeM2" type="checkbox" value="true" checked="@Model.IncludeM2" />
+            <span>m2</span>
+        </label>
+    </fieldset>
+
+</form>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger" role="alert">
+        @Html.ValidationSummary(false)
+    </div>
+}
+
+@if (Model.IsSubmitted)
+{
+    <div class="potential-earnings__summary" aria-live="polite">
+        @if (Model.IncludeM2)
+        {
+            <article class="potential-earnings__metric">
+                <span class="potential-earnings__metric-label">@Inventar.Resources.Resource.M2Total</span>
+                <span class="potential-earnings__metric-value">@DecimalPrecision.Format(Model.TotalM2)</span>
+            </article>
+        }
+        @if (Model.IncludeM2 && Model.IncludeUnit)
+        {
+            <article class="potential-earnings__metric">
+                <span class="potential-earnings__metric-label">@Inventar.Resources.Resource.TotalQuantity</span>
+                <span class="potential-earnings__metric-value">@Model.TotalQuantity</span>
+            </article>
+        }
+        @if (Model.IncludeM2)
+        {
+            <article class="potential-earnings__metric">
+                <span class="potential-earnings__metric-label">@totalQuantityPerM2Text</span>
+                <span class="potential-earnings__metric-value">@Model.TotalQuantityPerM2</span>
+            </article>
+        }
+        @if (Model.IncludeUnit)
+        {
+            <article class="potential-earnings__metric">
+                <span class="potential-earnings__metric-label">@totalQuantityPerUnitText</span>
+                <span class="potential-earnings__metric-value">@Model.TotalQuantityPerUnit</span>
+            </article>
+        }
+        <article class="potential-earnings__metric potential-earnings__metric--actual">
+            <span class="potential-earnings__metric-label">@actualEarningsText</span>
+            <span class="potential-earnings__metric-value">@DecimalPrecision.Format(Model.ActualEarnings) €</span>
+        </article>
+        <article class="potential-earnings__metric potential-earnings__metric--possible">
+            <span class="potential-earnings__metric-label">@possibleEarningsText</span>
+            <span class="potential-earnings__metric-value">@DecimalPrecision.Format(Model.PossibleEarnings) €</span>
+        </article>
+        <article class="potential-earnings__metric potential-earnings__metric--difference">
+            <span class="potential-earnings__metric-label">@earningsDifferenceText</span>
+            <span class="potential-earnings__metric-value">@DecimalPrecision.Format(Model.EarningsDifference) €</span>
+        </article>
+    </div>
+
+    @if (!Model.HasSales)
+    {
+        <p class="text-muted mt-3 mb-0">@noSalesText</p>
+    }
+}
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var unitFilter = $('#potentialEarningsUnit');
+            var m2Filter = $('#potentialEarningsM2');
+            var form = $('.potential-earnings__form');
+
+            function reloadPotentialEarnings() {
+                var startDate = $('#potentialEarningsStartDate').val();
+                var endDate = $('#potentialEarningsEndDate').val();
+
+                if (!startDate || !endDate) {
+                    return;
+                }
+
+                var url = new URL(form.attr('action'), window.location.origin);
+                url.searchParams.set('submitted', 'true');
+                url.searchParams.set('startDate', startDate);
+                url.searchParams.set('endDate', endDate);
+                url.searchParams.set('includeKasmir', $('#potentialEarningsKasmir').is(':checked'));
+                url.searchParams.set('includeNagrada', $('#potentialEarningsNagrada').is(':checked'));
+                url.searchParams.set('includeUnit', unitFilter.is(':checked'));
+                url.searchParams.set('includeM2', m2Filter.is(':checked'));
+
+                window.InventarPageLoader?.showForNavigation();
+                window.location.assign(url.toString());
+            }
+
+            unitFilter.add(m2Filter).on('change', function () {
+                if (!unitFilter.is(':checked') && !m2Filter.is(':checked')) {
+                    $(this).prop('checked', true);
+                }
+
+                reloadPotentialEarnings();
+            });
+
+            $('#potentialEarningsKasmir, #potentialEarningsNagrada, #potentialEarningsStartDate, #potentialEarningsEndDate')
+                .on('change', reloadPotentialEarnings);
+        });
+    </script>
+}

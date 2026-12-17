@@ -31,7 +31,7 @@ namespace Inventar.Utils
             return DecimalPrecision.Round(baseAmount);
         }
 
-        public static decimal ApplyDiscount(decimal amount, int? rabat)
+        public static decimal ApplyDiscount(decimal amount, decimal? rabat)
         {
             if (!rabat.HasValue || rabat.Value <= 0)
             {
@@ -48,7 +48,7 @@ namespace Inventar.Utils
             int? width,
             int? length,
             int quantity,
-            int? rabat)
+            decimal? rabat)
         {
             return ApplyDiscount(CalculateLineTotal(perM2, poMjeri, rate, width, length, quantity), rabat);
         }

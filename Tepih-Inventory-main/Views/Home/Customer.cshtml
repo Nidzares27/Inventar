@@ -1,0 +1,1433 @@
+@using Inventar.Utils
+@model Inventar.ViewModels.Login_Register.CustomerViewModel
+@{
+    var resources = Inventar.Resources.Resource.ResourceManager;
+    var groupedSalesText = resources.GetString("GroupedSales") ?? "Grouped Sales";
+    var allSalesText = resources.GetString("AllSales") ?? "All Sales";
+    var viewPricesText = resources.GetString("ViewPrices") ?? "View Prices";
+    var parametersText = resources.GetString("CustomerParameters") ?? "Parameters";
+    var perProductsText = Inventar.Resources.Resource.PerProducts;
+    var balanceSheetText = resources.GetString("BalanceSheet") ?? "Balance Sheet";
+    var balanceSheetExcelText = resources.GetString("BalanceSheetExcel") ?? "Balance Sheet - Excel";
+    var previousMonthText = resources.GetString("PreviousMonth") ?? "Previous month";
+    var nextMonthText = resources.GetString("NextMonth") ?? "Next month";
+    var possibleEarningsText = resources.GetString("PossibleEarningsShort") ?? "Possible Earnings";
+    var unitText = resources.GetString("Unit") ?? "unit";
+    var piecesAbbreviation = Inventar.Resources.Resource.PiecesAbbreviation;
+    var isPerProductsTab = string.Equals(Model.ActiveTab, "per-products", StringComparison.OrdinalIgnoreCase);
+    var isBalanceSheetTab = string.Equals(Model.ActiveTab, "balance-sheet", StringComparison.OrdinalIgnoreCase);
+    var isParametersTab = !isPerProductsTab && !isBalanceSheetTab;
+    var parametersTabClass = isParametersTab ? "nav-link active" : "nav-link";
+    var perProductsTabClass = isPerProductsTab ? "nav-link active" : "nav-link";
+    var balanceSheetTabClass = isBalanceSheetTab ? "nav-link active" : "nav-link";
+    ViewData["Title"] = $"{Inventar.Resources.Resource.Customer}: {Model.FullName}";
+}
+
+<style>
+    .customer-view {
+        max-width: 100%;
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .customer-view__heading {
+        margin-bottom: 1rem;
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        overflow-wrap: anywhere;
+    }
+
+    .customer-view__tabs {
+        gap: 0.35rem;
+        margin-bottom: 1rem;
+    }
+
+    .customer-view__tabs .nav-link {
+        color: #52616b;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.75rem 0.75rem 0 0;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        text-align: center;
+        line-height: 1.1;
+        white-space: normal;
+    }
+
+    .customer-view__tabs .nav-link.active {
+        color: #087f5b;
+        border-color: #b9dbd2;
+        background: linear-gradient(135deg, #f4fffb, #e6f7f1);
+    }
+
+    .customer-view__options {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 1rem;
+        margin-bottom: 0.6rem;
+        padding: 0.45rem 0.65rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.9rem;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .customer-view__product-filter-form.customer-view__parameters-filter-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: end;
+        gap: 0.65rem 1rem;
+        justify-content: normal;
+    }
+
+    .customer-view__parameters-warehouse-filters {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .customer-view__parameters-filter-form .customer-view__date-filters {
+        grid-column: 2;
+        justify-content: center;
+    }
+
+    .customer-view__parameter-options {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 1rem;
+        margin-left: 0;
+    }
+
+    .customer-view__parameters-filter-form .customer-view__parameter-options {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .customer-view__export-button.customer-view__export-button--pdf {
+        border-color: #d77a1d;
+        background: linear-gradient(135deg, #ffca70, #e97819);
+        color: #3e260f;
+    }
+
+    .customer-view__export-button.customer-view__export-button--pdf:hover,
+    .customer-view__export-button.customer-view__export-button--pdf:focus-visible {
+        border-color: #a94e08;
+        background: linear-gradient(135deg, #ffd998, #ed861d);
+        color: #2f1a08;
+    }
+
+    .customer-view__export-button.customer-view__export-button--excel {
+        border-color: #187846;
+        background: linear-gradient(135deg, #86d5a9, #218855);
+        color: #fff;
+    }
+
+    .customer-view__export-button.customer-view__export-button--excel:hover,
+    .customer-view__export-button.customer-view__export-button--excel:focus-visible {
+        border-color: #105c33;
+        background: linear-gradient(135deg, #a8e6c0, #288f5c);
+        color: #fff;
+    }
+
+    .customer-view__export-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.65rem;
+        margin: 0.85rem auto 0;
+    }
+
+    .customer-view__export-button {
+        min-width: min(12rem, 38vw);
+        border: 1px solid #b79ac0;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, #fff 0%, #f3e8f5 100%);
+        color: #3b2341;
+        font-weight: 750;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.18rem 0.42rem rgb(84 37 92 / 0.12);
+    }
+
+    .customer-view__export-button:hover,
+    .customer-view__export-button:focus-visible {
+        border-color: #885091;
+        background: linear-gradient(135deg, #fff 0%, #ead8ed 100%);
+        color: #25162a;
+    }
+
+    .customer-view__option {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin: 0;
+        cursor: pointer;
+        font-weight: 700;
+        user-select: none;
+        white-space: nowrap;
+    }
+
+    .customer-view__option input {
+        margin: 0;
+    }
+
+    .customer-view__table {
+        margin-bottom: 0;
+        font-size: 0.95rem;
+    }
+
+    .customer-view__table th,
+    .customer-view__table td {
+        padding: 0.42rem 0.55rem;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .customer-view__table th:not(:first-child),
+    .customer-view__table td:not(:first-child) {
+        text-align: right;
+    }
+
+    .customer-view__per-products-table th:nth-child(2),
+    .customer-view__per-products-table td:nth-child(2) {
+        text-align: left;
+    }
+
+    .customer-view__product-filter-form {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 0.65rem 1rem;
+        margin-bottom: 0.75rem;
+        padding: 0.6rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.9rem;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .customer-view__date-filters,
+    .customer-view__product-type-filters {
+        display: inline-flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+    }
+
+    .customer-view__balance-sheet-form {
+        position: relative;
+        justify-content: center;
+    }
+
+    .customer-view__balance-sheet-form .customer-view__date-filters {
+        justify-content: center;
+    }
+
+    .customer-view__balance-date-input {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        width: 100%;
+        min-height: 2.35rem;
+        padding: 0.35rem 0.55rem;
+        border: 1px solid #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        text-align: center;
+    }
+
+    .customer-view__balance-date-input:hover,
+    .customer-view__balance-date-input:focus-visible {
+        border-color: #7faeb0;
+        background: linear-gradient(135deg, #fff, #e7f2f2);
+    }
+
+    .customer-view__balance-calendar-popover {
+        position: absolute;
+        z-index: 1080;
+        top: calc(100% + 0.45rem);
+        left: 50%;
+        width: min(20rem, calc(100vw - 1.5rem));
+        padding: 0.65rem;
+        border: 1px solid #c9a6cf;
+        border-radius: 0.75rem;
+        background: linear-gradient(145deg, #fff 0%, #f8f0f9 100%);
+        box-shadow: 0 0.75rem 1.6rem rgb(49 28 53 / 0.24);
+        transform: translateX(-50%);
+    }
+
+    .customer-view__balance-calendar-header {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+        align-items: center;
+        margin-bottom: 0.45rem;
+        text-align: center;
+    }
+
+    .customer-view__balance-calendar-header strong {
+        color: #43224a;
+        font-weight: 850;
+        text-transform: capitalize;
+    }
+
+    .customer-view__balance-calendar-month-button {
+        display: inline-grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: #6f3978;
+        font-size: 1.05rem;
+    }
+
+    .customer-view__balance-calendar-month-button:hover:not(:disabled),
+    .customer-view__balance-calendar-month-button:focus-visible:not(:disabled) {
+        background: #ead3ed;
+    }
+
+    .customer-view__balance-calendar-month-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.4;
+    }
+
+    .customer-view__balance-calendar-weekdays,
+    .customer-view__balance-calendar-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 0.15rem;
+    }
+
+    .customer-view__balance-calendar-weekdays {
+        margin-bottom: 0.2rem;
+        color: #705576;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-align: center;
+        text-transform: uppercase;
+    }
+
+    .customer-view__balance-calendar-day,
+    .customer-view__balance-calendar-day-spacer {
+        aspect-ratio: 1;
+    }
+
+    .customer-view__balance-calendar-day {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        background: transparent;
+        color: #263238;
+        font-size: 0.88rem;
+        font-weight: 700;
+    }
+
+    .customer-view__balance-calendar-day:hover:not(:disabled),
+    .customer-view__balance-calendar-day:focus-visible:not(:disabled) {
+        border-color: #b57fbe;
+        background: #f0dff2;
+    }
+
+    .customer-view__balance-calendar-day.is-selected {
+        border-color: #6f3978;
+        background: linear-gradient(135deg, #87518f, #63316b);
+        color: #fff;
+    }
+
+    .customer-view__balance-calendar-day.has-purchases:not(.is-selected) {
+        border-color: #71a48a;
+        background: #e4f2e8;
+        color: #205d3d;
+    }
+
+    .customer-view__balance-calendar-day.has-purchases::after {
+        position: absolute;
+        bottom: 0.16rem;
+        width: 0.24rem;
+        height: 0.24rem;
+        border-radius: 50%;
+        background: #16834b;
+        content: "";
+    }
+
+    .customer-view__balance-calendar-day.is-selected::after {
+        background: #f6df69;
+    }
+
+    .customer-view__balance-calendar-day:disabled {
+        cursor: not-allowed;
+        color: #b1abb2;
+    }
+
+    .customer-view__balance-calendar-legend {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        margin-top: 0.45rem;
+        color: #5f5a60;
+        font-weight: 650;
+    }
+
+    .customer-view__balance-calendar-legend span {
+        width: 0.65rem;
+        height: 0.65rem;
+        border: 1px solid #71a48a;
+        border-radius: 50%;
+        background: #e4f2e8;
+    }
+
+    .customer-view__date-field {
+        min-width: 9.5rem;
+    }
+
+    .customer-view__date-field label {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .customer-view__date-field input {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+    }
+
+    .customer-view__product-type-filters {
+        margin-left: auto;
+    }
+
+    .customer-view__warehouse-filters,
+    .customer-view__type-filters {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 2.35rem;
+        margin: 0;
+        padding: 0.25rem 0.45rem;
+        border: 2px outset;
+        border-radius: 999px;
+        background-color: whitesmoke;
+        font-weight: 700;
+    }
+
+    .customer-view__table-wrap {
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 0.9rem;
+        box-shadow: 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    .customer-view__table thead th {
+        color: #344054;
+        background: linear-gradient(135deg, #e9f4f2, #dcecf4);
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .customer-view__table tbody tr:nth-child(even) > * {
+        background-color: #f8fbfb;
+    }
+
+    .customer-view__table tbody tr:hover > * {
+        background-color: #eef8f6;
+    }
+
+    .customer-view__table tfoot > tr > * {
+        background-color: #d9ead3;
+        font-weight: 750;
+    }
+
+    .customer-view__m2-value {
+        color: #008000;
+        font-weight: 700;
+    }
+
+    @@media (max-width: 768px) {
+        .container-fluid.customer-view {
+            width: 100vw;
+            max-width: 100vw;
+            margin-right: calc(50% - 50vw);
+            margin-left: calc(50% - 50vw);
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .customer-view__heading,
+        .customer-view__tabs,
+        .customer-view__options,
+        .customer-view__product-filter-form,
+        .customer-view > .alert,
+        .customer-view > .text-muted {
+            margin-right: 0.25rem;
+            margin-left: 0.25rem;
+        }
+
+        .customer-view__tabs {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.15rem;
+            overflow: visible;
+            padding-bottom: 0;
+        }
+
+        .customer-view__tabs .nav-item {
+            min-width: 0;
+        }
+
+        .customer-view__tabs .nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 3.1rem;
+            padding: 0.28rem 0.1rem;
+            font-size: 0.64rem;
+            line-height: 1.08;
+            overflow-wrap: anywhere;
+        }
+
+        .customer-view__options {
+            gap: 0.45rem 0.75rem;
+        }
+
+        .customer-view__product-filter-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: stretch;
+            gap: 0.65rem;
+        }
+
+        .customer-view__date-filters {
+            grid-column: 1;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .customer-view__date-field {
+            min-width: 0;
+            width: min(9.5rem, calc((100vw - 2.25rem) / 2));
+        }
+
+        .customer-view__product-type-filters {
+            grid-column: 1;
+            justify-content: space-between;
+            width: 100%;
+            margin-left: 0;
+        }
+
+        .customer-view__parameters-filter-form .customer-view__parameter-options {
+            grid-column: 1 / -1;
+            justify-content: center;
+            width: 100%;
+            margin-left: 0;
+        }
+
+        .customer-view__product-filter-form.customer-view__parameters-filter-form {
+            grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+            align-items: end;
+            column-gap: 0.3rem;
+        }
+
+        .customer-view__parameters-warehouse-filters {
+            grid-column: 1;
+            justify-self: start;
+        }
+
+        .customer-view__parameters-filter-form .customer-view__date-filters {
+            grid-column: 2;
+            justify-self: end;
+            justify-content: flex-end;
+            gap: 0.2rem;
+            width: auto;
+        }
+
+        .customer-view__parameters-filter-form .customer-view__date-field {
+            width: clamp(5.5rem, 22vw, 7.25rem);
+        }
+
+        .customer-view__parameters-filter-form .customer-view__date-field input {
+            min-width: 0;
+            padding-right: 0.15rem;
+            padding-left: 0.15rem;
+            font-size: 0.76rem;
+        }
+
+        .customer-view__export-actions {
+            gap: 0.45rem;
+            margin-right: 0.25rem;
+            margin-left: 0.25rem;
+        }
+
+        .customer-view__export-button {
+            min-width: 0;
+            width: min(10.5rem, calc(50vw - 0.55rem));
+        }
+
+        .customer-view__warehouse-filters,
+        .customer-view__type-filters {
+            gap: 0.3rem;
+            padding: 0.2rem 0.3rem;
+            font-size: 0.78rem;
+        }
+
+        .customer-view__table-wrap {
+            width: 100%;
+            max-width: 100%;
+            margin-right: 0;
+            margin-left: 0;
+            border-radius: 0.55rem;
+        }
+
+        .customer-view__table {
+            width: 100%;
+            table-layout: fixed;
+            font-size: 0.92rem;
+        }
+
+        .customer-view__table th,
+        .customer-view__table td {
+            padding: 0.28rem 0.22rem;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .customer-view__parameters-table {
+            font-size: 0.84rem;
+        }
+
+        .customer-view__parameters-table th:first-child,
+        .customer-view__parameters-table td:first-child {
+            width: 18%;
+        }
+
+        .customer-view__parameters-table [data-customer-parameter-column="m2"] {
+            width: 14%;
+        }
+
+        .customer-view__parameters-table [data-customer-parameter-column="quantity"] {
+            width: 13%;
+        }
+
+        .customer-view__parameters-table [data-customer-parameter-column="total-price"] {
+            width: 24%;
+        }
+
+        .customer-view__parameters-table [data-customer-parameter-column="possible-earnings"] {
+            width: 31%;
+        }
+
+        .customer-view__parameters-table td[data-customer-parameter-column="total-price"],
+        .customer-view__parameters-table td[data-customer-parameter-column="possible-earnings"] {
+            overflow-wrap: normal;
+            white-space: nowrap;
+        }
+
+        .customer-view__per-products-table th:first-child,
+        .customer-view__per-products-table td:first-child {
+            width: 25%;
+        }
+
+        .customer-view__per-products-table th:nth-child(2),
+        .customer-view__per-products-table td:nth-child(2) {
+            width: 45%;
+        }
+
+        .customer-view__per-products-table th:nth-child(3),
+        .customer-view__per-products-table td:nth-child(3) {
+            width: 30%;
+        }
+    }
+</style>
+
+<div class="container-fluid customer-view">
+    <h2 class="customer-view__heading">@Model.FullName</h2>
+
+    <nav aria-label="@Inventar.Resources.Resource.Customer">
+        <ul class="nav nav-tabs customer-view__tabs">
+            <li class="nav-item">
+                <a class="nav-link"
+                   asp-controller="Sales"
+                   asp-action="Index"
+                   asp-route-groupByDay="true"
+                   asp-route-customerFullName="@Model.FullName"
+                   data-loading="true">@groupedSalesText</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link"
+                   asp-controller="Sales"
+                   asp-action="AllSales"
+                   asp-route-customerFullName="@Model.FullName"
+                   data-loading="true">@allSalesText</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link"
+                   asp-controller="InventoryReports"
+                   asp-action="GeneralPrices"
+                   asp-route-customerFullName="@Model.FullName"
+                   data-loading="true">@viewPricesText</a>
+            </li>
+            <li class="nav-item">
+                <a class="@parametersTabClass" aria-current="@(isParametersTab ? "page" : null)"
+                   asp-controller="Home"
+                   asp-action="Customer"
+                   asp-route-customerFullName="@Model.FullName"
+                   asp-route-tab="parameters">@parametersText</a>
+            </li>
+            <li class="nav-item">
+                <a class="@perProductsTabClass" aria-current="@(isPerProductsTab ? "page" : null)"
+                   asp-controller="Home"
+                   asp-action="Customer"
+                   asp-route-customerFullName="@Model.FullName"
+                   asp-route-tab="per-products">@perProductsText</a>
+            </li>
+            <li class="nav-item">
+                <a class="@balanceSheetTabClass" aria-current="@(isBalanceSheetTab ? "page" : null)"
+                   asp-controller="Home"
+                   asp-action="Customer"
+                   asp-route-customerFullName="@Model.FullName"
+                   asp-route-tab="balance-sheet">@balanceSheetText</a>
+            </li>
+        </ul>
+    </nav>
+
+    @if (isBalanceSheetTab)
+    {
+        <form id="customerBalanceSheetFilters" method="get" asp-controller="Home" asp-action="Customer" class="customer-view__product-filter-form customer-view__balance-sheet-form">
+            <input type="hidden" name="customerFullName" value="@Model.FullName" />
+            <input type="hidden" name="tab" value="balance-sheet" />
+            <div class="customer-view__date-filters">
+                <div class="customer-view__date-field">
+                    <label for="customerBalanceSheetStartDatePickerButton">@Inventar.Resources.Resource.StartDate</label>
+                    <input id="customerBalanceSheetStartDate" name="startDate" type="hidden" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" />
+                    <button id="customerBalanceSheetStartDatePickerButton"
+                            type="button"
+                            class="customer-view__balance-date-input"
+                            aria-label="@Inventar.Resources.Resource.StartDate"
+                            aria-expanded="false"
+                            aria-haspopup="dialog">
+                        <span id="customerBalanceSheetStartDatePickerLabel"></span>
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="customer-view__date-field">
+                    <label for="customerBalanceSheetEndDatePickerButton">@Inventar.Resources.Resource.EndDate</label>
+                    <input id="customerBalanceSheetEndDate" name="endDate" type="hidden" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" />
+                    <button id="customerBalanceSheetEndDatePickerButton"
+                            type="button"
+                            class="customer-view__balance-date-input"
+                            aria-label="@Inventar.Resources.Resource.EndDate"
+                            aria-expanded="false"
+                            aria-haspopup="dialog">
+                        <span id="customerBalanceSheetEndDatePickerLabel"></span>
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="customerBalanceSheetCalendarPopover" class="customer-view__balance-calendar-popover" role="dialog" hidden>
+                <div class="customer-view__balance-calendar-header">
+                    <button id="customerBalanceSheetPreviousMonth" type="button" class="customer-view__balance-calendar-month-button" aria-label="@previousMonthText">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <strong id="customerBalanceSheetCalendarMonthLabel"></strong>
+                    <button id="customerBalanceSheetNextMonth" type="button" class="customer-view__balance-calendar-month-button" aria-label="@nextMonthText">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div id="customerBalanceSheetCalendarWeekdays" class="customer-view__balance-calendar-weekdays"></div>
+                <div id="customerBalanceSheetCalendarDays" class="customer-view__balance-calendar-days"></div>
+                <small class="customer-view__balance-calendar-legend"><span></span>@Inventar.Resources.Resource.Sales</small>
+            </div>
+        </form>
+
+        <div id="customerBalanceSheetDateError" class="alert alert-danger d-none" role="alert"></div>
+        <div class="customer-view__export-actions">
+            <button id="customerBalanceSheetExcel" type="button" class="btn customer-view__export-button customer-view__export-button--excel" disabled>
+                @balanceSheetExcelText
+            </button>
+        </div>
+    }
+    else if (isPerProductsTab)
+    {
+        <form id="customerPerProductsFilters" method="get" asp-controller="Home" asp-action="Customer" class="customer-view__product-filter-form">
+            <input type="hidden" name="customerFullName" value="@Model.FullName" />
+            <input type="hidden" name="tab" value="per-products" />
+            <div class="customer-view__date-filters">
+                <div class="customer-view__date-field">
+                    <label for="customerPerProductsStartDate">@Inventar.Resources.Resource.StartDate</label>
+                    <input id="customerPerProductsStartDate" name="startDate" type="date" class="form-control" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="customer-view__date-field">
+                    <label for="customerPerProductsEndDate">@Inventar.Resources.Resource.EndDate</label>
+                    <input id="customerPerProductsEndDate" name="endDate" type="date" class="form-control" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+            </div>
+            <div class="customer-view__product-type-filters">
+                <fieldset class="customer-view__warehouse-filters">
+                    <legend class="visually-hidden">@(resources.GetString("Warehouse") ?? "Warehouse")</legend>
+                    <label class="customer-view__option" for="customerPerProductsKasmir">
+                        <input id="customerPerProductsKasmir" name="includeKasmir" type="checkbox" value="true" checked="@Model.IncludeKasmir" />
+                        <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+                    </label>
+                    <input type="hidden" name="includeKasmir" value="false" />
+                    <label class="customer-view__option" for="customerPerProductsNagrada">
+                        <input id="customerPerProductsNagrada" name="includeNagrada" type="checkbox" value="true" checked="@Model.IncludeNagrada" />
+                        <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+                    </label>
+                    <input type="hidden" name="includeNagrada" value="false" />
+                </fieldset>
+                <fieldset class="customer-view__type-filters">
+                    <legend class="visually-hidden">@Inventar.Resources.Resource.Type</legend>
+                    <label class="customer-view__option" for="customerPerProductsUnit">
+                        <input id="customerPerProductsUnit" name="includeUnit" type="checkbox" value="true" checked="@Model.IncludeUnit" />
+                        <span>@unitText</span>
+                    </label>
+                    <input type="hidden" name="includeUnit" value="false" />
+                    <label class="customer-view__option" for="customerPerProductsM2">
+                        <input id="customerPerProductsM2" name="includeM2" type="checkbox" value="true" checked="@Model.IncludeM2" />
+                        <span>m2</span>
+                    </label>
+                    <input type="hidden" name="includeM2" value="false" />
+                </fieldset>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+        {
+            <div class="alert alert-danger" role="alert">@Model.ValidationMessage</div>
+        }
+
+        <div class="table-responsive customer-view__table-wrap">
+            <table class="table table-bordered table-sm customer-view__table customer-view__per-products-table">
+                <thead>
+                    <tr>
+                        <th>@Inventar.Resources.Resource.ProductNumber</th>
+                        <th>@Inventar.Resources.Resource.Name</th>
+                        <th>@Inventar.Resources.Resource.QuantityOrM2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var productGroup in Model.ProductGroups)
+                    {
+                        <tr>
+                            <td>@productGroup.ProductNumber</td>
+                            <td>@productGroup.ProductName</td>
+                            <td>
+                                @if (productGroup.HasM2Products)
+                                {
+                                    <span class="customer-view__m2-value">@DecimalPrecision.Format(productGroup.TotalM2) m²</span>
+                                }
+                                @if (productGroup.HasM2Products && productGroup.HasUnitProducts)
+                                {
+                                    <span> | </span>
+                                }
+                                @if (productGroup.HasUnitProducts)
+                                {
+                                    <span>@productGroup.TotalQuantityPerUnit @piecesAbbreviation</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.ProductGroups.Count == 0 && string.IsNullOrWhiteSpace(Model.ValidationMessage))
+        {
+            <p class="text-muted mb-0">@Inventar.Resources.Resource.NoResultsFound</p>
+        }
+    }
+    else
+    {
+        <form id="customerParametersFilters" method="get" asp-controller="Home" asp-action="Customer" class="customer-view__product-filter-form customer-view__parameters-filter-form">
+            <input type="hidden" name="customerFullName" value="@Model.FullName" />
+            <input type="hidden" name="tab" value="parameters" />
+            <fieldset class="customer-view__warehouse-filters customer-view__parameters-warehouse-filters">
+                <legend class="visually-hidden">@(resources.GetString("Warehouse") ?? "Warehouse")</legend>
+                <label class="customer-view__option" for="customerParametersKasmir">
+                    <input id="customerParametersKasmir" name="includeKasmir" type="checkbox" value="true" checked="@Model.IncludeKasmir" />
+                    <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+                </label>
+                <input type="hidden" name="includeKasmir" value="false" />
+                <label class="customer-view__option" for="customerParametersNagrada">
+                    <input id="customerParametersNagrada" name="includeNagrada" type="checkbox" value="true" checked="@Model.IncludeNagrada" />
+                    <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+                </label>
+                <input type="hidden" name="includeNagrada" value="false" />
+            </fieldset>
+            <div class="customer-view__date-filters">
+                <div class="customer-view__date-field">
+                    <label for="customerParametersStartDate">@Inventar.Resources.Resource.StartDate</label>
+                    <input id="customerParametersStartDate" name="startDate" type="date" class="form-control" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="customer-view__date-field">
+                    <label for="customerParametersEndDate">@Inventar.Resources.Resource.EndDate</label>
+                    <input id="customerParametersEndDate" name="endDate" type="date" class="form-control" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+            </div>
+            <div class="customer-view__parameter-options" aria-label="@parametersText">
+                <label class="customer-view__option" for="customerM2Total">
+                    <input id="customerM2Total" type="checkbox" data-customer-column="m2" checked="@Model.ShowM2Total" />
+                    <span>@Inventar.Resources.Resource.M2Total</span>
+                </label>
+                <label class="customer-view__option" for="customerQuantity">
+                    <input id="customerQuantity" type="checkbox" data-customer-column="quantity" checked="@Model.ShowQuantity" />
+                    <span>@Inventar.Resources.Resource.Quantity</span>
+                </label>
+                <label class="customer-view__option" for="customerTotalPrice">
+                    <input id="customerTotalPrice" type="checkbox" data-customer-column="total-price" checked="@Model.ShowTotalPrice" />
+                    <span>@Inventar.Resources.Resource.TotalPrice</span>
+                </label>
+                <label class="customer-view__option" for="customerPossibleEarnings">
+                    <input id="customerPossibleEarnings" type="checkbox" data-customer-column="possible-earnings" checked="@Model.ShowPossibleEarnings" />
+                    <span>@possibleEarningsText</span>
+                </label>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+        {
+            <div class="alert alert-danger" role="alert">@Model.ValidationMessage</div>
+        }
+
+        <div class="table-responsive customer-view__table-wrap">
+            <table class="table table-bordered table-sm customer-view__table customer-view__parameters-table">
+                <thead>
+                    <tr>
+                        <th>@Inventar.Resources.Resource.SaleTime</th>
+                        <th data-customer-parameter-column="m2">@Inventar.Resources.Resource.M2Total</th>
+                        <th data-customer-parameter-column="quantity">@Inventar.Resources.Resource.Quantity</th>
+                        <th data-customer-parameter-column="total-price">@Inventar.Resources.Resource.TotalPrice</th>
+                        <th data-customer-parameter-column="possible-earnings">@possibleEarningsText</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sale in Model.DailySales)
+                    {
+                        <tr>
+                            <td>@sale.SaleDate.ToString("dd-MM-yyyy")</td>
+                            <td data-customer-parameter-column="m2">@DecimalPrecision.Format(sale.M2Total)</td>
+                            <td data-customer-parameter-column="quantity">@sale.Quantity</td>
+                            <td data-customer-parameter-column="total-price">@DecimalPrecision.Format(sale.TotalPrice) €</td>
+                            <td data-customer-parameter-column="possible-earnings">@DecimalPrecision.Format(sale.PossibleEarnings) €</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th>@Inventar.Resources.Resource.Total</th>
+                        <th data-customer-parameter-column="m2">@DecimalPrecision.Format(Model.DailySales.Sum(sale => sale.M2Total))</th>
+                        <th data-customer-parameter-column="quantity">@Model.DailySales.Sum(sale => sale.Quantity)</th>
+                        <th data-customer-parameter-column="total-price">@DecimalPrecision.Format(Model.DailySales.Sum(sale => sale.TotalPrice)) €</th>
+                        <th data-customer-parameter-column="possible-earnings">@DecimalPrecision.Format(Model.DailySales.Sum(sale => sale.PossibleEarnings)) €</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="customer-view__export-actions">
+            <button id="customerParametersPdf" type="button" class="btn customer-view__export-button customer-view__export-button--pdf">
+                @Inventar.Resources.Resource.PrintPDF
+            </button>
+            <button id="customerParametersExcel" type="button" class="btn customer-view__export-button customer-view__export-button--excel">
+                @Inventar.Resources.Resource.Excel
+            </button>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (isPerProductsTab)
+    {
+        <script>
+            (() => {
+                const form = document.getElementById('customerPerProductsFilters');
+                const startDate = document.getElementById('customerPerProductsStartDate');
+                const endDate = document.getElementById('customerPerProductsEndDate');
+                const kasmirCheckbox = document.getElementById('customerPerProductsKasmir');
+                const nagradaCheckbox = document.getElementById('customerPerProductsNagrada');
+                const unitCheckbox = document.getElementById('customerPerProductsUnit');
+                const m2Checkbox = document.getElementById('customerPerProductsM2');
+
+                function refreshProductGroups() {
+                    const url = new URL(form.action, window.location.origin);
+                    url.searchParams.set('customerFullName', form.querySelector('[name="customerFullName"]').value);
+                    url.searchParams.set('tab', 'per-products');
+                    url.searchParams.set('includeKasmir', kasmirCheckbox.checked.toString());
+                    url.searchParams.set('includeNagrada', nagradaCheckbox.checked.toString());
+                    url.searchParams.set('includeUnit', unitCheckbox.checked.toString());
+                    url.searchParams.set('includeM2', m2Checkbox.checked.toString());
+
+                    if (startDate.value) {
+                        url.searchParams.set('startDate', startDate.value);
+                    }
+
+                    if (endDate.value) {
+                        url.searchParams.set('endDate', endDate.value);
+                    }
+
+                    window.InventarPageLoader?.showForNavigation();
+                    window.location.assign(url.toString());
+                }
+
+                unitCheckbox.addEventListener('change', function () {
+                    if (!unitCheckbox.checked && !m2Checkbox.checked) {
+                        unitCheckbox.checked = true;
+                    }
+
+                    refreshProductGroups();
+                });
+
+                m2Checkbox.addEventListener('change', function () {
+                    if (!unitCheckbox.checked && !m2Checkbox.checked) {
+                        m2Checkbox.checked = true;
+                    }
+
+                    refreshProductGroups();
+                });
+
+                kasmirCheckbox.addEventListener('change', refreshProductGroups);
+                nagradaCheckbox.addEventListener('change', refreshProductGroups);
+                startDate.addEventListener('change', refreshProductGroups);
+                endDate.addEventListener('change', refreshProductGroups);
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    refreshProductGroups();
+                });
+            })();
+        </script>
+    }
+    else if (isBalanceSheetTab)
+    {
+        <script>
+            (() => {
+                const startDate = document.getElementById('customerBalanceSheetStartDate');
+                const endDate = document.getElementById('customerBalanceSheetEndDate');
+                const form = document.getElementById('customerBalanceSheetFilters');
+                const exportButton = document.getElementById('customerBalanceSheetExcel');
+                const errorContainer = document.getElementById('customerBalanceSheetDateError');
+                const startDatePickerButton = document.getElementById('customerBalanceSheetStartDatePickerButton');
+                const endDatePickerButton = document.getElementById('customerBalanceSheetEndDatePickerButton');
+                const calendarPopover = document.getElementById('customerBalanceSheetCalendarPopover');
+                const calendarMonthLabel = document.getElementById('customerBalanceSheetCalendarMonthLabel');
+                const calendarWeekdays = document.getElementById('customerBalanceSheetCalendarWeekdays');
+                const calendarDays = document.getElementById('customerBalanceSheetCalendarDays');
+                const previousMonthButton = document.getElementById('customerBalanceSheetPreviousMonth');
+                const nextMonthButton = document.getElementById('customerBalanceSheetNextMonth');
+                const customerName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.FullName));
+                const exportUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ExportCustomerBalanceSheetExcel", "Home")));
+                const purchaseDatesUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("CustomerBalanceSheetPurchaseDates", "Home")));
+                const dateRangeRequiredText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resources.GetString("BalanceSheetDateRangeRequired") ?? "Select both a start date and an end date."));
+                const invalidRangeText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resources.GetString("PotentialEarningsInvalidDateRange") ?? "The end date must be on or after the start date."));
+                const exportErrorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting the file."));
+                const salesText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Sales));
+                const purchaseDatesByMonth = {};
+                let displayedCalendarMonth = null;
+                let activeDateTarget = 'start';
+
+                function getTodayIso() {
+                    const today = new Date();
+                    return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+                }
+
+                function toIsoDate(date) {
+                    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+                }
+
+                function fromIsoDate(isoDate) {
+                    return new Date(`${isoDate}T12:00:00`);
+                }
+
+                function getDateLocale() {
+                    return document.documentElement.lang || navigator.language || 'en-US';
+                }
+
+                function formatSelectedDate(isoDate) {
+                    return isoDate
+                        ? fromIsoDate(isoDate).toLocaleDateString(getDateLocale())
+                        : '-';
+                }
+
+                function updateDatePickerLabels() {
+                    document.getElementById('customerBalanceSheetStartDatePickerLabel').textContent = formatSelectedDate(startDate.value);
+                    document.getElementById('customerBalanceSheetEndDatePickerLabel').textContent = formatSelectedDate(endDate.value);
+                }
+
+                function getCalendarMonthKey(date) {
+                    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                }
+
+                function renderCalendar() {
+                    if (!displayedCalendarMonth) {
+                        return;
+                    }
+
+                    const locale = getDateLocale();
+                    const today = getTodayIso();
+                    const selectedDate = activeDateTarget === 'start' ? startDate.value : endDate.value;
+                    const monthKey = getCalendarMonthKey(displayedCalendarMonth);
+                    const purchaseDates = purchaseDatesByMonth[monthKey] || new Set();
+                    const firstDayOfMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth(), 1);
+                    const daysInMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth() + 1, 0).getDate();
+                    const firstDayOffset = (firstDayOfMonth.getDay() + 6) % 7;
+                    const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+
+                    calendarMonthLabel.textContent = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(firstDayOfMonth);
+                    calendarWeekdays.replaceChildren();
+                    calendarDays.replaceChildren();
+
+                    for (let weekday = 0; weekday < 7; weekday++) {
+                        const weekdayLabel = document.createElement('span');
+                        weekdayLabel.textContent = weekdayFormatter.format(new Date(2024, 0, 1 + weekday));
+                        calendarWeekdays.append(weekdayLabel);
+                    }
+
+                    for (let emptyDay = 0; emptyDay < firstDayOffset; emptyDay++) {
+                        const spacer = document.createElement('span');
+                        spacer.className = 'customer-view__balance-calendar-day-spacer';
+                        calendarDays.append(spacer);
+                    }
+
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth(), day);
+                        const isoDate = toIsoDate(date);
+                        const dayButton = document.createElement('button');
+                        dayButton.type = 'button';
+                        dayButton.className = 'customer-view__balance-calendar-day';
+                        dayButton.textContent = day;
+                        dayButton.dataset.date = isoDate;
+                        dayButton.disabled = isoDate > today;
+
+                        if (isoDate === selectedDate) {
+                            dayButton.classList.add('is-selected');
+                        }
+                        if (purchaseDates.has(isoDate)) {
+                            dayButton.classList.add('has-purchases');
+                            dayButton.title = salesText;
+                        }
+                        calendarDays.append(dayButton);
+                    }
+
+                    const currentMonth = new Date();
+                    const isCurrentMonth = displayedCalendarMonth.getFullYear() === currentMonth.getFullYear()
+                        && displayedCalendarMonth.getMonth() === currentMonth.getMonth();
+                    nextMonthButton.disabled = isCurrentMonth;
+                }
+
+                async function loadPurchaseDates() {
+                    if (!displayedCalendarMonth) {
+                        return;
+                    }
+
+                    const monthKey = getCalendarMonthKey(displayedCalendarMonth);
+                    if (purchaseDatesByMonth[monthKey]) {
+                        renderCalendar();
+                        return;
+                    }
+
+                    const requestedMonthKey = monthKey;
+                    const url = new URL(purchaseDatesUrl, window.location.origin);
+                    url.searchParams.set('customerFullName', customerName);
+                    url.searchParams.set('year', String(displayedCalendarMonth.getFullYear()));
+                    url.searchParams.set('month', String(displayedCalendarMonth.getMonth() + 1));
+
+                    try {
+                        const response = await fetch(url);
+                        const purchaseDates = response.ok ? await response.json() : [];
+                        purchaseDatesByMonth[requestedMonthKey] = new Set(purchaseDates || []);
+                    } catch (error) {
+                        console.warn('Could not load customer purchase dates.', error);
+                        purchaseDatesByMonth[requestedMonthKey] = new Set();
+                    }
+
+                    if (displayedCalendarMonth && getCalendarMonthKey(displayedCalendarMonth) === requestedMonthKey) {
+                        renderCalendar();
+                    }
+                }
+
+                function openCalendar(target) {
+                    activeDateTarget = target;
+                    const selectedDate = target === 'start' ? startDate.value : endDate.value;
+                    const baseDate = selectedDate ? fromIsoDate(selectedDate) : new Date();
+                    displayedCalendarMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+                    calendarPopover.hidden = false;
+                    startDatePickerButton.setAttribute('aria-expanded', String(target === 'start'));
+                    endDatePickerButton.setAttribute('aria-expanded', String(target === 'end'));
+                    renderCalendar();
+                    loadPurchaseDates();
+                }
+
+                function closeCalendar() {
+                    calendarPopover.hidden = true;
+                    startDatePickerButton.setAttribute('aria-expanded', 'false');
+                    endDatePickerButton.setAttribute('aria-expanded', 'false');
+                }
+
+                function shiftCalendarMonth(months) {
+                    if (!displayedCalendarMonth) {
+                        return;
+                    }
+
+                    const candidateMonth = new Date(displayedCalendarMonth.getFullYear(), displayedCalendarMonth.getMonth() + months, 1);
+                    const currentMonth = new Date();
+                    currentMonth.setDate(1);
+                    currentMonth.setHours(0, 0, 0, 0);
+                    if (candidateMonth > currentMonth) {
+                        return;
+                    }
+
+                    displayedCalendarMonth = candidateMonth;
+                    renderCalendar();
+                    loadPurchaseDates();
+                }
+
+                function selectCalendarDate(isoDate) {
+                    let selectedStartDate = activeDateTarget === 'start' ? isoDate : startDate.value;
+                    let selectedEndDate = activeDateTarget === 'end' ? isoDate : endDate.value;
+
+                    if (selectedStartDate && selectedEndDate && selectedStartDate > selectedEndDate) {
+                        if (activeDateTarget === 'start') {
+                            selectedEndDate = selectedStartDate;
+                        } else {
+                            selectedStartDate = selectedEndDate;
+                        }
+                    }
+
+                    startDate.value = selectedStartDate;
+                    endDate.value = selectedEndDate;
+                    updateDatePickerLabels();
+                    updateExportAvailability();
+                    closeCalendar();
+                }
+
+                function hasValidDateRange() {
+                    return Boolean(startDate.value) &&
+                        Boolean(endDate.value) &&
+                        startDate.value <= endDate.value;
+                }
+
+                function updateExportAvailability() {
+                    const bothDatesSelected = Boolean(startDate.value) && Boolean(endDate.value);
+                    const validRange = hasValidDateRange();
+                    exportButton.disabled = !validRange;
+                    errorContainer.classList.toggle('d-none', !bothDatesSelected || validRange);
+
+                    if (bothDatesSelected && !validRange) {
+                        errorContainer.textContent = invalidRangeText;
+                    }
+                }
+
+                function buildExportUrl() {
+                    const url = new URL(exportUrl, window.location.origin);
+                    url.searchParams.set('customerFullName', customerName);
+                    url.searchParams.set('startDate', startDate.value);
+                    url.searchParams.set('endDate', endDate.value);
+                    return url;
+                }
+
+                function getDownloadFileName(response, fallbackFileName) {
+                    const contentDisposition = response.headers.get('content-disposition') || '';
+                    const encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+                    if (encodedMatch && encodedMatch[1]) {
+                        return decodeURIComponent(encodedMatch[1]);
+                    }
+
+                    const fileNameMatch = contentDisposition.match(/filename="?([^;"]+)"?/i);
+                    return fileNameMatch && fileNameMatch[1] ? fileNameMatch[1] : fallbackFileName;
+                }
+
+                async function downloadBalanceSheet() {
+                    if (!hasValidDateRange()) {
+                        alert(dateRangeRequiredText);
+                        return;
+                    }
+
+                    const exportTask = window.InventarPageLoader?.beginExport('excel');
+                    try {
+                        const response = await fetch(buildExportUrl());
+                        if (!response.ok) {
+                            throw new Error((await response.text()) || exportErrorText);
+                        }
+
+                        const objectUrl = window.URL.createObjectURL(await response.blob());
+                        const link = document.createElement('a');
+                        link.href = objectUrl;
+                        link.download = getDownloadFileName(response, 'balance-sheet.xlsx');
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 0);
+                    } catch (error) {
+                        console.error(error);
+                        alert(error.message || exportErrorText);
+                    } finally {
+                        window.InventarPageLoader?.finishExport(exportTask);
+                    }
+                }
+
+                startDatePickerButton.addEventListener('click', function () { openCalendar('start'); });
+                endDatePickerButton.addEventListener('click', function () { openCalendar('end'); });
+                previousMonthButton.addEventListener('click', function () { shiftCalendarMonth(-1); });
+                nextMonthButton.addEventListener('click', function () { shiftCalendarMonth(1); });
+                calendarDays.addEventListener('click', function (event) {
+                    const dayButton = event.target.closest('.customer-view__balance-calendar-day:not(:disabled)');
+                    if (dayButton) {
+                        selectCalendarDate(dayButton.dataset.date);
+                    }
+                });
+                document.addEventListener('mousedown', function (event) {
+                    if (!form.contains(event.target)) {
+                        closeCalendar();
+                    }
+                });
+                exportButton.addEventListener('click', downloadBalanceSheet);
+                updateDatePickerLabels();
+                updateExportAvailability();
+            })();
+        </script>
+    }
+    else
+    {
+        <script>
+            (() => {
+                const form = document.getElementById('customerParametersFilters');
+                const startDate = document.getElementById('customerParametersStartDate');
+                const endDate = document.getElementById('customerParametersEndDate');
+                const kasmirCheckbox = document.getElementById('customerParametersKasmir');
+                const nagradaCheckbox = document.getElementById('customerParametersNagrada');
+                const totalPriceCheckbox = document.getElementById('customerTotalPrice');
+                const possibleEarningsCheckbox = document.getElementById('customerPossibleEarnings');
+                const checkboxes = document.querySelectorAll('[data-customer-column]');
+                const customerName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.FullName));
+                const customerUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Customer", "Home")));
+                const pdfUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ExportCustomerParametersPdf", "Home")));
+                const excelUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ExportCustomerParametersExcel", "Home")));
+                const exportErrorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.ResourceManager.GetString("ErrorExportingPdf") ?? "An error occurred while exporting the file."));
+
+                function setColumnVisibility(column, visible) {
+                    document.querySelectorAll(`[data-customer-parameter-column="${column}"]`).forEach((element) => {
+                        element.hidden = !visible;
+                    });
+                }
+
+                function applyColumns() {
+                    checkboxes.forEach((checkbox) => {
+                        setColumnVisibility(checkbox.dataset.customerColumn, checkbox.checked);
+                    });
+                }
+
+                function buildParametersUrl(baseUrl) {
+                    const url = new URL(baseUrl, window.location.origin);
+                    url.searchParams.set('customerFullName', customerName);
+                    if (startDate.value) {
+                        url.searchParams.set('startDate', startDate.value);
+                    }
+                    if (endDate.value) {
+                        url.searchParams.set('endDate', endDate.value);
+                    }
+                    url.searchParams.set('includeKasmir', kasmirCheckbox.checked.toString());
+                    url.searchParams.set('includeNagrada', nagradaCheckbox.checked.toString());
+                    url.searchParams.set('showM2Total', document.getElementById('customerM2Total').checked.toString());
+                    url.searchParams.set('showQuantity', document.getElementById('customerQuantity').checked.toString());
+                    url.searchParams.set('showTotalPrice', totalPriceCheckbox.checked.toString());
+                    url.searchParams.set('showPossibleEarnings', possibleEarningsCheckbox.checked.toString());
+                    return url;
+                }
+
+                function refreshParameters() {
+                    window.InventarPageLoader?.showForNavigation();
+                    window.location.assign(buildParametersUrl(customerUrl).toString());
+                }
+
+                function getDownloadFileName(response, fallbackFileName) {
+                    const contentDisposition = response.headers.get('content-disposition') || '';
+                    const encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+                    if (encodedMatch && encodedMatch[1]) {
+                        return decodeURIComponent(encodedMatch[1]);
+                    }
+
+                    const fileNameMatch = contentDisposition.match(/filename="?([^;"]+)"?/i);
+                    return fileNameMatch && fileNameMatch[1] ? fileNameMatch[1] : fallbackFileName;
+                }
+
+                async function downloadExport(url, type, fallbackFileName) {
+                    const exportTask = window.InventarPageLoader?.beginExport(type);
+                    try {
+                        const response = await fetch(buildParametersUrl(url));
+                        if (!response.ok) {
+                            throw new Error((await response.text()) || exportErrorText);
+                        }
+
+                        const objectUrl = window.URL.createObjectURL(await response.blob());
+                        const link = document.createElement('a');
+                        link.href = objectUrl;
+                        link.download = getDownloadFileName(response, fallbackFileName);
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 0);
+                    } catch (error) {
+                        console.error(error);
+                        alert(error.message || exportErrorText);
+                    } finally {
+                        window.InventarPageLoader?.finishExport(exportTask);
+                    }
+                }
+
+                possibleEarningsCheckbox.addEventListener('change', () => {
+                    if (possibleEarningsCheckbox.checked) {
+                        totalPriceCheckbox.checked = true;
+                    }
+
+                    applyColumns();
+                });
+
+                totalPriceCheckbox.addEventListener('change', () => {
+                    if (!totalPriceCheckbox.checked && possibleEarningsCheckbox.checked) {
+                        possibleEarningsCheckbox.checked = false;
+                    }
+
+                    applyColumns();
+                });
+
+                checkboxes.forEach((checkbox) => {
+                    if (checkbox !== totalPriceCheckbox && checkbox !== possibleEarningsCheckbox) {
+                        checkbox.addEventListener('change', applyColumns);
+                    }
+                });
+
+                startDate.addEventListener('change', refreshParameters);
+                endDate.addEventListener('change', refreshParameters);
+                kasmirCheckbox.addEventListener('change', refreshParameters);
+                nagradaCheckbox.addEventListener('change', refreshParameters);
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    refreshParameters();
+                });
+
+                document.getElementById('customerParametersPdf').addEventListener('click', () => {
+                    downloadExport(pdfUrl, 'pdf', 'customer-parameters.pdf');
+                });
+
+                document.getElementById('customerParametersExcel').addEventListener('click', () => {
+                    downloadExport(excelUrl, 'excel', 'customer-parameters.xlsx');
+                });
+
+                applyColumns();
+            })();
+        </script>
+    }
+}

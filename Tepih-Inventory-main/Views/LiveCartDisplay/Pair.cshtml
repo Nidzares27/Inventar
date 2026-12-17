@@ -1,0 +1,28 @@
+@model Inventar.ViewModels.Inventory.LiveCartDisplayPairViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Poveži TV prikaz</title>
+    <link rel="stylesheet" href="~/css/LiveCartDisplay.css" asp-append-version="true" />
+</head>
+<body class="live-cart-display-page">
+    <main class="live-cart-display-connect">
+        <p class="live-cart-display__eyebrow">KASMIR HOME</p>
+        <h1>Poveži TV prikaz</h1>
+        <p>Unesite jasan naziv da biste ga lako odabrali sa telefona, na primjer „Kašmir Warehouse TV“.</p>
+        <form asp-action="Pair" method="post" class="live-cart-display__connect-form">
+            @Html.AntiForgeryToken()
+            <input asp-for="PairingToken" type="hidden" />
+            <label asp-for="DisplayName">Naziv TV prikaza</label>
+            <input asp-for="DisplayName" autocomplete="off" maxlength="80" required />
+            <span asp-validation-for="DisplayName" class="live-cart-display__error"></span>
+            <button type="submit">Sačuvaj i poveži</button>
+        </form>
+    </main>
+</body>
+</html>

@@ -6,7 +6,30 @@
     var isAdminLike = User.IsInRole("admin") || User.IsInRole("superadmin");
 }
 
-<div class="container-fluid">
+<style>
+    .dzak-page {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .dzak-page h2 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .dzak-page .inventory-page-header {
+        justify-content: center;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.06);
+    }
+</style>
+
+<div class="container-fluid dzak-page inventory-mobile-full-bleed">
     <div class="inventory-page-header">
         <h2>@dzakText</h2>
     </div>
@@ -30,6 +53,44 @@
             #DzakTable th,
             #DzakTable td {
                 vertical-align: middle;
+                font-weight: 600;
+                letter-spacing: 0.01em;
+            }
+
+            .dzak-table-surface {
+                padding: 0.55rem;
+                border: 1px solid #d4e4e1;
+                border-radius: 1rem;
+                background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+                box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+            }
+
+            #DzakTable thead tr:first-child th {
+                color: #075f46;
+                background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+                font-weight: 750;
+            }
+
+            #DzakTable tbody tr:nth-child(even) > td {
+                background-color: rgb(238 245 246 / 0.48);
+            }
+
+            /* Column headers remain sortable when clicked; hiding the arrow preserves space. */
+            #DzakTable thead tr:first-child .dt-column-order {
+                display: none !important;
+            }
+
+            #DzakTable thead tr.filters input,
+            .dzak-page .dt-search input,
+            .dzak-page .dataTables_filter input,
+            .dzak-page .dt-length select,
+            .dzak-page .dataTables_length select {
+                border-color: #c9d9dc;
+                border-radius: 0.55rem;
+                background: linear-gradient(135deg, #fff, #f1f7f7);
+                color: #1f2937;
+                font-weight: 650;
+                letter-spacing: 0.01em;
             }
 
             #DzakTable .dzak-table__size,
@@ -51,14 +112,123 @@
                 white-space: nowrap;
             }
 
+            #DzakTable .dzak-table__details-link {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0.15rem;
+                color: inherit;
+                font-size: 1.25rem;
+                line-height: 1;
+                text-decoration: none;
+            }
+
+            #DzakTable .dzak-table__details-link:hover,
+            #DzakTable .dzak-table__details-link:focus {
+                color: #0d6efd;
+            }
+
             @@media (max-width: 768px) {
-                .inventory-mobile-zoom {
+                .dzak-mobile-zoom {
                     zoom: 0.38;
                 }
 
-                .container-fluid {
+                .dzak-page {
                     padding-right: 0;
                     padding-left: 0;
+                }
+
+                .dzak-mobile-zoom,
+                #DzakTable_wrapper,
+                #DzakTable {
+                    margin-right: 0 !important;
+                    margin-left: 0 !important;
+                }
+
+                .dzak-mobile-zoom .table-responsive {
+                    overflow-x: visible;
+                    padding: 0;
+                    border-right: 0;
+                    border-left: 0;
+                    border-radius: 0;
+                }
+
+                #DzakTable {
+                    table-layout: fixed;
+                    width: 100%;
+                    font-size: x-large;
+                }
+
+                #DzakTable th:nth-child(1),
+                #DzakTable td:nth-child(1) {
+                    width: 11%;
+                }
+
+                #DzakTable th:nth-child(2),
+                #DzakTable td:nth-child(2) {
+                    width: 22%;
+                }
+
+                #DzakTable th:nth-child(3),
+                #DzakTable td:nth-child(3) {
+                    width: 14%;
+                }
+
+                #DzakTable th:nth-child(4),
+                #DzakTable td:nth-child(4) {
+                    width: 12%;
+                }
+
+                #DzakTable th:nth-child(5),
+                #DzakTable td:nth-child(5) {
+                    width: 11%;
+                }
+
+                #DzakTable th:nth-child(6),
+                #DzakTable td:nth-child(6) {
+                    width: 25%;
+                }
+
+                #DzakTable th:nth-child(7),
+                #DzakTable td:nth-child(7) {
+                    width: 5%;
+                }
+
+                #DzakTable .dzak-table__quantity {
+                    min-width: 0;
+                    white-space: normal;
+                    text-align: center;
+                }
+
+                #DzakTable th,
+                #DzakTable td {
+                    padding-right: 0.12rem !important;
+                    padding-left: 0.12rem !important;
+                }
+
+                #DzakTable thead tr:first-child th {
+                    padding-right: 0.06rem !important;
+                    padding-left: 0.06rem !important;
+                }
+
+                #DzakTable thead .dt-column-header {
+                    gap: 0;
+                }
+
+                #DzakTable thead tr.filters th {
+                    min-width: 0;
+                    padding-right: 0.04rem !important;
+                    padding-left: 0.04rem !important;
+                }
+
+                #DzakTable thead tr.filters input {
+                    min-width: 0 !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    padding-right: 0.1rem;
+                    padding-left: 0.1rem;
+                    font-size: x-large;
+                    box-sizing: border-box;
                 }
 
                 #DzakTable .btn {
@@ -68,11 +238,58 @@
                 #DzakTable .dzak-table__actions .btn {
                     font-size: xx-large;
                 }
+
+                #DzakTable_wrapper > .dt-layout-row:first-child,
+                #DzakTable_wrapper > .row:first-child {
+                    display: grid !important;
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                    align-items: center;
+                    column-gap: 0.35rem;
+                }
+
+                #DzakTable_wrapper > .dt-layout-row:first-child .dt-layout-start,
+                #DzakTable_wrapper > .row:first-child .dataTables_length {
+                    justify-self: start;
+                }
+
+                #DzakTable_wrapper > .dt-layout-row:first-child .dt-layout-end,
+                #DzakTable_wrapper > .row:first-child .dataTables_filter {
+                    justify-self: end;
+                    margin: 0;
+                }
+
+                #DzakTable_wrapper .dt-length,
+                #DzakTable_wrapper .dt-search,
+                #DzakTable_wrapper .dt-info,
+                #DzakTable_wrapper .dt-paging,
+                #DzakTable_wrapper .dataTables_length,
+                #DzakTable_wrapper .dataTables_filter,
+                #DzakTable_wrapper .dataTables_info,
+                #DzakTable_wrapper .dataTables_paginate {
+                    font-size: x-large;
+                }
+
+                #DzakTable_wrapper .dt-length select,
+                #DzakTable_wrapper .dt-search input,
+                #DzakTable_wrapper .dataTables_length select,
+                #DzakTable_wrapper .dataTables_filter input {
+                    min-height: 2.1em;
+                    padding: 0.15rem 0.3rem;
+                    font-size: x-large;
+                }
+
+                #DzakTable_wrapper .dt-paging .dt-paging-button,
+                #DzakTable_wrapper .dataTables_paginate .paginate_button {
+                    min-width: 2.1em;
+                    min-height: 2.1em;
+                    padding: 0.15rem 0.3rem;
+                    font-size: x-large;
+                }
             }
         </style>
 
-        <div class="inventory-mobile-zoom">
-            <div class="table-responsive">
+        <div class="dzak-mobile-zoom">
+            <div class="table-responsive dzak-table-surface">
                 <table id="DzakTable" class="table stripe tabela inventory-table @(isEmployee ? "inventory-table--role-large-text" : string.Empty) @(isAdminLike ? "inventory-table--role-large-text-mobile" : string.Empty)" style="font-weight:500">
                     <thead>
                         <tr>
@@ -85,12 +302,12 @@
                             <th class="dzak-table__actions"></th>
                         </tr>
                         <tr class="filters">
-                            <th><input class="inventory-table__filter-input" data-column-index="0" placeholder="@Inventar.Resources.Resource.ProductNumber" /></th>
-                            <th><input class="inventory-table__filter-input" data-column-index="1" placeholder="@Inventar.Resources.Resource.Name" /></th>
-                            <th><input class="inventory-table__filter-input" data-column-index="2" placeholder="@Inventar.Resources.Resource.Model" /></th>
-                            <th><input class="inventory-table__filter-input" data-column-index="3" placeholder="@Inventar.Resources.Resource.Color" /></th>
-                            <th class="dzak-table__size"><input class="inventory-table__filter-input" data-column-index="4" placeholder="@Inventar.Resources.Resource.Size" /></th>
-                            <th class="dzak-table__quantity"><input class="inventory-table__filter-input" data-column-index="5" placeholder="@Inventar.Resources.Resource.Quantity" /></th>
+                            <th><input class="dzak-filter-input" data-column-index="0" /></th>
+                            <th><input class="dzak-filter-input" data-column-index="1" /></th>
+                            <th><input class="dzak-filter-input" data-column-index="2" /></th>
+                            <th><input class="dzak-filter-input" data-column-index="3" /></th>
+                            <th class="dzak-table__size"><input class="dzak-filter-input" data-column-index="4" /></th>
+                            <th class="dzak-table__quantity"><input class="dzak-filter-input" data-column-index="5" /></th>
                             <th class="dzak-table__actions"><input disabled /></th>
                         </tr>
                     </thead>
@@ -105,7 +322,14 @@
                                 <td class="dzak-table__size">@item.Size</td>
                                 <td class="dzak-table__quantity"><strong>@item.EffectiveQuantity</strong> = @item.BaseQuantity + (@item.DzakQuantity)</td>
                                 <td class="dzak-table__actions">
-                                    <a asp-action="DzakDetails" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">@Inventar.Resources.Resource.Details</a>
+                                    <a asp-action="DzakDetails"
+                                       asp-route-id="@item.ProductId"
+                                       class="dzak-table__details-link"
+                                       title="@Inventar.Resources.Resource.Details"
+                                       aria-label="@Inventar.Resources.Resource.Details">
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        <span class="visually-hidden">@Inventar.Resources.Resource.Details</span>
+                                    </a>
                                 </td>
                             </tr>
                         }
@@ -124,6 +348,12 @@
                 var table = $('#DzakTable').DataTable({
                     paging: true,
                     pageLength: 25,
+                    layout: {
+                        topStart: 'pageLength',
+                        topEnd: null,
+                        bottomStart: 'info',
+                        bottomEnd: 'paging'
+                    },
                     order: [[0, "asc"]],
                     orderCellsTop: true,
                     fixedHeader: true,
@@ -131,9 +361,11 @@
                     stateDuration: -1
                 });
 
+                $('#DzakTable thead tr:first-child .dt-column-order').remove();
+
                 $(document)
-                    .off('keyup change.dzakFilters', '#DzakTable .inventory-table__filter-input')
-                    .on('keyup change.dzakFilters', '#DzakTable .inventory-table__filter-input', function () {
+                    .off('keyup change.dzakFilters', '.dzak-filter-input')
+                    .on('keyup change.dzakFilters', '.dzak-filter-input', function () {
                         var input = $(this);
 
                         if (input.is(':disabled')) {
@@ -145,7 +377,7 @@
                             return;
                         }
 
-                        $('#DzakTable .inventory-table__filter-input[data-column-index="' + columnIndex + '"]')
+                        $('.dzak-filter-input[data-column-index="' + columnIndex + '"]')
                             .not(this)
                             .val(input.val());
 
@@ -154,12 +386,6 @@
                         }
                     });
 
-                $('#DzakTable thead tr:eq(1) th').each(function () {
-                    var input = $('input', this);
-                    if (input.length === 0 || input.is(':disabled')) {
-                        return;
-                    }
-                });
             });
         </script>
     }

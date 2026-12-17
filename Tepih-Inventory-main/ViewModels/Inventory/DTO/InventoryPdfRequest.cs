@@ -12,7 +12,10 @@
         public int TotalQuantityPerUnit { get; set; }
         public decimal? TotalM2 { get; set; }
         public bool IncludeTotalM2 { get; set; } = true;
+        public bool IncludeUnitTotals { get; set; } = true;
+        public bool IncludeM2Totals { get; set; } = true;
         public bool IncludeProductNumberSummaryTable { get; set; } = true;
+        public bool IsWarehouseGroupedCompact { get; set; }
         public List<int> RowQuantityPerM2Values { get; set; } = new();
         public List<int> RowQuantityPerUnitValues { get; set; } = new();
     }

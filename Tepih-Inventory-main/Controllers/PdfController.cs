@@ -27,6 +27,7 @@ using Microsoft.AspNetCore.Authorization;
 using ClosedXML.Excel;
 using System.Globalization;
 using System.Text;
+using Inventar.Interfaces;
 
 namespace Inventar.Controllers
 {
@@ -37,13 +38,20 @@ namespace Inventar.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
         private readonly ILogger<PdfController> _logger;
+        private readonly IQrLabelPdfService _qrLabelPdfService;
 
-        public PdfController(HttpClient httpClient, ApplicationDbContext context, IWebHostEnvironment env, ILogger<PdfController> logger)
+        public PdfController(
+            HttpClient httpClient,
+            ApplicationDbContext context,
+            IWebHostEnvironment env,
+            ILogger<PdfController> logger,
+            IQrLabelPdfService qrLabelPdfService)
         {
             _httpClient = httpClient;
             this._context = context;
             this._env = env;
             this._logger = logger;
+            _qrLabelPdfService = qrLabelPdfService;
         }
 
         [HttpGet("generate-cloudinary-image-pdf")]
@@ -58,7 +66,7 @@ namespace Inventar.Controllers
 
             try
             {
-                var pdfBytes = await GenerateQrLabelPdfAsync(new List<Tepih> { tepih });
+                var pdfBytes = await _qrLabelPdfService.GenerateAsync([tepih]);
                 return File(pdfBytes, "application/pdf", BuildQrLabelPdfFileName(tepih));
             }
             catch (Exception ex)
@@ -101,7 +109,7 @@ namespace Inventar.Controllers
 
             try
             {
-                var pdfBytes = await GenerateQrLabelPdfAsync(products);
+                var pdfBytes = await _qrLabelPdfService.GenerateAsync(products);
                 var fileName = products.Count == 1
                     ? BuildQrLabelPdfFileName(products[0])
                     : BuildQrLabelPdfFileName(
@@ -630,6 +638,7 @@ namespace Inventar.Controllers
 
             PdfFont font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
             document.SetFont(font);
+            ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
             //var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
             //var normalFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
@@ -747,6 +756,7 @@ namespace Inventar.Controllers
 
                 PdfFont font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font).SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Add heading centered at the top
                 var heading = new Paragraph(request.Heading ?? "")
@@ -808,7 +818,8 @@ namespace Inventar.Controllers
                         numColumns,
                         request.RowQuantityPerM2Values,
                         request.RowQuantityPerUnitValues,
-                        FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                        FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                        columnHeaders: request.ColumnHeaders);
                 }
 
                 AddPdfSplitTotalsRows(
@@ -834,7 +845,7 @@ namespace Inventar.Controllers
         }
 
         [HttpPost]
-        public IActionResult GenerateDetailsPDF([FromBody] DetailsPdfRequest request)
+        public async Task<IActionResult> GenerateDetailsPDF([FromBody] DetailsPdfRequest request)
         {
             try
             {
@@ -850,6 +861,8 @@ namespace Inventar.Controllers
                     _logger.LogError("GenerateDetailsPDF: No columns provided {cols}.",numCols);
                     return BadRequest("Column headers and filters count mismatch.");
                 }
+
+                var headingRight = BuildDetailsExportHeadingRight(request);
 
                 using var ms = new MemoryStream();
                 var writer = new PdfWriter(ms);
@@ -867,6 +880,7 @@ namespace Inventar.Controllers
 
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font).SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Header: Left and Right aligned titles
                 var headerTable = new Table(new float[] { 1, 1 }).UseAllAvailableWidth().SetBorder(Border.NO_BORDER);
@@ -877,7 +891,7 @@ namespace Inventar.Controllers
                     .SetTextAlignment(TextAlignment.LEFT));
 
                 headerTable.AddCell(new Cell()
-                    .Add(new Paragraph(request.HeadingRight ?? ""))
+                    .Add(new Paragraph(headingRight))
                     .SetBorder(Border.NO_BORDER)
                     .SetTextAlignment(TextAlignment.RIGHT));
 
@@ -914,7 +928,9 @@ namespace Inventar.Controllers
                     numCols,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    FindZeroValueOrangeRedColumnIndexes(request.ColumnHeaders),
+                    request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -923,7 +939,8 @@ namespace Inventar.Controllers
                     request.TotalQuantityPerM2,
                     request.TotalQuantityPerUnit,
                     request.TotalM2,
-                    request.TotalPrice);
+                    request.TotalPrice,
+                    colorZeroMonetaryValues: true);
 
                 document.Add(table);
 
@@ -939,7 +956,15 @@ namespace Inventar.Controllers
 
                 document.Close();
 
-                return File(ms.ToArray(), "application/pdf", "Detaljne_prodaje_kupovine.pdf");
+                var fileName = await BuildSaleExportFileNameAsync(
+                    request.BuyerName,
+                    request.SaleTime,
+                    request.RowWarehouseValues,
+                    "Detaljno",
+                    "pdf",
+                    request.IsSeparatedSale);
+
+                return File(ms.ToArray(), "application/pdf", fileName);
             }
             catch (Exception ex)
             {
@@ -949,7 +974,7 @@ namespace Inventar.Controllers
         }
 
         [HttpPost]
-        public IActionResult GenerateDetailsExcel([FromBody] DetailsPdfRequest request)
+        public async Task<IActionResult> GenerateDetailsExcel([FromBody] DetailsPdfRequest request)
         {
             try
             {
@@ -966,18 +991,30 @@ namespace Inventar.Controllers
                     return BadRequest("Column headers and filters count mismatch.");
                 }
 
+                var headingRight = BuildDetailsExportHeadingRight(request);
+
                 using var workbook = new XLWorkbook();
                 var worksheet = workbook.Worksheets.Add(@Inventar.Resources.Resource.Sales);
-                const int helperColumnNumber = 15;
-                const int visibleLastColumnNumber = 14;
+                worksheet.Style.Font.FontSize = 13;
                 const int quantityColumnNumber = 11;
                 const int m2TotalColumnNumber = 12;
-                const int totalPriceColumnNumber = 14;
+                const int rabatColumnNumber = 13;
+                var sourceDiscountedPriceColumnIndex = FindExportColumnIndex(
+                    request.ColumnHeaders,
+                    "€ - %",
+                    Inventar.Resources.Resource.DiscountedPrice,
+                    Inventar.Resources.Resource.PriceWithRabat);
+                var discountedPriceColumnNumber = sourceDiscountedPriceColumnIndex >= 0 ? 14 : (int?)null;
+                var totalPriceColumnNumber = discountedPriceColumnNumber.HasValue ? 15 : 14;
+                var visibleLastColumnNumber = totalPriceColumnNumber;
+                var helperColumnNumber = visibleLastColumnNumber + 1;
+                var helperColumnLetter = XLHelper.GetColumnLetterFromNumber(helperColumnNumber);
 
                 worksheet.Range(1, 1, 1, visibleLastColumnNumber).Merge().Value = request.HeadingLeft ?? string.Empty;
                 StyleSimpleExportHeading(worksheet.Range(1, 1, 1, visibleLastColumnNumber));
+                worksheet.Range(1, 1, 1, visibleLastColumnNumber).Style.Font.FontSize = 18;
 
-                worksheet.Range(2, 1, 2, visibleLastColumnNumber).Merge().Value = request.HeadingRight ?? string.Empty;
+                worksheet.Range(2, 1, 2, visibleLastColumnNumber).Merge().Value = headingRight;
                 StyleSimpleExportSubheading(worksheet.Range(2, 1, 2, visibleLastColumnNumber));
 
                 var headerRow = 4;
@@ -991,8 +1028,12 @@ namespace Inventar.Controllers
                 worksheet.Cell(headerRow, 10).Value = "m²";
                 worksheet.Cell(headerRow, 11).Value = Inventar.Resources.Resource.Quantity;
                 worksheet.Cell(headerRow, 12).Value = Inventar.Resources.Resource.M2Total;
-                worksheet.Cell(headerRow, 13).Value = "Rabat %";
-                worksheet.Cell(headerRow, 14).Value = Inventar.Resources.Resource.TotalPrice;
+                worksheet.Cell(headerRow, rabatColumnNumber).Value = "Rabat %";
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    worksheet.Cell(headerRow, discountedPriceColumnNumber.Value).Value = "€ - %";
+                }
+                worksheet.Cell(headerRow, totalPriceColumnNumber).Value = Inventar.Resources.Resource.TotalPrice;
                 StyleSimpleExportRow(worksheet.Range(headerRow, 1, headerRow, visibleLastColumnNumber), XLColor.LightGray, true);
 
                 var sourceNumberColumnIndex = FindExportColumnIndex(request.ColumnHeaders, "#");
@@ -1018,14 +1059,25 @@ namespace Inventar.Controllers
                     worksheet.Cell(filterRow, 6).Value = sourceColorColumnIndex >= 0 ? request.Filters[sourceColorColumnIndex] ?? string.Empty : string.Empty;
                     worksheet.Range(filterRow, 7, filterRow, 9).Merge().Value = sourceSizeColumnIndex >= 0 ? request.Filters[sourceSizeColumnIndex] ?? string.Empty : string.Empty;
                     worksheet.Cell(filterRow, 11).Value = sourceQuantityColumnIndex >= 0 ? request.Filters[sourceQuantityColumnIndex] ?? string.Empty : string.Empty;
-                    worksheet.Cell(filterRow, 13).Value = sourceRabatColumnIndex >= 0 ? request.Filters[sourceRabatColumnIndex] ?? string.Empty : string.Empty;
+                    worksheet.Cell(filterRow, rabatColumnNumber).Value = sourceRabatColumnIndex >= 0 ? request.Filters[sourceRabatColumnIndex] ?? string.Empty : string.Empty;
+                    if (discountedPriceColumnNumber.HasValue)
+                    {
+                        worksheet.Cell(filterRow, discountedPriceColumnNumber.Value).Value =
+                            request.Filters[sourceDiscountedPriceColumnIndex] ?? string.Empty;
+                    }
                     StyleSimpleExportRow(worksheet.Range(filterRow, 1, filterRow, visibleLastColumnNumber), XLColor.FromHtml("#FFF2CC"));
                 }
 
                 var quantityPerM2Rows = new List<int>();
                 var quantityPerUnitRows = new List<int>();
                 var currentRow = dataStartRow;
-                for (var rowIndex = 0; rowIndex < request.Data.Count; rowIndex++)
+                var orderedDataRowIndexes = Enumerable.Range(0, request.Data.Count)
+                    // Keep the current order within each category, with per-unit products last.
+                    .OrderBy(rowIndex => IsM2LikeDetailsExportRow(request, rowIndex) ? 0 : 1)
+                    .ThenBy(rowIndex => rowIndex)
+                    .ToList();
+
+                foreach (var rowIndex in orderedDataRowIndexes)
                 {
                     var sourceRow = request.Data[rowIndex];
                     var rowIsPerM2 = IsPerM2OnlyRow(request.RowQuantityPerM2Values, request.RowQuantityPerUnitValues, rowIndex);
@@ -1039,6 +1091,8 @@ namespace Inventar.Controllers
                     var priceText = sourcePriceColumnIndex >= 0 ? sourceRow.ElementAtOrDefault(sourcePriceColumnIndex) ?? string.Empty : string.Empty;
                     var quantityText = sourceQuantityColumnIndex >= 0 ? sourceRow.ElementAtOrDefault(sourceQuantityColumnIndex) ?? string.Empty : string.Empty;
                     var (widthValue, lengthValue) = ParseExcelSizeParts(sizeText);
+                    var priceValue = TryParseExcelDecimal(priceText);
+                    var rabatValue = TryParseExcelDecimal(rabatText);
 
                     worksheet.Cell(currentRow, 1).Value = rowNumberText;
                     worksheet.Cell(currentRow, 2).Value = productNumberText;
@@ -1051,9 +1105,9 @@ namespace Inventar.Controllers
                         ? "PM"
                         : rowIsPerM2 ? "M" : string.Empty;
 
-                    if (TryParseExcelDecimal(priceText) is { } priceValue)
+                    if (priceValue.HasValue)
                     {
-                        worksheet.Cell(currentRow, 4).Value = priceValue;
+                        worksheet.Cell(currentRow, 4).Value = priceValue.Value;
                         worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0.00\"€\"";
                     }
 
@@ -1085,18 +1139,25 @@ namespace Inventar.Controllers
                         }
                     }
 
-                    if (TryParseExcelInteger(rabatText) is { } rabatValue)
+                    if (rabatValue.HasValue)
                     {
-                        worksheet.Cell(currentRow, 13).Value = rabatValue;
-                        worksheet.Cell(currentRow, 13).Style.NumberFormat.Format = "0";
+                        worksheet.Cell(currentRow, rabatColumnNumber).Value = rabatValue.Value;
+                        worksheet.Cell(currentRow, rabatColumnNumber).Style.NumberFormat.Format = "0.00";
                     }
 
-                    worksheet.Cell(currentRow, 10).FormulaA1 = $"=IF(OR(O{currentRow}=\"M\",O{currentRow}=\"PM\"),IF(OR(G{currentRow}=\"\",I{currentRow}=\"\"),\"\",ROUND(G{currentRow}*I{currentRow}/10000,2)),\"\")";
+                    worksheet.Cell(currentRow, 10).FormulaA1 = $"=IF(OR({helperColumnLetter}{currentRow}=\"M\",{helperColumnLetter}{currentRow}=\"PM\"),IF(OR(G{currentRow}=\"\",I{currentRow}=\"\"),\"\",ROUND(G{currentRow}*I{currentRow}/10000,2)),\"\")";
                     worksheet.Cell(currentRow, 10).Style.NumberFormat.Format = "0.00";
-                    worksheet.Cell(currentRow, 12).FormulaA1 = $"=IF(OR(O{currentRow}=\"M\",O{currentRow}=\"PM\"),IF(J{currentRow}=\"\",\"\",ROUND(J{currentRow}*K{currentRow},2)),\"\")";
+                    worksheet.Cell(currentRow, 12).FormulaA1 = $"=IF(OR({helperColumnLetter}{currentRow}=\"M\",{helperColumnLetter}{currentRow}=\"PM\"),IF(J{currentRow}=\"\",\"\",ROUND(J{currentRow}*K{currentRow},2)),\"\")";
                     worksheet.Cell(currentRow, 12).Style.NumberFormat.Format = "0.00";
-                    worksheet.Cell(currentRow, 14).FormulaA1 = $"=ROUND(ROUND(IF(O{currentRow}=\"M\",D{currentRow}*L{currentRow},IF(O{currentRow}=\"PM\",D{currentRow}*MAX(I{currentRow},100)/100*K{currentRow},D{currentRow}*K{currentRow})),2)*(1-IF(M{currentRow}=\"\",0,M{currentRow})/100),2)";
-                    worksheet.Cell(currentRow, 14).Style.NumberFormat.Format = "0.00\"€\"";
+                    if (discountedPriceColumnNumber.HasValue)
+                    {
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).FormulaA1 =
+                            $"=ROUND(D{currentRow}*(1-IF(M{currentRow}=\"\",0,M{currentRow})/100),2)";
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).Style.NumberFormat.Format = "0.00\"€\"";
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).Style.Font.Bold = true;
+                    }
+                    worksheet.Cell(currentRow, totalPriceColumnNumber).FormulaA1 = $"=ROUND(ROUND(IF({helperColumnLetter}{currentRow}=\"M\",D{currentRow}*L{currentRow},IF({helperColumnLetter}{currentRow}=\"PM\",D{currentRow}*MAX(I{currentRow},100)/100*K{currentRow},D{currentRow}*K{currentRow})),2)*(1-IF(M{currentRow}=\"\",0,M{currentRow})/100),2)";
+                    worksheet.Cell(currentRow, totalPriceColumnNumber).Style.NumberFormat.Format = "0.00\"€\"";
 
                     for (var columnNumber = 1; columnNumber <= visibleLastColumnNumber; columnNumber++)
                     {
@@ -1138,28 +1199,43 @@ namespace Inventar.Controllers
                 worksheet.Cell(totalsRow, totalPriceColumnNumber).Style.NumberFormat.Format = "0.00\"€\"";
                 StyleDetailsTotalsRow(totalsRow, XLColor.FromHtml("#D9EAD3"));
 
-                var lastUsedRow = totalsRow;
-                var productNumberSummaryNextRow = AddExcelProductNumberSummaryTable(
-                    worksheet,
-                    totalsRow + 2,
+                ApplyZeroMonetaryConditionalFormat(worksheet.Range(dataStartRow, 4, dataEndRow, 4));
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    ApplyZeroMonetaryConditionalFormat(
+                        worksheet.Range(dataStartRow, discountedPriceColumnNumber.Value, dataEndRow, discountedPriceColumnNumber.Value));
+                }
+                ApplyZeroMonetaryConditionalFormat(worksheet.Range(dataStartRow, totalPriceColumnNumber, totalsRow, totalPriceColumnNumber));
+
+                var productNumberSummaryRows = BuildProductNumberSummaryRows(
                     request.ColumnHeaders,
                     request.Data,
                     request.RowQuantityPerM2Values,
-                    request.RowQuantityPerUnitValues);
-                if (productNumberSummaryNextRow > totalsRow + 2)
-                {
-                    lastUsedRow = productNumberSummaryNextRow - 1;
-                }
+                    request.RowQuantityPerUnitValues,
+                    m2First: true);
+                var lastUsedRow = AddLinkedExcelProductNumberSummaryTable(
+                    worksheet,
+                    totalsRow + 2,
+                    dataStartRow,
+                    dataEndRow,
+                    productNumberColumnNumber: 2,
+                    quantityColumnNumber,
+                    m2TotalColumnNumber,
+                    helperColumnNumber,
+                    visibleLastColumnNumber,
+                    productNumberSummaryRows,
+                    summaryStartColumn: 4) - 1;
 
                 worksheet.Range(headerRow, 1, totalsRow, visibleLastColumnNumber).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                 worksheet.Range(headerRow, 1, totalsRow, visibleLastColumnNumber).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
                 worksheet.SheetView.FreezeRows(hasFilters ? headerRow + 1 : headerRow);
                 worksheet.PageSetup.SetRowsToRepeatAtTop(1, hasFilters ? headerRow + 1 : headerRow);
+                worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
                 worksheet.PageSetup.PaperSize = XLPaperSize.A4Paper;
                 ApplyNarrowExcelMargins(worksheet.PageSetup);
-                worksheet.PageSetup.FitToPages(1, 1);
-                worksheet.PageSetup.PrintAreas.Add($"A1:N{lastUsedRow}");
+                worksheet.PageSetup.PagesWide = 1;
+                worksheet.PageSetup.PrintAreas.Add($"A1:{XLHelper.GetColumnLetterFromNumber(visibleLastColumnNumber)}{lastUsedRow}");
 
                 worksheet.Column(1).Width = 5;
                 worksheet.Column(2).Width = 15;
@@ -1173,17 +1249,34 @@ namespace Inventar.Controllers
                 worksheet.Column(10).Width = 9;
                 worksheet.Column(11).Width = 10;
                 worksheet.Column(12).Width = 11;
-                worksheet.Column(13).Width = 9;
-                worksheet.Column(14).Width = 12;
+                worksheet.Column(rabatColumnNumber).Width = 9;
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    worksheet.Column(discountedPriceColumnNumber.Value).Width = 10;
+                }
+                worksheet.Column(totalPriceColumnNumber).Width = 12;
                 worksheet.Column(helperColumnNumber).Hide();
+                // Keep the customer heading prominent while the table remains compact.
+                worksheet.Range(2, 1, totalsRow, visibleLastColumnNumber).Style.Font.FontSize = 13;
+                worksheet.Range(1, 1, 1, visibleLastColumnNumber).Style.Font.FontSize = 18;
                 worksheet.Rows(1, lastUsedRow).AdjustToContents();
 
                 using var stream = new MemoryStream();
+                ExcelColumnSizing.FitVisibleColumns(workbook, preserveConfiguredMinimumWidths: false);
+                worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
                 workbook.SaveAs(stream);
+                var fileName = await BuildSaleExportFileNameAsync(
+                    request.BuyerName,
+                    request.SaleTime,
+                    request.RowWarehouseValues,
+                    "Detaljno",
+                    "xlsx",
+                    request.IsSeparatedSale);
+
                 return File(
                     stream.ToArray(),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "Detaljne_prodaje_kupovine.xlsx");
+                    fileName);
             }
             catch (Exception ex)
             {
@@ -1244,6 +1337,7 @@ namespace Inventar.Controllers
 
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font).SetFontSize(8);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 AddPdfExportHeading(document, request.Heading, request.FilterSummary, 14, 15);
 
@@ -1283,7 +1377,9 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    FindZeroValueOrangeRedColumnIndexes(request.ColumnHeaders),
+                    request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -1292,7 +1388,8 @@ namespace Inventar.Controllers
                     request.TotalQuantityPerM2,
                     request.TotalQuantityPerUnit,
                     request.TotalM2,
-                    request.TotalPrice);
+                    request.TotalPrice,
+                    colorZeroMonetaryValues: true);
 
                 document.Add(table);
 
@@ -1351,6 +1448,7 @@ namespace Inventar.Controllers
                 PdfFont font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Heading
                 document.Add(new Paragraph(request.Heading ?? "")
@@ -1394,7 +1492,9 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    FindZeroValueOrangeRedColumnIndexes(request.ColumnHeaders.Take(numColumns).ToArray()),
+                    request.ColumnHeaders.Take(numColumns).ToArray());
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -1403,7 +1503,8 @@ namespace Inventar.Controllers
                     request.TotalQuantityPerM2,
                     request.TotalQuantityPerUnit,
                     request.TotalM2,
-                    request.TotalPrice);
+                    request.TotalPrice,
+                    colorZeroMonetaryValues: true);
 
                 document.Add(table);
                 AddPdfProductNumberSummaryTable(
@@ -1475,7 +1576,8 @@ namespace Inventar.Controllers
                     request.ColumnHeaders.Take(numColumns).ToArray(),
                     request.Data,
                     request.RowQuantityPerM2Values,
-                    request.RowQuantityPerUnitValues);
+                    request.RowQuantityPerUnitValues,
+                    FindZeroValueOrangeRedColumnIndexes(request.ColumnHeaders.Take(numColumns).ToArray()));
 
                 currentRow += request.Data.Count;
                 currentRow = AddSimpleExportSplitTotalsRows(
@@ -1491,7 +1593,8 @@ namespace Inventar.Controllers
                     request.Data.Count,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    useSumFormulas: true);
+                    useSumFormulas: true,
+                    colorZeroMonetaryValues: true);
 
                 currentRow = AddExcelProductNumberSummaryTable(
                     worksheet,
@@ -1499,11 +1602,13 @@ namespace Inventar.Controllers
                     request.ColumnHeaders.Take(numColumns).ToArray(),
                     request.Data,
                     request.RowQuantityPerM2Values,
-                    request.RowQuantityPerUnitValues);
+                    request.RowQuantityPerUnitValues,
+                    numColumns);
 
                 FinalizeSimpleExportWorksheet(worksheet, currentRow - 1, numColumns);
 
                 using var stream = new MemoryStream();
+                ExcelColumnSizing.FitVisibleColumns(workbook);
                 workbook.SaveAs(stream);
                 return File(
                     stream.ToArray(),
@@ -1686,6 +1791,13 @@ namespace Inventar.Controllers
             range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         }
 
+        private static void ApplyZeroMonetaryConditionalFormat(IXLRange range)
+        {
+            range.AddConditionalFormat()
+                .WhenEquals(0)
+                .Font.SetFontColor(ZeroMonetaryExcelColor);
+        }
+
         private static void FinalizeSimpleExportWorksheet(IXLWorksheet worksheet, int lastRow, int lastColumn)
         {
             worksheet.SheetView.FreezeRows(4);
@@ -1694,9 +1806,11 @@ namespace Inventar.Controllers
         }
 
         private static readonly DeviceRgb PerM2QuantityPdfColor = new(0, 128, 0);
+        private static readonly DeviceRgb ZeroMonetaryPdfColor = new(255, 69, 0);
         private static readonly DeviceRgb PdfSubtotalRowColor = new(242, 242, 242);
         private static readonly DeviceRgb PdfGrandTotalRowColor = new(217, 234, 211);
         private static readonly XLColor PerM2QuantityExcelColor = XLColor.FromHtml("#008000");
+        private static readonly XLColor ZeroMonetaryExcelColor = XLColor.FromHtml("#FF4500");
         private static readonly DeviceRgb ProductNumberSummaryYellowPdfColor = new(255, 242, 204);
         private static readonly DeviceRgb ProductNumberSummaryGreenPdfColor = new(217, 234, 211);
         private static readonly DeviceRgb ProductNumberSummaryBluePdfColor = new(207, 226, 243);
@@ -1768,6 +1882,52 @@ namespace Inventar.Controllers
             return -1;
         }
 
+        private static HashSet<int> FindZeroValueOrangeRedColumnIndexes(IReadOnlyList<string>? headers)
+        {
+            var indexes = new HashSet<int>();
+            if (headers == null)
+            {
+                return indexes;
+            }
+
+            for (var index = 0; index < headers.Count; index++)
+            {
+                if (IsMatchingExportHeader(
+                    headers[index],
+                    Inventar.Resources.Resource.Price,
+                    Inventar.Resources.Resource.TotalPrice,
+                    "€ - %"))
+                {
+                    indexes.Add(index);
+                }
+            }
+
+            return indexes;
+        }
+
+        private static HashSet<int> FindDiscountedPriceColumnIndexes(IReadOnlyList<string>? headers)
+        {
+            var indexes = new HashSet<int>();
+            if (headers == null)
+            {
+                return indexes;
+            }
+
+            for (var index = 0; index < headers.Count; index++)
+            {
+                if (IsMatchingExportHeader(
+                    headers[index],
+                    "€ - %",
+                    Inventar.Resources.Resource.DiscountedPrice,
+                    Inventar.Resources.Resource.PriceWithRabat))
+                {
+                    indexes.Add(index);
+                }
+            }
+
+            return indexes;
+        }
+
         private static bool IsPerM2OnlyRow(IReadOnlyList<int>? rowQuantityPerM2Values, IReadOnlyList<int>? rowQuantityPerUnitValues, int rowIndex)
         {
             var perM2Value = rowQuantityPerM2Values != null && rowIndex < rowQuantityPerM2Values.Count
@@ -1778,6 +1938,12 @@ namespace Inventar.Controllers
                 : 0;
 
             return perM2Value > 0 && perUnitValue == 0;
+        }
+
+        private static bool IsM2LikeDetailsExportRow(DetailsPdfRequest request, int rowIndex)
+        {
+            return request.RowPoMjeriValues?.ElementAtOrDefault(rowIndex) == true ||
+                IsPerM2OnlyRow(request.RowQuantityPerM2Values, request.RowQuantityPerUnitValues, rowIndex);
         }
 
         private static Cell CreatePdfExportCell(
@@ -1822,21 +1988,46 @@ namespace Inventar.Controllers
             int numColumns,
             IReadOnlyList<int>? rowQuantityPerM2Values,
             IReadOnlyList<int>? rowQuantityPerUnitValues,
-            int quantityColumnIndex)
+            int quantityColumnIndex,
+            IReadOnlySet<int>? zeroValueOrangeRedColumnIndexes = null,
+            IReadOnlyList<string>? columnHeaders = null)
         {
+            var discountedPriceColumnIndexes = FindDiscountedPriceColumnIndexes(columnHeaders);
+
             for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
             {
                 var row = rows[rowIndex];
                 var perM2OnlyRow = quantityColumnIndex >= 0 && IsPerM2OnlyRow(rowQuantityPerM2Values, rowQuantityPerUnitValues, rowIndex);
+                var hasQuantityMetadata = (rowQuantityPerM2Values?.Count ?? 0) > rowIndex ||
+                    (rowQuantityPerUnitValues?.Count ?? 0) > rowIndex;
+                var rowQuantity = (rowQuantityPerM2Values?.ElementAtOrDefault(rowIndex) ?? 0) +
+                    (rowQuantityPerUnitValues?.ElementAtOrDefault(rowIndex) ?? 0);
 
                 for (var columnIndex = 0; columnIndex < numColumns; columnIndex++)
                 {
                     var value = row.ElementAtOrDefault(columnIndex) ?? string.Empty;
-                    var fontColor = perM2OnlyRow && columnIndex == quantityColumnIndex
-                        ? PerM2QuantityPdfColor
-                        : null;
+                    if (columnIndex == quantityColumnIndex && string.IsNullOrWhiteSpace(value) && hasQuantityMetadata)
+                    {
+                        // The browser's DataTables representation can omit a cell's display value.
+                        // The per-row quantity split is sent separately and remains authoritative.
+                        value = rowQuantity.ToString(CultureInfo.InvariantCulture);
+                    }
 
-                    table.AddCell(CreatePdfExportCell(value, fontColor: fontColor));
+                    Color? fontColor = null;
+                    if (zeroValueOrangeRedColumnIndexes?.Contains(columnIndex) == true &&
+                        TryParseExcelDecimal(value) == 0m)
+                    {
+                        fontColor = ZeroMonetaryPdfColor;
+                    }
+                    else if (perM2OnlyRow && columnIndex == quantityColumnIndex)
+                    {
+                        fontColor = PerM2QuantityPdfColor;
+                    }
+
+                    table.AddCell(CreatePdfExportCell(
+                        value,
+                        bold: discountedPriceColumnIndexes.Contains(columnIndex),
+                        fontColor: fontColor));
                 }
             }
         }
@@ -1881,7 +2072,8 @@ namespace Inventar.Controllers
             int totalQuantityPerM2,
             int totalQuantityPerUnit,
             decimal? totalM2 = null,
-            decimal? totalPrice = null)
+            decimal? totalPrice = null,
+            bool colorZeroMonetaryValues = false)
         {
             var quantityColumnIndex = FindExportColumnIndex(headers,
                 Inventar.Resources.Resource.TotalQuantity,
@@ -1893,27 +2085,27 @@ namespace Inventar.Controllers
             }
 
             AddPdfSummaryRow(
-                table,
-                numColumns,
-                $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerM2})",
-                new Dictionary<int, string>
-                {
-                    [quantityColumnIndex] = totalQuantityPerM2.ToString(CultureInfo.InvariantCulture)
-                },
-                PdfSubtotalRowColor,
-                new Dictionary<int, Color>
-                {
-                    [quantityColumnIndex] = PerM2QuantityPdfColor
+                    table,
+                    numColumns,
+                    $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerM2})",
+                    new Dictionary<int, string>
+                    {
+                        [quantityColumnIndex] = totalQuantityPerM2.ToString(CultureInfo.InvariantCulture)
+                    },
+                    PdfSubtotalRowColor,
+                    new Dictionary<int, Color>
+                    {
+                        [quantityColumnIndex] = PerM2QuantityPdfColor
                 });
 
             AddPdfSummaryRow(
-                table,
-                numColumns,
-                $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerUnit})",
-                new Dictionary<int, string>
-                {
-                    [quantityColumnIndex] = totalQuantityPerUnit.ToString(CultureInfo.InvariantCulture)
-                },
+                    table,
+                    numColumns,
+                    $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerUnit})",
+                    new Dictionary<int, string>
+                    {
+                        [quantityColumnIndex] = totalQuantityPerUnit.ToString(CultureInfo.InvariantCulture)
+                    },
                 PdfSubtotalRowColor);
 
             var overallValues = new Dictionary<int, string>
@@ -1939,12 +2131,119 @@ namespace Inventar.Controllers
                 overallValues[priceColumnIndex] = $"{DecimalPrecision.Format(totalPrice.Value)}€";
             }
 
+            var overallValueColors = new Dictionary<int, Color>();
+            if (colorZeroMonetaryValues && priceColumnIndex >= 0 && totalPrice == 0m)
+            {
+                overallValueColors[priceColumnIndex] = ZeroMonetaryPdfColor;
+            }
+
             AddPdfSummaryRow(
                 table,
                 numColumns,
                 $"{Inventar.Resources.Resource.Total}:",
                 overallValues,
-                PdfGrandTotalRowColor);
+                PdfGrandTotalRowColor,
+                overallValueColors.Count > 0 ? overallValueColors : null);
+        }
+
+        private void AddPdfPerDayTotalsRow(
+            Table table,
+            IReadOnlyList<string> headers,
+            int numColumns,
+            int totalQuantityPerUnit,
+            decimal totalM2,
+            decimal totalSpent,
+            Color? backgroundColor = null)
+        {
+            var quantityColumnIndex = FindExportColumnIndex(headers,
+                Inventar.Resources.Resource.TotalQuantity,
+                Inventar.Resources.Resource.Quantity);
+            var m2ColumnIndex = FindExportColumnIndex(headers, Inventar.Resources.Resource.M2Total);
+            var totalSpentColumnIndex = FindExportColumnIndex(headers,
+                Inventar.Resources.Resource.TotalSpent,
+                Inventar.Resources.Resource.TotalPrice,
+                Inventar.Resources.Resource.Price,
+                Inventar.Resources.Resource.Amount);
+
+            var valuesByColumn = new Dictionary<int, string>();
+            if (totalSpentColumnIndex >= 0)
+            {
+                valuesByColumn[totalSpentColumnIndex] = $"{DecimalPrecision.Format(totalSpent)} €";
+            }
+            if (m2ColumnIndex >= 0)
+            {
+                valuesByColumn[m2ColumnIndex] = $"{DecimalPrecision.Format(totalM2)} m²";
+            }
+            if (quantityColumnIndex >= 0)
+            {
+                valuesByColumn[quantityColumnIndex] = totalQuantityPerUnit.ToString(CultureInfo.InvariantCulture);
+            }
+
+            AddPdfSummaryRow(
+                table,
+                numColumns,
+                Inventar.Resources.Resource.Total,
+                valuesByColumn,
+                backgroundColor ?? PdfGrandTotalRowColor);
+        }
+
+        private void AddPdfWarehouseGroupedInventoryTotals(
+            Table table,
+            int numColumns,
+            int totalQuantityPerM2,
+            int totalQuantityPerUnit,
+            decimal? totalM2,
+            bool includeUnitTotals,
+            bool includeM2Totals)
+        {
+            var quantityColumnIndex = Math.Max(0, numColumns - 1);
+
+            if (includeM2Totals)
+            {
+                AddPdfSummaryRow(
+                    table,
+                    numColumns,
+                    $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerM2})",
+                    new Dictionary<int, string>
+                    {
+                        [quantityColumnIndex] = totalQuantityPerM2.ToString(CultureInfo.InvariantCulture)
+                    },
+                    PdfSubtotalRowColor,
+                    new Dictionary<int, Color>
+                    {
+                        [quantityColumnIndex] = PerM2QuantityPdfColor
+                    });
+            }
+
+            if (includeUnitTotals)
+            {
+                AddPdfSummaryRow(
+                    table,
+                    numColumns,
+                    $"{Inventar.Resources.Resource.TotalQuantity} ({Inventar.Resources.Resource.PerUnit})",
+                    new Dictionary<int, string>
+                    {
+                        [quantityColumnIndex] = totalQuantityPerUnit.ToString(CultureInfo.InvariantCulture)
+                    },
+                    PdfSubtotalRowColor);
+            }
+
+            if (includeM2Totals && totalM2.HasValue)
+            {
+                AddPdfSummaryRow(
+                    table,
+                    numColumns,
+                    Inventar.Resources.Resource.M2Total,
+                    new Dictionary<int, string>
+                    {
+                        [quantityColumnIndex] = $"{totalM2.Value.ToString("0.00", CultureInfo.InvariantCulture)} m²"
+                    },
+                    PdfGrandTotalRowColor,
+                    new Dictionary<int, Color>
+                    {
+                        [quantityColumnIndex] = PerM2QuantityPdfColor
+                    });
+            }
         }
 
         private static void WriteSimpleExportCellValue(IXLCell cell, string? headerText, string? rawValue)
@@ -1959,7 +2258,12 @@ namespace Inventar.Controllers
                 return;
             }
 
-            if (IsMatchingExportHeader(headerText, Inventar.Resources.Resource.TotalPrice, Inventar.Resources.Resource.Price, Inventar.Resources.Resource.Amount) &&
+            if (IsMatchingExportHeader(
+                    headerText,
+                    Inventar.Resources.Resource.TotalSpent,
+                    Inventar.Resources.Resource.TotalPrice,
+                    Inventar.Resources.Resource.Price,
+                    Inventar.Resources.Resource.Amount) &&
                 TryParseExcelDecimal(value) is { } priceValue)
             {
                 cell.Value = priceValue;
@@ -1985,11 +2289,13 @@ namespace Inventar.Controllers
             IReadOnlyList<string> headers,
             IReadOnlyList<string[]> rows,
             IReadOnlyList<int>? rowQuantityPerM2Values,
-            IReadOnlyList<int>? rowQuantityPerUnitValues)
+            IReadOnlyList<int>? rowQuantityPerUnitValues,
+            IReadOnlySet<int>? zeroValueOrangeRedColumnIndexes = null)
         {
             var quantityColumnIndex = FindExportColumnIndex(headers,
                 Inventar.Resources.Resource.TotalQuantity,
                 Inventar.Resources.Resource.Quantity);
+            var discountedPriceColumnIndexes = FindDiscountedPriceColumnIndexes(headers);
 
             for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
             {
@@ -2002,6 +2308,10 @@ namespace Inventar.Controllers
                         worksheet.Cell(currentRow, columnIndex + 1),
                         headers.ElementAtOrDefault(columnIndex),
                         row.ElementAtOrDefault(columnIndex));
+                    if (discountedPriceColumnIndexes.Contains(columnIndex))
+                    {
+                        worksheet.Cell(currentRow, columnIndex + 1).Style.Font.Bold = true;
+                    }
                 }
 
                 StyleSimpleExportRow(worksheet.Range(currentRow, 1, currentRow, numColumns), XLColor.White);
@@ -2009,6 +2319,18 @@ namespace Inventar.Controllers
                 if (quantityColumnIndex >= 0 && IsPerM2OnlyRow(rowQuantityPerM2Values, rowQuantityPerUnitValues, rowIndex))
                 {
                     worksheet.Cell(currentRow, quantityColumnIndex + 1).Style.Font.FontColor = PerM2QuantityExcelColor;
+                }
+            }
+
+            if (zeroValueOrangeRedColumnIndexes != null && rows.Count > 0)
+            {
+                foreach (var columnIndex in zeroValueOrangeRedColumnIndexes)
+                {
+                    if (columnIndex >= 0 && columnIndex < numColumns)
+                    {
+                        ApplyZeroMonetaryConditionalFormat(
+                            worksheet.Range(startRow, columnIndex + 1, startRow + rows.Count - 1, columnIndex + 1));
+                    }
                 }
             }
         }
@@ -2177,7 +2499,8 @@ namespace Inventar.Controllers
             IReadOnlyList<string>? headers,
             IReadOnlyList<string[]>? rows,
             IReadOnlyList<int>? rowQuantityPerM2Values,
-            IReadOnlyList<int>? rowQuantityPerUnitValues)
+            IReadOnlyList<int>? rowQuantityPerUnitValues,
+            bool m2First = false)
         {
             if (headers == null || rows == null || rows.Count == 0)
             {
@@ -2247,6 +2570,14 @@ namespace Inventar.Controllers
                 }
             }
 
+            if (m2First)
+            {
+                return summariesByProductNumber.Values
+                    .OrderBy(item => item.HasM2Total ? 0 : 1)
+                    .ThenBy(item => item.ProductNumber, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+            }
+
             return summariesByProductNumber.Values
                 .OrderBy(item => item.ProductNumber, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
@@ -2290,6 +2621,8 @@ namespace Inventar.Controllers
             {
                 return;
             }
+
+            document.Add(new AreaBreak(AreaBreakType.NEXT_PAGE));
 
             var summaryTable = new Table(UnitValue.CreatePercentArray(new float[] { 1.8f, 3.2f, 1.8f }))
                 .UseAllAvailableWidth()
@@ -2374,13 +2707,126 @@ namespace Inventar.Controllers
             document.Add(summaryTable);
         }
 
+        private static int AddLinkedExcelProductNumberSummaryTable(
+            IXLWorksheet worksheet,
+            int startRow,
+            int dataStartRow,
+            int dataEndRow,
+            int productNumberColumnNumber,
+            int quantityColumnNumber,
+            int m2TotalColumnNumber,
+            int helperColumnNumber,
+            int centerWithinColumnCount,
+            IReadOnlyList<ProductNumberSummaryRow> summaryRows,
+            int? summaryStartColumn = null)
+        {
+            if (dataEndRow < dataStartRow || summaryRows.Count == 0)
+            {
+                return startRow;
+            }
+
+            const int summaryColumnCount = 3;
+            var resolvedSummaryStartColumn = summaryStartColumn ?? Math.Max(
+                1,
+                (Math.Max(summaryColumnCount, centerWithinColumnCount) - summaryColumnCount) / 2 + 1);
+            var summaryQuantityColumnNumber = resolvedSummaryStartColumn;
+            var summaryProductNumberColumnNumber = resolvedSummaryStartColumn + 1;
+            var summaryM2TotalColumnNumber = resolvedSummaryStartColumn + 2;
+            var summaryQuantityColumn = XLHelper.GetColumnLetterFromNumber(summaryQuantityColumnNumber);
+            var summaryProductNumberColumn = XLHelper.GetColumnLetterFromNumber(summaryProductNumberColumnNumber);
+            var summaryM2TotalColumn = XLHelper.GetColumnLetterFromNumber(summaryM2TotalColumnNumber);
+            var productNumberColumn = XLHelper.GetColumnLetterFromNumber(productNumberColumnNumber);
+            var quantityColumn = XLHelper.GetColumnLetterFromNumber(quantityColumnNumber);
+            var m2TotalColumn = XLHelper.GetColumnLetterFromNumber(m2TotalColumnNumber);
+            var helperColumn = XLHelper.GetColumnLetterFromNumber(helperColumnNumber);
+            var productNumberRange = $"${productNumberColumn}${dataStartRow}:${productNumberColumn}${dataEndRow}";
+            var quantityRange = $"${quantityColumn}${dataStartRow}:${quantityColumn}${dataEndRow}";
+            var m2TotalRange = $"${m2TotalColumn}${dataStartRow}:${m2TotalColumn}${dataEndRow}";
+            var helperRange = $"${helperColumn}${dataStartRow}:${helperColumn}${dataEndRow}";
+            var firstSummaryDataRow = startRow + 1;
+            var sourceRowsByProductNumber = Enumerable
+                .Range(dataStartRow, dataEndRow - dataStartRow + 1)
+                .Select(rowNumber => new
+                {
+                    ProductNumber = worksheet.Cell(rowNumber, productNumberColumnNumber).GetString().Trim(),
+                    RowNumber = rowNumber
+                })
+                .Where(item => !string.IsNullOrWhiteSpace(item.ProductNumber))
+                .GroupBy(item => item.ProductNumber, StringComparer.CurrentCultureIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First().RowNumber, StringComparer.CurrentCultureIgnoreCase);
+
+            worksheet.PageSetup.AddHorizontalPageBreak(startRow - 2);
+            worksheet.Cell(startRow, summaryQuantityColumnNumber).Value = Inventar.Resources.Resource.Quantity;
+            worksheet.Cell(startRow, summaryProductNumberColumnNumber).Value = Inventar.Resources.Resource.ProductNumber;
+            worksheet.Cell(startRow, summaryM2TotalColumnNumber).Value = Inventar.Resources.Resource.M2Total;
+            StyleSimpleExportRow(
+                worksheet.Range(startRow, resolvedSummaryStartColumn, startRow, summaryM2TotalColumnNumber),
+                XLColor.LightGray,
+                true);
+
+            var currentRow = firstSummaryDataRow;
+            foreach (var summaryRow in summaryRows)
+            {
+                // Reference a source cell directly. Unlike an array formula, this remains valid
+                // when there is only one product row and does not cause Excel repair prompts.
+                if (sourceRowsByProductNumber.TryGetValue(summaryRow.ProductNumber, out var sourceRowNumber))
+                {
+                    worksheet.Cell(currentRow, summaryProductNumberColumnNumber).FormulaA1 = $"=${productNumberColumn}${sourceRowNumber}";
+                }
+                else
+                {
+                    worksheet.Cell(currentRow, summaryProductNumberColumnNumber).Value = summaryRow.ProductNumber;
+                }
+
+                var summaryProductReference = $"{summaryProductNumberColumn}{currentRow}";
+                worksheet.Cell(currentRow, summaryQuantityColumnNumber).FormulaA1 =
+                    $"=IF(COUNTIFS({productNumberRange},{summaryProductReference},{helperRange},\"<>M\",{helperRange},\"<>PM\")=0,\"\",SUMIFS({quantityRange},{productNumberRange},{summaryProductReference},{helperRange},\"<>M\",{helperRange},\"<>PM\"))";
+                worksheet.Cell(currentRow, summaryM2TotalColumnNumber).FormulaA1 =
+                    $"=IF(COUNTIFS({productNumberRange},{summaryProductReference},{helperRange},\"M\")+COUNTIFS({productNumberRange},{summaryProductReference},{helperRange},\"PM\")=0,\"\",SUMIFS({m2TotalRange},{productNumberRange},{summaryProductReference},{helperRange},\"M\")+SUMIFS({m2TotalRange},{productNumberRange},{summaryProductReference},{helperRange},\"PM\"))";
+                worksheet.Cell(currentRow, summaryQuantityColumnNumber).Style.NumberFormat.Format = "0";
+                worksheet.Cell(currentRow, summaryM2TotalColumnNumber).Style.NumberFormat.Format = "0.00";
+                StyleSimpleExportRow(
+                    worksheet.Range(currentRow, resolvedSummaryStartColumn, currentRow, summaryM2TotalColumnNumber),
+                    XLColor.White);
+
+                for (var columnIndex = 0; columnIndex < 3; columnIndex++)
+                {
+                    var backgroundColor = GetExcelProductNumberSummaryCellColor(summaryRow, columnIndex);
+                    if (backgroundColor != null)
+                    {
+                        worksheet.Cell(currentRow, resolvedSummaryStartColumn + columnIndex).Style.Fill.BackgroundColor = backgroundColor;
+                    }
+                }
+
+                currentRow++;
+            }
+
+            worksheet.Cell(currentRow, summaryQuantityColumnNumber).FormulaA1 =
+                BuildExcelSumFormulaForRange(summaryQuantityColumnNumber, firstSummaryDataRow, currentRow - 1);
+            worksheet.Cell(currentRow, summaryQuantityColumnNumber).Style.NumberFormat.Format = "0";
+            worksheet.Cell(currentRow, summaryProductNumberColumnNumber).Value = Inventar.Resources.Resource.Total;
+            worksheet.Cell(currentRow, summaryM2TotalColumnNumber).FormulaA1 =
+                BuildExcelSumFormulaForRange(summaryM2TotalColumnNumber, firstSummaryDataRow, currentRow - 1);
+            worksheet.Cell(currentRow, summaryM2TotalColumnNumber).Style.NumberFormat.Format = "0.00";
+            StyleSimpleExportRow(
+                worksheet.Range(currentRow, resolvedSummaryStartColumn, currentRow, summaryM2TotalColumnNumber),
+                ProductNumberSummaryTotalExcelColor,
+                true);
+            worksheet.Range(startRow, resolvedSummaryStartColumn, currentRow, summaryM2TotalColumnNumber)
+                .Style.Font.FontSize = 18;
+
+            return currentRow + 1;
+        }
+
         private int AddExcelProductNumberSummaryTable(
             IXLWorksheet worksheet,
             int startRow,
             IReadOnlyList<string>? headers,
             IReadOnlyList<string[]>? rows,
             IReadOnlyList<int>? rowQuantityPerM2Values,
-            IReadOnlyList<int>? rowQuantityPerUnitValues)
+            IReadOnlyList<int>? rowQuantityPerUnitValues,
+            int centerWithinColumnCount,
+            bool startOnNewPage = true)
         {
             var summaryRows = BuildProductNumberSummaryRows(headers, rows, rowQuantityPerM2Values, rowQuantityPerUnitValues);
             if (summaryRows.Count == 0)
@@ -2388,36 +2834,52 @@ namespace Inventar.Controllers
                 return startRow;
             }
 
-            worksheet.Cell(startRow, 1).Value = Inventar.Resources.Resource.Quantity;
-            worksheet.Cell(startRow, 2).Value = Inventar.Resources.Resource.ProductNumber;
-            worksheet.Cell(startRow, 3).Value = Inventar.Resources.Resource.M2Total;
-            StyleSimpleExportRow(worksheet.Range(startRow, 1, startRow, 3), XLColor.LightGray, true);
+            if (startOnNewPage)
+            {
+                worksheet.PageSetup.AddHorizontalPageBreak(startRow - 1);
+            }
+
+            const int summaryColumnCount = 3;
+            var summaryStartColumn = Math.Max(1, (Math.Max(summaryColumnCount, centerWithinColumnCount) - summaryColumnCount) / 2 + 1);
+            var summaryQuantityColumnNumber = summaryStartColumn;
+            var summaryProductNumberColumnNumber = summaryStartColumn + 1;
+            var summaryM2TotalColumnNumber = summaryStartColumn + 2;
+
+            worksheet.Cell(startRow, summaryQuantityColumnNumber).Value = Inventar.Resources.Resource.Quantity;
+            worksheet.Cell(startRow, summaryProductNumberColumnNumber).Value = Inventar.Resources.Resource.ProductNumber;
+            worksheet.Cell(startRow, summaryM2TotalColumnNumber).Value = Inventar.Resources.Resource.M2Total;
+            StyleSimpleExportRow(
+                worksheet.Range(startRow, summaryStartColumn, startRow, summaryM2TotalColumnNumber),
+                XLColor.LightGray,
+                true);
 
             var currentRow = startRow + 1;
             foreach (var summaryRow in summaryRows)
             {
                 if (summaryRow.HasQuantity)
                 {
-                    worksheet.Cell(currentRow, 1).Value = summaryRow.Quantity;
-                    worksheet.Cell(currentRow, 1).Style.NumberFormat.Format = "0";
+                    worksheet.Cell(currentRow, summaryQuantityColumnNumber).Value = summaryRow.Quantity;
+                    worksheet.Cell(currentRow, summaryQuantityColumnNumber).Style.NumberFormat.Format = "0";
                 }
 
-                worksheet.Cell(currentRow, 2).Value = summaryRow.ProductNumber;
+                worksheet.Cell(currentRow, summaryProductNumberColumnNumber).Value = summaryRow.ProductNumber;
 
                 if (summaryRow.HasM2Total)
                 {
-                    worksheet.Cell(currentRow, 3).Value = summaryRow.M2Total;
-                    worksheet.Cell(currentRow, 3).Style.NumberFormat.Format = "0.00";
+                    worksheet.Cell(currentRow, summaryM2TotalColumnNumber).Value = summaryRow.M2Total;
+                    worksheet.Cell(currentRow, summaryM2TotalColumnNumber).Style.NumberFormat.Format = "0.00";
                 }
 
-                StyleSimpleExportRow(worksheet.Range(currentRow, 1, currentRow, 3), XLColor.White);
+                StyleSimpleExportRow(
+                    worksheet.Range(currentRow, summaryStartColumn, currentRow, summaryM2TotalColumnNumber),
+                    XLColor.White);
 
                 for (var columnIndex = 0; columnIndex < 3; columnIndex++)
                 {
                     var backgroundColor = GetExcelProductNumberSummaryCellColor(summaryRow, columnIndex);
                     if (backgroundColor != null)
                     {
-                        worksheet.Cell(currentRow, columnIndex + 1).Style.Fill.BackgroundColor = backgroundColor;
+                        worksheet.Cell(currentRow, summaryStartColumn + columnIndex).Style.Fill.BackgroundColor = backgroundColor;
                     }
                 }
 
@@ -2425,15 +2887,19 @@ namespace Inventar.Controllers
             }
 
             var firstSummaryDataRow = startRow + 1;
-            worksheet.Cell(currentRow, 1).FormulaA1 = BuildExcelSumFormulaForRange(1, firstSummaryDataRow, currentRow - 1);
-            worksheet.Cell(currentRow, 1).Style.NumberFormat.Format = "0";
-            worksheet.Cell(currentRow, 2).Value = Inventar.Resources.Resource.Total;
-            worksheet.Cell(currentRow, 3).FormulaA1 = BuildExcelSumFormulaForRange(3, firstSummaryDataRow, currentRow - 1);
-            worksheet.Cell(currentRow, 3).Style.NumberFormat.Format = "0.00";
+            worksheet.Cell(currentRow, summaryQuantityColumnNumber).FormulaA1 =
+                BuildExcelSumFormulaForRange(summaryQuantityColumnNumber, firstSummaryDataRow, currentRow - 1);
+            worksheet.Cell(currentRow, summaryQuantityColumnNumber).Style.NumberFormat.Format = "0";
+            worksheet.Cell(currentRow, summaryProductNumberColumnNumber).Value = Inventar.Resources.Resource.Total;
+            worksheet.Cell(currentRow, summaryM2TotalColumnNumber).FormulaA1 =
+                BuildExcelSumFormulaForRange(summaryM2TotalColumnNumber, firstSummaryDataRow, currentRow - 1);
+            worksheet.Cell(currentRow, summaryM2TotalColumnNumber).Style.NumberFormat.Format = "0.00";
             StyleSimpleExportRow(
-                worksheet.Range(currentRow, 1, currentRow, 3),
+                worksheet.Range(currentRow, summaryStartColumn, currentRow, summaryM2TotalColumnNumber),
                 ProductNumberSummaryTotalExcelColor,
                 true);
+            worksheet.Range(startRow, summaryStartColumn, currentRow, summaryM2TotalColumnNumber)
+                .Style.Font.FontSize = 15;
 
             currentRow++;
 
@@ -2482,7 +2948,8 @@ namespace Inventar.Controllers
             int dataRowCount = 0,
             IReadOnlyList<int>? rowQuantityPerM2Values = null,
             IReadOnlyList<int>? rowQuantityPerUnitValues = null,
-            bool useSumFormulas = false)
+            bool useSumFormulas = false,
+            bool colorZeroMonetaryValues = false)
         {
             var quantityColumnNumber = FindExportColumnIndex(headers,
                 Inventar.Resources.Resource.TotalQuantity,
@@ -2617,13 +3084,46 @@ namespace Inventar.Controllers
                 };
             }
 
-            return AddSimpleExportSummaryRow(
+            var nextRow = AddSimpleExportSummaryRow(
                 worksheet,
                 currentRow,
                 numColumns,
                 $"{Inventar.Resources.Resource.Total}:",
                 overallValues,
                 XLColor.FromHtml("#D9EAD3"));
+
+            if (colorZeroMonetaryValues && priceColumnNumber > 0)
+            {
+                ApplyZeroMonetaryConditionalFormat(worksheet.Range(currentRow, priceColumnNumber, currentRow, priceColumnNumber));
+            }
+
+            return nextRow;
+        }
+
+        private static string BuildPerDayExportFileName(PerDayPdfRequest request, string extension)
+        {
+            var hasStartDate = DateTime.TryParse(
+                request.StartDate,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var startDate);
+            var hasEndDate = DateTime.TryParse(
+                request.EndDate,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var endDate);
+
+            if (!hasStartDate || !hasEndDate)
+            {
+                return "Dnevnik." + extension;
+            }
+
+            return "Dnevnik "
+                + startDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)
+                + " - "
+                + endDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)
+                + "."
+                + extension;
         }
 
         [HttpPost]
@@ -2631,9 +3131,12 @@ namespace Inventar.Controllers
         {
             try
             {
-                if (request == null || request.Data == null || request.Data.Count == 0 || request.ColumnHeaders == null)
+                if (request?.Days == null ||
+                    request.Days.Count == 0 ||
+                    request.ColumnHeaders == null ||
+                    request.ColumnHeaders.Count != 4)
                 {
-                    _logger.LogError("GeneratePerDayPDF: missing data or column headers. {req}", request);
+                    _logger.LogError("GeneratePerDayPDF: missing or mismatched data and headers. {req}", request);
                     return BadRequest("Invalid request: missing data or column headers.");
                 }
 
@@ -2653,6 +3156,7 @@ namespace Inventar.Controllers
                 PdfFont font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Heading
                 document.Add(new Paragraph((request.Heading1 ?? "") + (request.Heading2 ?? ""))
@@ -2661,7 +3165,15 @@ namespace Inventar.Controllers
                     .SetFontSize(12)
                     .SetMarginBottom(10));
 
-                int numColumns = request.Data[0].Length;
+                if (!string.IsNullOrWhiteSpace(request.WarehouseSummary))
+                {
+                    document.Add(new Paragraph(request.WarehouseSummary)
+                        .SetTextAlignment(TextAlignment.CENTER)
+                        .SetFontSize(9)
+                        .SetMarginBottom(8));
+                }
+
+                const int numColumns = 4;
                 var table = new Table(numColumns).UseAllAvailableWidth();
 
                 // Column headers
@@ -2674,44 +3186,164 @@ namespace Inventar.Controllers
                         .SimulateBold());
                 }
 
-                // Filters
-                for (int i = 0; i < numColumns; i++)
+                foreach (var day in request.Days)
                 {
-                    string filterValue = request.Filters?.GetValueOrDefault(i) ?? "";
-                    table.AddHeaderCell(new Cell()
-                        .Add(new Paragraph(filterValue))
-                        .SetBackgroundColor(ColorConstants.YELLOW)
-                        .SetTextAlignment(TextAlignment.CENTER)
-                        .SimulateBold());
+                    table.AddCell(CreatePdfExportCell(
+                        day.DateLabel,
+                        bold: true,
+                        backgroundColor: new DeviceRgb(235, 220, 237),
+                        colSpan: numColumns));
+
+                    foreach (var row in day.Rows)
+                    {
+                        table.AddCell(CreatePdfExportCell(row.CustomerName));
+                        table.AddCell(CreatePdfExportCell($"{DecimalPrecision.Format(row.TotalPrice)} €"));
+                        table.AddCell(CreatePdfExportCell(
+                            row.TotalM2 > 0m ? $"{DecimalPrecision.Format(row.TotalM2)} m²" : string.Empty));
+                        table.AddCell(CreatePdfExportCell(row.QuantityPerUnit.ToString(CultureInfo.InvariantCulture)));
+                    }
+
+                    AddPdfPerDayTotalsRow(
+                        table,
+                        request.ColumnHeaders,
+                        numColumns,
+                        day.TotalQuantityPerUnit,
+                        day.TotalM2,
+                        day.TotalPrice,
+                        new DeviceRgb(255, 229, 191));
                 }
 
-                AddPdfDataRows(
-                    table,
-                    request.Data,
-                    numColumns,
-                    request.RowQuantityPerM2Values,
-                    request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
-
-                AddPdfSplitTotalsRows(
+                AddPdfPerDayTotalsRow(
                     table,
                     request.ColumnHeaders,
                     numColumns,
-                    request.TotalQuantityPerM2,
                     request.TotalQuantityPerUnit,
                     request.TotalM2,
                     request.TotalPrice);
 
                 document.Add(table);
-                AddPdfProductNumberCountTable(document, request.ColumnHeaders, request.Data);
                 document.Close();
 
-                return File(ms.ToArray(), "application/pdf", "Po_danu.pdf");
+                return File(
+                    ms.ToArray(),
+                    "application/pdf",
+                    BuildPerDayExportFileName(request, "pdf"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error generating per-day PDF.");
                 return StatusCode(500, "An error occurred while generating the PDF.");
+            }
+        }
+
+        [HttpPost]
+        public IActionResult GeneratePerDayExcel([FromBody] PerDayPdfRequest request)
+        {
+            try
+            {
+                if (request?.Days == null ||
+                    request.Days.Count == 0 ||
+                    request.ColumnHeaders == null ||
+                    request.ColumnHeaders.Count != 4)
+                {
+                    _logger.LogError("GeneratePerDayExcel: missing or mismatched data and headers.");
+                    return BadRequest("Invalid request: missing data or column headers.");
+                }
+
+                var numberOfColumns = request.ColumnHeaders.Count;
+                using var workbook = new XLWorkbook();
+                var worksheet = workbook.Worksheets.Add(Inventar.Resources.Resource.PerDay);
+
+                worksheet.Range(1, 1, 1, numberOfColumns).Merge().Value =
+                    (request.Heading1 ?? string.Empty) + (request.Heading2 ?? string.Empty);
+                StyleSimpleExportHeading(worksheet.Range(1, 1, 1, numberOfColumns));
+
+                if (!string.IsNullOrWhiteSpace(request.WarehouseSummary))
+                {
+                    worksheet.Range(2, 1, 2, numberOfColumns).Merge().Value = request.WarehouseSummary;
+                    StyleSimpleExportRow(worksheet.Range(2, 1, 2, numberOfColumns), XLColor.White, true);
+                }
+
+                const int headerRow = 4;
+                for (var columnIndex = 0; columnIndex < numberOfColumns; columnIndex++)
+                {
+                    worksheet.Cell(headerRow, columnIndex + 1).Value = request.ColumnHeaders[columnIndex] ?? string.Empty;
+                }
+                StyleSimpleExportRow(worksheet.Range(headerRow, 1, headerRow, numberOfColumns), XLColor.LightGray, true);
+
+                var currentRow = headerRow + 1;
+                foreach (var day in request.Days)
+                {
+                    worksheet.Range(currentRow, 1, currentRow, numberOfColumns).Merge().Value = day.DateLabel;
+                    StyleSimpleExportRow(
+                        worksheet.Range(currentRow, 1, currentRow, numberOfColumns),
+                        XLColor.FromHtml("#EBDCED"),
+                        true);
+                    currentRow++;
+
+                    foreach (var row in day.Rows)
+                    {
+                        worksheet.Cell(currentRow, 1).Value = row.CustomerName;
+                        worksheet.Cell(currentRow, 2).Value = row.TotalPrice;
+                        worksheet.Cell(currentRow, 2).Style.NumberFormat.Format = "0.00\"€\"";
+                        worksheet.Cell(currentRow, 3).Value = row.TotalM2;
+                        worksheet.Cell(currentRow, 3).Style.NumberFormat.Format = "0.00";
+                        worksheet.Cell(currentRow, 4).Value = row.QuantityPerUnit;
+                        worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0";
+                        StyleSimpleExportRow(
+                            worksheet.Range(currentRow, 1, currentRow, numberOfColumns),
+                            XLColor.White);
+                        currentRow++;
+                    }
+
+                    worksheet.Cell(currentRow, 1).Value = Inventar.Resources.Resource.Total;
+                    worksheet.Cell(currentRow, 2).Value = day.TotalPrice;
+                    worksheet.Cell(currentRow, 2).Style.NumberFormat.Format = "0.00\"€\"";
+                    worksheet.Cell(currentRow, 3).Value = day.TotalM2;
+                    worksheet.Cell(currentRow, 3).Style.NumberFormat.Format = "0.00";
+                    worksheet.Cell(currentRow, 4).Value = day.TotalQuantityPerUnit;
+                    worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0";
+                    StyleSimpleExportRow(
+                        worksheet.Range(currentRow, 1, currentRow, numberOfColumns),
+                        XLColor.FromHtml("#FFF0AD"),
+                        true);
+                    currentRow++;
+                }
+
+                worksheet.Cell(currentRow, 1).Value = Inventar.Resources.Resource.Total;
+                worksheet.Cell(currentRow, 2).Value = request.TotalPrice;
+                worksheet.Cell(currentRow, 2).Style.NumberFormat.Format = "0.00\"€\"";
+                worksheet.Cell(currentRow, 3).Value = request.TotalM2;
+                worksheet.Cell(currentRow, 3).Style.NumberFormat.Format = "0.00";
+                worksheet.Cell(currentRow, 4).Value = request.TotalQuantityPerUnit;
+                worksheet.Cell(currentRow, 4).Style.NumberFormat.Format = "0";
+                StyleSimpleExportRow(
+                    worksheet.Range(currentRow, 1, currentRow, numberOfColumns),
+                    XLColor.FromHtml("#D9EAD3"),
+                    true);
+                var finalRow = currentRow + 1;
+
+                worksheet.SheetView.FreezeRows(headerRow);
+                worksheet.PageSetup.PageOrientation = XLPageOrientation.Portrait;
+                worksheet.PageSetup.PaperSize = XLPaperSize.A5Paper;
+                worksheet.PageSetup.CenterHorizontally = true;
+                ApplyNarrowExcelMargins(worksheet.PageSetup);
+                worksheet.PageSetup.PagesWide = 1;
+                worksheet.PageSetup.PrintAreas.Add(
+                    "A1:" + XLHelper.GetColumnLetterFromNumber(numberOfColumns) + (finalRow - 1));
+
+                using var stream = new MemoryStream();
+                ExcelColumnSizing.FitVisibleColumns(workbook);
+                workbook.SaveAs(stream);
+                return File(
+                    stream.ToArray(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    BuildPerDayExportFileName(request, "xlsx"));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating per-day Excel.");
+                return StatusCode(500, "An error occurred while generating the Excel file.");
             }
         }
 
@@ -2742,6 +3374,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Heading
                 document.Add(new Paragraph(request.Heading1 ?? "")
@@ -2788,7 +3421,8 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    columnHeaders: request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -2847,6 +3481,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Heading
                 document.Add(new Paragraph(request.Heading1 ?? "")
@@ -2893,7 +3528,8 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    columnHeaders: request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -2957,6 +3593,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 // Headings
                 document.Add(new Paragraph(request.Heading1 ?? "")
@@ -2998,11 +3635,6 @@ namespace Inventar.Controllers
                 {
                     string filterValue = request.Filters?.GetValueOrDefault(i) ?? "";
 
-                    if (i == 1 && DateTime.TryParse(request.MinDate, out var minDate))
-                    {
-                        filterValue = minDate.ToString("dd-MM-yyyy");
-                    }
-
                     table.AddHeaderCell(new Cell()
                         .Add(new Paragraph(filterValue))
                         .SetBackgroundColor(ColorConstants.YELLOW)
@@ -3016,7 +3648,8 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    columnHeaders: request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -3069,6 +3702,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 var heading1 = new Paragraph(request.Heading1 ?? "")
                     .SetTextAlignment(TextAlignment.CENTER)
@@ -3119,11 +3753,6 @@ namespace Inventar.Controllers
                 {
                     string filterValue = request.Filters?.GetValueOrDefault(i) ?? "";
 
-                    if (i == 1 && DateTime.TryParse(request.MinDate, out var minDate))
-                    {
-                        filterValue = minDate.ToString("dd-MM-yyyy");
-                    }
-
                     table.AddHeaderCell(new Cell()
                         .Add(new Paragraph(filterValue))
                         .SetBackgroundColor(ColorConstants.YELLOW)
@@ -3137,7 +3766,8 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity),
+                    columnHeaders: request.ColumnHeaders);
 
                 AddPdfSplitTotalsRows(
                     table,
@@ -3192,6 +3822,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
                 var canSeeInventoryTotals = User.IsInRole("admin") || User.IsInRole("superadmin");
 
                 AddPdfExportHeading(document, request.Heading, request.FilterSummary, 12, 10);
@@ -3224,18 +3855,37 @@ namespace Inventar.Controllers
                     numColumns,
                     request.RowQuantityPerM2Values,
                     request.RowQuantityPerUnitValues,
-                    FindExportColumnIndex(request.ColumnHeaders, Inventar.Resources.Resource.TotalQuantity, Inventar.Resources.Resource.Quantity));
+                    FindExportColumnIndex(
+                        request.ColumnHeaders,
+                        Inventar.Resources.Resource.TotalQuantity,
+                        Inventar.Resources.Resource.Quantity,
+                        Inventar.Resources.Resource.QuantityOrM2),
+                    columnHeaders: request.ColumnHeaders);
 
                 if (canSeeInventoryTotals)
                 {
-                    AddPdfSplitTotalsRows(
-                        table,
-                        request.ColumnHeaders,
-                        numColumns,
-                        request.TotalQuantityPerM2,
-                        request.TotalQuantityPerUnit,
-                        request.IncludeTotalM2 ? request.TotalM2 : null,
-                        null);
+                    if (request.IsWarehouseGroupedCompact)
+                    {
+                        AddPdfWarehouseGroupedInventoryTotals(
+                            table,
+                            numColumns,
+                            request.TotalQuantityPerM2,
+                            request.TotalQuantityPerUnit,
+                            request.IncludeTotalM2 ? request.TotalM2 : null,
+                            request.IncludeUnitTotals,
+                            request.IncludeM2Totals);
+                    }
+                    else
+                    {
+                        AddPdfSplitTotalsRows(
+                            table,
+                            request.ColumnHeaders,
+                            numColumns,
+                            request.TotalQuantityPerM2,
+                            request.TotalQuantityPerUnit,
+                            request.IncludeTotalM2 ? request.TotalM2 : null,
+                            null);
+                    }
                 }
 
                 document.Add(table);
@@ -3288,6 +3938,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 var heading = new Paragraph(request.Heading)
                     .SetTextAlignment(TextAlignment.CENTER)
@@ -3380,6 +4031,7 @@ namespace Inventar.Controllers
                 var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
                 document.SetFontSize(10);
+                ExportPrintDateHelper.AddPdfHeader(pdf, font);
 
                 var heading = new Paragraph(request.Heading)
                     .SetTextAlignment(TextAlignment.CENTER)
@@ -3445,7 +4097,16 @@ namespace Inventar.Controllers
             }
         }
 
-        public FileContentResult Faktura(string custName, string vrijemeProdaje, List<SaleDetailsViewModel> model)
+        // Receipt exports post one hidden value per sale property, so large grouped sales exceed MVC's default 1,024-value limit.
+        [HttpPost]
+        [RequestFormLimits(ValueCountLimit = 8_192)]
+        public async Task<FileContentResult> Faktura(
+            string custName,
+            string vrijemeProdaje,
+            DateTime? saleTime,
+            bool isSeparatedSale,
+            string? warehouseSummary,
+            List<SaleDetailsViewModel> model)
         {
             try
             {
@@ -3467,8 +4128,17 @@ namespace Inventar.Controllers
 
                 PdfFont font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H, EmbeddingStrategy.PREFER_EMBEDDED);
                 document.SetFont(font);
+                var timeOfSaleLabel = Inventar.Resources.Resource.ResourceManager.GetString("TimeOfSale")
+                    ?? Inventar.Resources.Resource.SaleTime;
+                ExportPrintDateHelper.AddPdfHeader(
+                    pdf,
+                    font,
+                    rightHeaderText: $"{timeOfSaleLabel}: {vrijemeProdaje}");
 
                 var groupedProducts = BuildReceiptWithSellerRows(model);
+                var actualSaleSummary = BuildSaleExportScopeSummary(
+                    model.Select(item => item.Warehouse),
+                    model.Select(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) || item.M2PerUnit.HasValue));
 
                 var headerTable = new Table(3)
                                     .UseAllAvailableWidth()
@@ -3485,7 +4155,7 @@ namespace Inventar.Controllers
                     .SetTextAlignment(TextAlignment.CENTER));
 
                 headerTable.AddCell(new Cell()
-                    .Add(new Paragraph($"{@Inventar.Resources.Resource.Time}: {vrijemeProdaje}"))
+                    .Add(new Paragraph(actualSaleSummary))
                     .SetBorder(Border.NO_BORDER)
                     .SetTextAlignment(TextAlignment.RIGHT));
 
@@ -3522,15 +4192,19 @@ namespace Inventar.Controllers
 
                         table.AddCell(CreateCenteredCell(item.ProductNumber));
                         table.AddCell(CreateCenteredCell(item.Name));
-                        table.AddCell(CreateCenteredCell($"{DecimalPrecision.Format(item.Price)}€"));
-                        table.AddCell(CreateCenteredCell(item.Rabat?.ToString() ?? ""));
+                        table.AddCell(CreateCenteredCell(
+                            $"{DecimalPrecision.Format(item.Price)}€",
+                            item.Price == 0m ? ZeroMonetaryPdfColor : null));
+                        table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.Rabat)));
                         table.AddCell(CreateCenteredCell(item.Size));
                         table.AddCell(CreateCenteredCell(
                             item.Quantity.ToString(),
                             isM2Like ? PerM2QuantityPdfColor : null));
                         table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2PerUnit)));
                         table.AddCell(CreateCenteredCell(DecimalPrecision.FormatOrEmpty(item.M2Total)));
-                        table.AddCell(CreateCenteredCell($"{DecimalPrecision.Format(item.PriceTotal)}€"));
+                        table.AddCell(CreateCenteredCell(
+                            $"{DecimalPrecision.Format(item.PriceTotal)}€",
+                            item.PriceTotal == 0m ? ZeroMonetaryPdfColor : null));
 
                         totalPrice += item.PriceTotal;
                         totalM2 += item.M2Total ?? 0m;
@@ -3551,7 +4225,8 @@ namespace Inventar.Controllers
                         totalQuantityPerM2,
                         totalQuantityPerUnit,
                         totalM2,
-                        totalPrice);
+                        totalPrice,
+                        colorZeroMonetaryValues: true);
                 }
 
                 document.Add(table);
@@ -3566,7 +4241,15 @@ namespace Inventar.Controllers
                         productNumberSummary.QuantityPerUnitValues);
                 }
                 document.Close();
-                return File(stream.ToArray(), "application/pdf", "OrderDetails.pdf");
+                var fileName = await BuildSaleExportFileNameAsync(
+                    custName,
+                    saleTime,
+                    model.Select(item => item.Warehouse),
+                    "Faktura",
+                    "pdf",
+                    isSeparatedSale);
+
+                return File(stream.ToArray(), "application/pdf", fileName);
 
                 //return stream.ToArray();
             }
@@ -3579,7 +4262,14 @@ namespace Inventar.Controllers
         }
 
         [HttpPost]
-        public IActionResult FakturaExcel(string custName, string vrijemeProdaje, List<SaleDetailsViewModel> model)
+        [RequestFormLimits(ValueCountLimit = 8_192)]
+        public async Task<IActionResult> FakturaExcel(
+            string custName,
+            string vrijemeProdaje,
+            DateTime? saleTime,
+            bool isSeparatedSale,
+            string? warehouseSummary,
+            List<SaleDetailsViewModel> model)
         {
             if (model == null || model.Count == 0)
             {
@@ -3589,34 +4279,56 @@ namespace Inventar.Controllers
             try
             {
                 var groupedProducts = BuildReceiptWithSellerRows(model);
+                var actualSaleSummary = BuildSaleExportScopeSummary(
+                    model.Select(item => item.Warehouse),
+                    model.Select(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) || item.M2PerUnit.HasValue));
                 using var workbook = new XLWorkbook();
                 var worksheet = workbook.Worksheets.Add(Inventar.Resources.Resource.Receipt);
+                worksheet.Style.Font.FontSize = 13;
 
-                const int visibleLastColumnNumber = 11;
-                const int helperColumnNumber = 12;
+                var includeDiscountedPriceColumn = User.Identity?.IsAuthenticated == true &&
+                    (User.IsInRole("admin") || User.IsInRole("superadmin"));
                 const int priceColumnNumber = 3;
                 const int discountColumnNumber = 4;
-                const int widthColumnNumber = 5;
-                const int lengthColumnNumber = 7;
-                const int quantityColumnNumber = 8;
-                const int m2PerUnitColumnNumber = 9;
-                const int m2TotalColumnNumber = 10;
-                const int amountColumnNumber = 11;
+                var discountedPriceColumnNumber = includeDiscountedPriceColumn ? 5 : (int?)null;
+                var widthColumnNumber = includeDiscountedPriceColumn ? 6 : 5;
+                var sizeSeparatorColumnNumber = widthColumnNumber + 1;
+                var lengthColumnNumber = widthColumnNumber + 2;
+                var quantityColumnNumber = widthColumnNumber + 3;
+                var m2PerUnitColumnNumber = widthColumnNumber + 4;
+                var m2TotalColumnNumber = widthColumnNumber + 5;
+                var amountColumnNumber = widthColumnNumber + 6;
+                var visibleLastColumnNumber = amountColumnNumber;
+                var helperColumnNumber = visibleLastColumnNumber + 1;
                 const int headerRow = 3;
+                var priceColumnLetter = XLHelper.GetColumnLetterFromNumber(priceColumnNumber);
+                var discountColumnLetter = XLHelper.GetColumnLetterFromNumber(discountColumnNumber);
+                var widthColumnLetter = XLHelper.GetColumnLetterFromNumber(widthColumnNumber);
+                var lengthColumnLetter = XLHelper.GetColumnLetterFromNumber(lengthColumnNumber);
+                var quantityColumnLetter = XLHelper.GetColumnLetterFromNumber(quantityColumnNumber);
+                var m2PerUnitColumnLetter = XLHelper.GetColumnLetterFromNumber(m2PerUnitColumnNumber);
+                var m2TotalColumnLetter = XLHelper.GetColumnLetterFromNumber(m2TotalColumnNumber);
+                var helperColumnLetter = XLHelper.GetColumnLetterFromNumber(helperColumnNumber);
 
                 worksheet.Range(1, 1, 1, 3).Merge().Value = $"{Inventar.Resources.Resource.Seller}: {groupedProducts[0].Seller}";
                 StyleSimpleExportSubheading(worksheet.Range(1, 1, 1, 3));
 
                 worksheet.Range(1, 4, 1, 8).Merge().Value = (custName ?? string.Empty).Trim().ToUpper(CultureInfo.CurrentCulture);
                 StyleSimpleExportHeading(worksheet.Range(1, 4, 1, 8));
+                worksheet.Range(1, 4, 1, 8).Style.Font.FontSize = 18;
 
-                worksheet.Range(1, 9, 1, visibleLastColumnNumber).Merge().Value = $"{Inventar.Resources.Resource.Time}: {vrijemeProdaje}";
+                worksheet.Range(1, 9, 1, visibleLastColumnNumber).Merge().Value =
+                    $"{Inventar.Resources.Resource.Time}: {vrijemeProdaje}{(string.IsNullOrWhiteSpace(actualSaleSummary) ? string.Empty : $" | {actualSaleSummary}")}";
                 StyleSimpleExportSubheading(worksheet.Range(1, 9, 1, visibleLastColumnNumber));
 
                 worksheet.Cell(headerRow, 1).Value = Inventar.Resources.Resource.ProductNumber;
                 worksheet.Cell(headerRow, 2).Value = Inventar.Resources.Resource.Name;
                 worksheet.Cell(headerRow, priceColumnNumber).Value = Inventar.Resources.Resource.Price;
                 worksheet.Cell(headerRow, discountColumnNumber).Value = "Rabat %";
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    worksheet.Cell(headerRow, discountedPriceColumnNumber.Value).Value = "€ - %";
+                }
                 worksheet.Range(headerRow, widthColumnNumber, headerRow, lengthColumnNumber).Merge().Value = Inventar.Resources.Resource.Size;
                 worksheet.Cell(headerRow, quantityColumnNumber).Value = Inventar.Resources.Resource.Quantity;
                 worksheet.Cell(headerRow, m2PerUnitColumnNumber).Value = "m²";
@@ -3638,8 +4350,15 @@ namespace Inventar.Controllers
                     worksheet.Cell(currentRow, priceColumnNumber).Value = DecimalPrecision.Round(item.Price);
                     worksheet.Cell(currentRow, priceColumnNumber).Style.NumberFormat.Format = "0.00\"€\"";
                     worksheet.Cell(currentRow, discountColumnNumber).Value = item.Rabat;
-                    worksheet.Cell(currentRow, discountColumnNumber).Style.NumberFormat.Format = "0";
-                    worksheet.Cell(currentRow, 6).Value = item.Width.HasValue || item.Length.HasValue ? "X" : string.Empty;
+                    worksheet.Cell(currentRow, discountColumnNumber).Style.NumberFormat.Format = "0.00";
+                    if (discountedPriceColumnNumber.HasValue)
+                    {
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).FormulaA1 =
+                            $"=ROUND({priceColumnLetter}{currentRow}*(1-IF({discountColumnLetter}{currentRow}=\"\",0,{discountColumnLetter}{currentRow})/100),2)";
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).Style.NumberFormat.Format = "0.00\"€\"";
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).Style.Font.Bold = true;
+                    }
+                    worksheet.Cell(currentRow, sizeSeparatorColumnNumber).Value = item.Width.HasValue || item.Length.HasValue ? "X" : string.Empty;
                     worksheet.Cell(currentRow, quantityColumnNumber).Value = item.Quantity;
                     worksheet.Cell(currentRow, quantityColumnNumber).Style.NumberFormat.Format = "0";
                     worksheet.Cell(currentRow, helperColumnNumber).Value = item.PoMjeri
@@ -3659,16 +4378,21 @@ namespace Inventar.Controllers
                     }
 
                     worksheet.Cell(currentRow, m2PerUnitColumnNumber).FormulaA1 =
-                        $"=IF(OR(L{currentRow}=\"M\",L{currentRow}=\"PM\"),IF(OR(E{currentRow}=\"\",G{currentRow}=\"\"),\"\",ROUND(E{currentRow}*G{currentRow}/10000,2)),\"\")";
+                        $"=IF(OR({helperColumnLetter}{currentRow}=\"M\",{helperColumnLetter}{currentRow}=\"PM\"),IF(OR({widthColumnLetter}{currentRow}=\"\",{lengthColumnLetter}{currentRow}=\"\"),\"\",ROUND({widthColumnLetter}{currentRow}*{lengthColumnLetter}{currentRow}/10000,2)),\"\")";
                     worksheet.Cell(currentRow, m2PerUnitColumnNumber).Style.NumberFormat.Format = "0.00";
                     worksheet.Cell(currentRow, m2TotalColumnNumber).FormulaA1 =
-                        $"=IF(OR(L{currentRow}=\"M\",L{currentRow}=\"PM\"),IF(I{currentRow}=\"\",\"\",ROUND(I{currentRow}*H{currentRow},2)),\"\")";
+                        $"=IF(OR({helperColumnLetter}{currentRow}=\"M\",{helperColumnLetter}{currentRow}=\"PM\"),IF({m2PerUnitColumnLetter}{currentRow}=\"\",\"\",ROUND({m2PerUnitColumnLetter}{currentRow}*{quantityColumnLetter}{currentRow},2)),\"\")";
                     worksheet.Cell(currentRow, m2TotalColumnNumber).Style.NumberFormat.Format = "0.00";
                     worksheet.Cell(currentRow, amountColumnNumber).FormulaA1 =
-                        $"=ROUND(ROUND(IF(L{currentRow}=\"M\",C{currentRow}*J{currentRow},IF(L{currentRow}=\"PM\",C{currentRow}*MAX(G{currentRow},100)/100*H{currentRow},C{currentRow}*H{currentRow})),2)*(1-IF(D{currentRow}=\"\",0,D{currentRow})/100),2)";
+                        $"=ROUND(ROUND(IF({helperColumnLetter}{currentRow}=\"M\",{priceColumnLetter}{currentRow}*{m2TotalColumnLetter}{currentRow},IF({helperColumnLetter}{currentRow}=\"PM\",{priceColumnLetter}{currentRow}*MAX({lengthColumnLetter}{currentRow},100)/100*{quantityColumnLetter}{currentRow},{priceColumnLetter}{currentRow}*{quantityColumnLetter}{currentRow})),2)*(1-IF({discountColumnLetter}{currentRow}=\"\",0,{discountColumnLetter}{currentRow})/100),2)";
                     worksheet.Cell(currentRow, amountColumnNumber).Style.NumberFormat.Format = "0.00\"€\"";
 
                     StyleSimpleExportRow(worksheet.Range(currentRow, 1, currentRow, visibleLastColumnNumber), XLColor.White);
+                    if (discountedPriceColumnNumber.HasValue)
+                    {
+                        worksheet.Cell(currentRow, discountedPriceColumnNumber.Value).Style.Font.Bold = true;
+                    }
+
                     if (isM2Like)
                     {
                         worksheet.Cell(currentRow, quantityColumnNumber).Style.Font.FontColor = PerM2QuantityExcelColor;
@@ -3716,7 +4440,7 @@ namespace Inventar.Controllers
                 worksheet.Range(totalsRow, 1, totalsRow, lengthColumnNumber).Merge().Value = $"{Inventar.Resources.Resource.Total}:";
                 worksheet.Cell(totalsRow, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 worksheet.Cell(totalsRow, quantityColumnNumber).FormulaA1 =
-                    $"=SUM(H{totalsPerM2Row}:H{totalsPerUnitRow})";
+                    $"=SUM({quantityColumnLetter}{totalsPerM2Row}:{quantityColumnLetter}{totalsPerUnitRow})";
                 worksheet.Cell(totalsRow, quantityColumnNumber).Style.NumberFormat.Format = "0";
                 worksheet.Cell(totalsRow, m2TotalColumnNumber).FormulaA1 =
                     BuildExcelSumFormulaForRange(m2TotalColumnNumber, dataStartRow, dataEndRow);
@@ -3726,35 +4450,57 @@ namespace Inventar.Controllers
                 worksheet.Cell(totalsRow, amountColumnNumber).Style.NumberFormat.Format = "0.00\"€\"";
                 StyleReceiptTotalsRow(totalsRow, XLColor.FromHtml("#D9EAD3"));
 
+                ApplyZeroMonetaryConditionalFormat(
+                    worksheet.Range(dataStartRow, priceColumnNumber, dataEndRow, priceColumnNumber));
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    ApplyZeroMonetaryConditionalFormat(
+                        worksheet.Range(dataStartRow, discountedPriceColumnNumber.Value, dataEndRow, discountedPriceColumnNumber.Value));
+                }
+                ApplyZeroMonetaryConditionalFormat(
+                    worksheet.Range(dataStartRow, amountColumnNumber, totalsRow, amountColumnNumber));
+
                 worksheet.Range(headerRow, 1, totalsRow, visibleLastColumnNumber).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                 worksheet.Range(headerRow, 1, totalsRow, visibleLastColumnNumber).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
                 var productNumberSummary = BuildReceiptProductNumberSummaryData(groupedProducts);
-                var productNumberSummaryNextRow = AddExcelProductNumberSummaryTable(
-                    worksheet,
-                    totalsRow + 4,
+                var productNumberSummaryRows = BuildProductNumberSummaryRows(
                     productNumberSummary.Headers,
                     productNumberSummary.Rows,
                     productNumberSummary.QuantityPerM2Values,
-                    productNumberSummary.QuantityPerUnitValues);
-                var lastUsedRow = productNumberSummaryNextRow > totalsRow + 4
-                    ? productNumberSummaryNextRow - 1
-                    : totalsRow;
+                    productNumberSummary.QuantityPerUnitValues,
+                    m2First: true);
+                var lastUsedRow = AddLinkedExcelProductNumberSummaryTable(
+                    worksheet,
+                    totalsRow + 2,
+                    dataStartRow,
+                    dataEndRow,
+                    productNumberColumnNumber: 1,
+                    quantityColumnNumber,
+                    m2TotalColumnNumber,
+                    helperColumnNumber,
+                    visibleLastColumnNumber,
+                    productNumberSummaryRows,
+                    summaryStartColumn: 3) - 1;
 
                 worksheet.SheetView.FreezeRows(headerRow);
                 worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
                 worksheet.PageSetup.SetRowsToRepeatAtTop(1, headerRow);
                 worksheet.PageSetup.PaperSize = XLPaperSize.A5Paper;
                 ApplyNarrowExcelMargins(worksheet.PageSetup);
-                worksheet.PageSetup.FitToPages(1, 1);
-                worksheet.PageSetup.PrintAreas.Add($"A1:K{lastUsedRow}");
+                worksheet.PageSetup.PagesWide = 1;
+                worksheet.PageSetup.PrintAreas.Add($"A1:{XLHelper.GetColumnLetterFromNumber(visibleLastColumnNumber)}{lastUsedRow}");
 
                 worksheet.Column(1).Width = 15;
                 worksheet.Column(2).Width = 24;
                 worksheet.Column(priceColumnNumber).Width = 10;
                 worksheet.Column(discountColumnNumber).Width = 9;
+                if (discountedPriceColumnNumber.HasValue)
+                {
+                    worksheet.Column(discountedPriceColumnNumber.Value).Width = 10;
+                }
                 worksheet.Column(widthColumnNumber).Width = 8;
-                worksheet.Column(6).Width = 4;
+                worksheet.Column(sizeSeparatorColumnNumber).Width = 4;
                 worksheet.Column(lengthColumnNumber).Width = 8;
                 worksheet.Column(quantityColumnNumber).Width = 10;
                 worksheet.Column(m2PerUnitColumnNumber).Width = 9;
@@ -3764,17 +4510,179 @@ namespace Inventar.Controllers
                 worksheet.Rows(1, lastUsedRow).AdjustToContents();
 
                 using var stream = new MemoryStream();
+                ExcelColumnSizing.FitVisibleColumns(workbook, preserveConfiguredMinimumWidths: false);
                 workbook.SaveAs(stream);
+                var fileName = await BuildSaleExportFileNameAsync(
+                    custName,
+                    saleTime,
+                    model.Select(item => item.Warehouse),
+                    "Faktura",
+                    "xlsx",
+                    isSeparatedSale);
+
                 return File(
                     stream.ToArray(),
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "Racun.xlsx");
+                    fileName);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error generating Excel receipt for customer {Customer}.", custName);
                 return StatusCode(500, "An error occurred while generating the Excel receipt.");
             }
+        }
+
+        private async Task<string> BuildSaleExportFileNameAsync(
+            string? buyerName,
+            DateTime? saleTime,
+            IEnumerable<string?> warehouseValues,
+            string documentType,
+            string extension,
+            bool isSeparatedSale)
+        {
+            var saleSequence = isSeparatedSale
+                ? await GetDailySaleSequenceAsync(buyerName, saleTime)
+                : null;
+            var sequenceSegment = isSeparatedSale
+                ? $" - #{saleSequence ?? 1}"
+                : string.Empty;
+            var dateSegment = saleTime?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "Bez-datuma";
+            var fileName = string.Join(
+                " - ",
+                SanitizeExportFileNameComponent(buyerName, "Kupac"),
+                dateSegment,
+                GetWarehouseFileNameSegment(warehouseValues),
+                SanitizeExportFileNameComponent(documentType, "Izvoz"));
+
+            fileName += sequenceSegment;
+            if (fileName.Length > 180)
+            {
+                fileName = fileName[..180].TrimEnd();
+            }
+
+            return $"{fileName}.{extension.TrimStart('.')}";
+        }
+
+        private static string BuildDetailsExportHeadingRight(DetailsPdfRequest request)
+        {
+            var isM2LikeRows = Enumerable.Range(0, request.Data?.Count ?? 0)
+                .Select(rowIndex => IsM2LikeDetailsExportRow(request, rowIndex));
+            var actualSaleSummary = BuildSaleExportScopeSummary(request.RowWarehouseValues, isM2LikeRows);
+
+            return string.IsNullOrWhiteSpace(request.HeadingRight)
+                ? actualSaleSummary
+                : string.IsNullOrWhiteSpace(actualSaleSummary)
+                    ? request.HeadingRight.Trim()
+                    : $"{request.HeadingRight.Trim()} | {actualSaleSummary}";
+        }
+
+        private static string BuildSaleExportScopeSummary(
+            IEnumerable<string?>? warehouseValues,
+            IEnumerable<bool>? isM2LikeValues)
+        {
+            var warehouses = warehouseValues?
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!.Trim())
+                .ToList() ?? [];
+            var displayedWarehouses = new List<string>();
+
+            if (warehouses.Any(value => string.Equals(value, Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)))
+            {
+                displayedWarehouses.Add(Tepih.KasmirWarehouseValue);
+            }
+
+            if (warehouses.Any(value => string.Equals(value, Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)))
+            {
+                displayedWarehouses.Add(Tepih.NagradaWarehouseValue);
+            }
+
+            // Preserve any historic warehouse value instead of mislabelling it as one of the two known warehouses.
+            displayedWarehouses.AddRange(warehouses
+                .Where(value =>
+                    !string.Equals(value, Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(value, Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase));
+
+            var types = isM2LikeValues?.ToList() ?? [];
+            var displayedTypes = new List<string>();
+            if (types.Any(isM2Like => !isM2Like))
+            {
+                displayedTypes.Add(Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit");
+            }
+
+            if (types.Any(isM2Like => isM2Like))
+            {
+                displayedTypes.Add("m2");
+            }
+
+            var warehouseLabel = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+            var warehouseSummary = $"{warehouseLabel}: {string.Join(" & ", displayedWarehouses)}";
+
+            return displayedTypes.Count == 0
+                ? warehouseSummary
+                : $"{warehouseSummary} | {string.Join(" & ", displayedTypes)}";
+        }
+
+        private async Task<int?> GetDailySaleSequenceAsync(string? buyerName, DateTime? saleTime)
+        {
+            if (string.IsNullOrWhiteSpace(buyerName) || !saleTime.HasValue)
+            {
+                return null;
+            }
+
+            var dayStart = saleTime.Value.Date;
+            var nextDay = dayStart.AddDays(1);
+            var saleTimes = await _context.Prodaje
+                .AsNoTracking()
+                .Where(sale =>
+                    sale.Disabled != true &&
+                    sale.CustomerFullName == buyerName &&
+                    sale.VrijemeProdaje >= dayStart &&
+                    sale.VrijemeProdaje < nextDay)
+                .Select(sale => sale.VrijemeProdaje)
+                .Distinct()
+                .OrderBy(time => time)
+                .ToListAsync();
+            var sequenceIndex = saleTimes.FindIndex(time => time == saleTime.Value);
+
+            return sequenceIndex >= 0 ? sequenceIndex + 1 : null;
+        }
+
+        private static string GetWarehouseFileNameSegment(IEnumerable<string?> warehouseValues)
+        {
+            var values = warehouseValues ?? Enumerable.Empty<string?>();
+            var hasKasmir = values.Any(value => string.Equals(
+                value?.Trim(),
+                Tepih.KasmirWarehouseValue,
+                StringComparison.OrdinalIgnoreCase));
+            var hasNagrada = values.Any(value => string.Equals(
+                value?.Trim(),
+                Tepih.NagradaWarehouseValue,
+                StringComparison.OrdinalIgnoreCase));
+
+            if (hasKasmir && hasNagrada)
+            {
+                return $"{Tepih.KasmirWarehouseValue} + {Tepih.NagradaWarehouseValue}";
+            }
+
+            if (hasKasmir)
+            {
+                return Tepih.KasmirWarehouseValue;
+            }
+
+            return hasNagrada ? Tepih.NagradaWarehouseValue : "Bez magacina";
+        }
+
+        private static string SanitizeExportFileNameComponent(string? value, string fallback)
+        {
+            var sanitized = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+
+            foreach (var invalidCharacter in Path.GetInvalidFileNameChars())
+            {
+                sanitized = sanitized.Replace(invalidCharacter, '_');
+            }
+
+            return string.IsNullOrWhiteSpace(sanitized) ? fallback : sanitized;
         }
 
         private static List<ReceiptWithSellerViewModel> BuildReceiptWithSellerRows(IEnumerable<SaleDetailsViewModel> model)
@@ -3808,11 +4716,12 @@ namespace Inventar.Controllers
                     Quantity = groupedSales.Sum(sale => sale.Quantity),
                     PriceTotal = groupedSales.Sum(sale => sale.PriceTotal),
                     Seller = groupedSales.Key.Seller,
-                    Rabat = (int?)groupedSales.Average(sale => sale.Rabat),
+                    Rabat = (decimal?)groupedSales.Average(sale => sale.Rabat),
                     PerM2 = groupedSales.Key.PerM2,
                     PoMjeri = groupedSales.Key.PoMjeri
                 })
-                .OrderBy(item => item.Name ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+                .OrderBy(item => QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) || item.M2PerUnit.HasValue ? 0 : 1)
+                .ThenBy(item => item.Name ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(item => item.ProductNumber ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(item => item.Size ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();

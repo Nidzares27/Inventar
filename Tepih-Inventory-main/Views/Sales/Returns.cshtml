@@ -1,0 +1,233 @@
+@model IReadOnlyList<Inventar.Models.CustomerProductReturn>
+@using System.Globalization
+@{
+    ViewData["Title"] = Inventar.Resources.Resource.ResourceManager.GetString("Returns") ?? "Returns";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var returnsText = resourceManager.GetString("Returns") ?? "Returns";
+    var returnTimeText = resourceManager.GetString("ReturnTime") ?? "Return time";
+    var returnValueText = resourceManager.GetString("ReturnValue") ?? "Value";
+    var sourceSaleText = resourceManager.GetString("SourceSale") ?? "Source sale";
+    var saleAdjustedText = resourceManager.GetString("SaleAdjustedReturn") ?? "Sale adjusted";
+    var independentRefundText = resourceManager.GetString("IndependentRefundReturn") ?? "Independent refund";
+    var noReturnsText = resourceManager.GetString("NoReturnsFound") ?? "No returns have been recorded yet.";
+    var detailsText = resourceManager.GetString("ReturnDetails") ?? "Return details";
+    var undoneText = resourceManager.GetString("ReturnWasUndone") ?? "Undone";
+    var filterText = resourceManager.GetString("Filter") ?? "Filter returns";
+    string FormatSize(Inventar.Models.CustomerProductReturn item) =>
+        item.Width.HasValue && item.Length.HasValue ? $"{item.Width}X{item.Length}" : string.Empty;
+}
+
+<style>
+    .returns-page { font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif; color: #153f3b; }
+    .returns-page__heading { margin: 0 0 1rem; text-align: center; }
+    .returns-page__heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 800; letter-spacing: -.03em; }
+    .returns-page__table-wrap { overflow: hidden; border: 2px solid #1f655c; border-radius: .9rem; background: rgb(255 255 255 / .88); box-shadow: 0 .25rem .8rem rgb(21 63 59 / .1); }
+    #ReturnsTable { width: 100% !important; margin: 0 !important; table-layout: fixed; }
+    #ReturnsTable th, #ReturnsTable td { padding: .55rem .45rem; overflow-wrap: anywhere; text-align: center; vertical-align: middle; }
+    #ReturnsTable thead tr:first-child th { color: #fff; background: linear-gradient(135deg, #1f655c, #153f3b); font-weight: 800; }
+    #ReturnsTable tbody tr.returns-page__row--sale > * { background: #eaf3ff !important; }
+    #ReturnsTable tbody tr.returns-page__row--refund > * { background: #fff0e6 !important; }
+    #ReturnsTable tbody tr.returns-page__row--undone > * { color: #64748b; background: #f1f5f9 !important; }
+    #ReturnsTable tbody tr.returns-page__row--undone > td:not(:last-child) { text-decoration: line-through; text-decoration-thickness: .1em; text-decoration-color: #94a3b8; }
+    #ReturnsTable tbody tr.returns-page__row--undone .returns-page__edit-link { color: #64748b; border-color: #94a3b8; background: #e2e8f0; text-decoration: none; }
+    #ReturnsTable .returns-page__customer, #ReturnsTable .returns-page__product { font-weight: 800; }
+    .returns-page__value { color: #b42318; font-weight: 900; }
+    .returns-page__sale-link { color: #155f75; font-weight: 800; text-decoration: underline; text-underline-offset: .16em; }
+    .returns-page__edit-link { display: inline-grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #1f655c; border-radius: .55rem; color: #fff; background: #1f655c; font-size: 1.1rem; box-shadow: 0 .14rem .3rem rgb(21 63 59 / .18); }
+    #ReturnsTable thead tr.filters input { box-sizing: border-box; width: 100%; min-width: 0; padding: .3rem; border: 1px solid #9cc8bb; border-radius: .35rem; color: #153f3b; font: inherit; }
+    #ReturnsTable thead tr:first-child .dt-column-order { display: none !important; }
+    .returns-page__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1rem; margin: .85rem .4rem 0; font-weight: 800; }
+    .returns-page__legend-item { display: inline-flex; align-items: center; gap: .4rem; }
+    .returns-page__legend-swatch { width: 1rem; height: 1rem; border: 1px solid rgb(21 63 59 / .28); border-radius: .2rem; }
+    .returns-page__legend-swatch--sale { background: #eaf3ff; }
+    .returns-page__legend-swatch--refund { background: #fff0e6; }
+    .returns-page__mobile { display: none; }
+    @@media (max-width: 760px) {
+        .returns-page { margin-right: calc(50% - 50vw); margin-left: calc(50% - 50vw); }
+        .returns-page__heading, .returns-page__legend { margin-right: .65rem; margin-left: .65rem; }
+        .returns-page__table-wrap { display: none; }
+        .returns-page__mobile { display: block; margin: 0 .55rem; }
+        .returns-page__mobile-filter { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; margin: 0 0 .7rem; color: #153f3b; font-weight: 900; }
+        .returns-page__mobile-filter input { width: 100%; min-width: 0; padding: .5rem .62rem; border: 2px solid #8db9ad; border-radius: .65rem; color: #153f3b; background: rgb(255 255 255 / .92); font: 700 1rem "Avenir Next", "Trebuchet MS", sans-serif; }
+        .returns-page__mobile-list { display: grid; gap: .65rem; }
+        .returns-page__mobile-card { overflow: hidden; border: 2px solid #1f655c; border-radius: .85rem; box-shadow: 0 .2rem .55rem rgb(21 63 59 / .13); }
+        .returns-page__mobile-card--sale { background: #eaf3ff; }
+        .returns-page__mobile-card--refund { background: #fff0e6; }
+        .returns-page__mobile-card--undone { color: #64748b; border-color: #94a3b8; background: #f1f5f9; }
+        .returns-page__mobile-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: .48rem .58rem; color: #315d94; background: #eaf3ff; border-bottom: 1px solid rgb(49 93 148 / .26); font-weight: 900; }
+        .returns-page__mobile-card--refund .returns-page__mobile-card-head { color: #a14716; background: #fff0e6; border-bottom-color: rgb(161 71 22 / .24); }
+        .returns-page__mobile-card--undone .returns-page__mobile-card-head { color: #64748b; background: #f1f5f9; border-bottom-color: #cbd5e1; }
+        .returns-page__mobile-card-head time { min-width: 0; overflow-wrap: anywhere; }
+        .returns-page__mobile-card .returns-page__edit-link { width: 2rem; height: 2rem; border-color: currentColor; color: inherit; background: rgb(255 255 255 / .78); }
+        .returns-page__mobile-card-body { padding: .58rem; }
+        .returns-page__mobile-card--undone .returns-page__mobile-card-body { text-decoration: line-through; text-decoration-thickness: .1em; text-decoration-color: #94a3b8; }
+        .returns-page__mobile-card--undone .returns-page__edit-link { color: #64748b; border-color: #94a3b8; background: #e2e8f0; text-decoration: none; }
+        .returns-page__mobile-customer { margin-bottom: .16rem; font-size: 1.08rem; font-weight: 900; overflow-wrap: anywhere; }
+        .returns-page__mobile-product { margin-bottom: .58rem; font-size: 1.02rem; font-weight: 800; overflow-wrap: anywhere; }
+        .returns-page__mobile-size { color: #426d67; font-size: .9em; font-weight: 900; white-space: nowrap; }
+        .returns-page__mobile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+        .returns-page__mobile-grid--refund { grid-template-columns: .78fr 1.22fr 1fr; gap: .24rem; }
+        .returns-page__mobile-fact { min-width: 0; padding: .38rem .42rem; border: 1px solid rgb(21 63 59 / .18); border-radius: .52rem; background: rgb(255 255 255 / .55); }
+        .returns-page__mobile-grid--refund .returns-page__mobile-fact { padding-right: .25rem; padding-left: .25rem; }
+        .returns-page__mobile-grid--refund .returns-page__mobile-label { font-size: .67rem; letter-spacing: .015em; }
+        .returns-page__mobile-label { display: block; margin-bottom: .08rem; color: #426d67; font-size: .74rem; font-weight: 900; letter-spacing: .035em; text-transform: uppercase; }
+        .returns-page__mobile-value { font-weight: 800; overflow-wrap: anywhere; }
+        .returns-page__mobile-value--refund { color: #b42318; font-weight: 900; }
+        .returns-page__mobile-empty { display: none; margin: .5rem 0; text-align: center; font-weight: 800; }
+    }
+</style>
+
+<div class="returns-page">
+    <div class="returns-page__heading"><h2>@returnsText</h2></div>
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">@noReturnsText</div>
+    }
+    else
+    {
+        <div class="returns-page__table-wrap">
+            <table id="ReturnsTable" class="table tabela mb-0">
+                <thead>
+                    <tr>
+                        <th>@returnTimeText</th>
+                        <th>@Inventar.Resources.Resource.CustomerFullName</th>
+                        <th>@Inventar.Resources.Resource.ProductNumber</th>
+                        <th>@Inventar.Resources.Resource.Name</th>
+                        <th>@Inventar.Resources.Resource.Size</th>
+                        <th>@Inventar.Resources.Resource.Warehouse</th>
+                        <th>@Inventar.Resources.Resource.Quantity</th>
+                        <th>@returnValueText</th>
+                        <th>@sourceSaleText</th>
+                        <th aria-label="@detailsText"></th>
+                    </tr>
+                    <tr class="filters">
+                        <th><input type="text" aria-label="@returnTimeText" /></th>
+                        <th><input type="text" aria-label="@Inventar.Resources.Resource.CustomerFullName" /></th>
+                        <th><input type="text" aria-label="@Inventar.Resources.Resource.ProductNumber" /></th>
+                        <th><input type="text" aria-label="@Inventar.Resources.Resource.Name" /></th>
+                        <th><input type="text" aria-label="@Inventar.Resources.Resource.Size" /></th>
+                        <th><input type="text" aria-label="@Inventar.Resources.Resource.Warehouse" /></th>
+                        <th></th><th></th><th></th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var rowClass = item.IsUndone
+                            ? "returns-page__row--undone"
+                            : item.IsIndependentRefund ? "returns-page__row--refund" : "returns-page__row--sale";
+                        var saleUrl = item.SourceSaleTime.HasValue
+                            ? Url.Action("Details", "Sales", new { customer = item.CustomerFullName, saleDate = item.SourceSaleTime.Value.Date, groupByDay = true, includeKasmir = true, includeNagrada = true, includeUnit = true, includeM2 = true })
+                            : null;
+                        <tr class="@rowClass">
+                            <td data-order="@item.ReturnedAt.ToString("O")">@item.ReturnedAt.ToString("dd-MM-yyyy HH:mm:ss")</td>
+                            <td class="returns-page__customer">@item.CustomerFullName</td>
+                            <td>@item.ProductNumber</td>
+                            <td class="returns-page__product">@item.ProductName</td>
+                            <td>@FormatSize(item)</td>
+                            <td>@item.Warehouse</td>
+                            <td>@item.Quantity</td>
+                            <td class="returns-page__value">@item.ReturnedValue.ToString("0.00", CultureInfo.CurrentCulture) €</td>
+                            <td>
+                                @if (saleUrl != null)
+                                {
+                                    <a class="returns-page__sale-link" href="@saleUrl" target="_blank" rel="noopener">@item.SourceSaleTime?.ToString("dd-MM-yyyy HH:mm:ss")</a>
+                                }
+                            </td>
+                            <td>
+                                <a class="returns-page__edit-link" asp-action="ReturnDetails" asp-route-id="@item.Id" title="@detailsText" aria-label="@detailsText"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
+                                @if (item.IsUndone) { <span class="visually-hidden">@undoneText</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="returns-page__mobile">
+            <label class="returns-page__mobile-filter" for="returnsMobileFilter">
+                <span>@filterText</span>
+                <input id="returnsMobileFilter" type="search" autocomplete="off" />
+            </label>
+            <div class="returns-page__mobile-list" id="returnsMobileList">
+                @foreach (var item in Model)
+                {
+                    var mobileRowClass = item.IsUndone
+                        ? "returns-page__mobile-card--undone"
+                        : item.IsIndependentRefund ? "returns-page__mobile-card--refund" : "returns-page__mobile-card--sale";
+                    var mobileSaleUrl = item.SourceSaleTime.HasValue
+                        ? Url.Action("Details", "Sales", new { customer = item.CustomerFullName, saleDate = item.SourceSaleTime.Value.Date, groupByDay = true, includeKasmir = true, includeNagrada = true, includeUnit = true, includeM2 = true })
+                        : null;
+                    var mobileSize = FormatSize(item);
+                    var mobileSearchText = string.Join(" ", new[]
+                    {
+                        item.ReturnedAt.ToString("dd-MM-yyyy HH:mm:ss"),
+                        item.CustomerFullName,
+                        item.ProductNumber,
+                        item.ProductName,
+                        item.ProductModel,
+                        item.ProductColor,
+                        item.Warehouse,
+                        item.SourceSaleTime?.ToString("dd-MM-yyyy HH:mm:ss")
+                    }.Where(value => !string.IsNullOrWhiteSpace(value))).ToUpperInvariant();
+                    <article class="returns-page__mobile-card @mobileRowClass" data-return-search="@mobileSearchText">
+                        <header class="returns-page__mobile-card-head">
+                            <time datetime="@item.ReturnedAt.ToString("O")">@item.ReturnedAt.ToString("dd-MM-yyyy HH:mm:ss")</time>
+                            <a class="returns-page__edit-link" asp-action="ReturnDetails" asp-route-id="@item.Id" title="@detailsText" aria-label="@detailsText"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
+                        </header>
+                        <div class="returns-page__mobile-card-body">
+                            <div class="returns-page__mobile-customer">@item.CustomerFullName</div>
+                            <div class="returns-page__mobile-product">@item.ProductNumber - @item.ProductName@if (!string.IsNullOrWhiteSpace(mobileSize)) { <span class="returns-page__mobile-size">(@mobileSize)</span> }</div>
+                            <div class="returns-page__mobile-grid @(item.IsIndependentRefund ? "returns-page__mobile-grid--refund" : string.Empty)">
+                                <div class="returns-page__mobile-fact"><span class="returns-page__mobile-label">@Inventar.Resources.Resource.Quantity</span><span class="returns-page__mobile-value">@item.Quantity</span></div>
+                                <div class="returns-page__mobile-fact"><span class="returns-page__mobile-label">@Inventar.Resources.Resource.Warehouse</span><span class="returns-page__mobile-value">@item.Warehouse</span></div>
+                                <div class="returns-page__mobile-fact"><span class="returns-page__mobile-label">@returnValueText</span><span class="returns-page__mobile-value returns-page__mobile-value--refund">@item.ReturnedValue.ToString("0.00", CultureInfo.CurrentCulture) €</span></div>
+                                @if (mobileSaleUrl != null)
+                                {
+                                    <div class="returns-page__mobile-fact"><span class="returns-page__mobile-label">@sourceSaleText</span><a class="returns-page__sale-link" href="@mobileSaleUrl" target="_blank" rel="noopener">@item.SourceSaleTime?.ToString("dd-MM-yyyy HH:mm:ss")</a></div>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+            <div id="returnsMobileEmpty" class="returns-page__mobile-empty">@noReturnsText</div>
+        </div>
+        <div class="returns-page__legend" aria-label="@returnsText">
+            <span class="returns-page__legend-item"><span class="returns-page__legend-swatch returns-page__legend-swatch--sale"></span>@saleAdjustedText</span>
+            <span class="returns-page__legend-item"><span class="returns-page__legend-swatch returns-page__legend-swatch--refund"></span>@independentRefundText</span>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const mobileFilter = $('#returnsMobileFilter');
+            const mobileCards = $('#returnsMobileList .returns-page__mobile-card');
+            const mobileEmpty = $('#returnsMobileEmpty');
+
+            mobileFilter.on('input', function () {
+                const term = (this.value || '').trim().toUpperCase();
+                let visibleCount = 0;
+                mobileCards.each(function () {
+                    const matches = !term || ($(this).data('return-search') || '').indexOf(term) !== -1;
+                    $(this).toggle(matches);
+                    if (matches) visibleCount += 1;
+                });
+                mobileEmpty.toggle(visibleCount === 0);
+            });
+
+            if (window.matchMedia('(max-width: 760px)').matches) return;
+
+            const table = $('#ReturnsTable');
+            if (!table.length) return;
+            const dataTable = table.DataTable({ pageLength: 25, orderCellsTop: true, fixedHeader: true, order: [[0, 'desc']], dom: 'ltip' });
+            table.find('thead tr:first-child .dt-column-order').remove();
+            table.find('thead tr.filters th').each(function (index) {
+                $('input', this).on('keyup change', function () {
+                    if (dataTable.column(index).search() !== this.value) dataTable.column(index).search(this.value).draw();
+                });
+            });
+        });
+    </script>
+}

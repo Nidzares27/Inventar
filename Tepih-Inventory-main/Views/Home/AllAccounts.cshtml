@@ -2,9 +2,53 @@
 
 @{
     ViewData["Title"] = @Inventar.Resources.Resource.AllAccounts;
+    var userInventoryVisibilityRequiredText = Inventar.Resources.Resource.ResourceManager.GetString("UserInventoryVisibilityRequired")
+        ?? "Select at least one warehouse and at least one product type for a User account.";
+    var accountUsers = Model
+        .Where(user => !string.Equals(user.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    var permissionsText = Inventar.Resources.Resource.ResourceManager.GetString("Permissions") ?? "Permissions";
+    var noConfigurablePermissionsText = Inventar.Resources.Resource.ResourceManager.GetString("NoConfigurablePermissions")
+        ?? "No configurable permissions are available for this account.";
 }
 
 <style>
+    .all-accounts-page {
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .all-accounts__heading {
+        margin: 0.45rem 0.35rem 1rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.35rem 0.9rem rgb(15 23 42 / 0.06);
+    }
+
+    .all-accounts__heading h2 {
+        margin: 0;
+        color: #075f46;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .all-accounts__heading small {
+        display: block;
+        margin-top: 0.55rem;
+    }
+
+    .all-accounts__table-surface {
+        padding: 0.55rem;
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #f8fbfb, #edf7f4);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.45rem 1.1rem rgb(15 23 42 / 0.08);
+    }
+
     #Nalozi thead tr.filters th {
         padding: 1px;
     }
@@ -12,10 +56,167 @@
     #Nalozi thead tr.filters input {
         width: 100% !important;
         box-sizing: border-box;
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+    }
+
+    #Nalozi th,
+    #Nalozi td {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+    }
+
+    /* Header clicks still sort the table; the separate arrow controls only consume space. */
+    #Nalozi thead tr:first-child .dt-column-order {
+        display: none !important;
+    }
+
+    #Nalozi thead tr:first-child th {
+        color: #075f46;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+        font-weight: 750;
+    }
+
+    #Nalozi tbody tr:nth-child(even) > td {
+        background-color: rgb(238 245 246 / 0.48);
     }
 
     .all-accounts-mobile-zoom {
         width: 100%;
+    }
+
+    .all-accounts__modal {
+        --bs-modal-width: 46rem;
+    }
+
+    .all-accounts__modal .modal-content {
+        border: 1px solid #d4e4e1;
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        box-shadow: 0 0.7rem 1.7rem rgb(15 23 42 / 0.22);
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 600;
+    }
+
+    .all-accounts__modal .modal-header {
+        border-bottom-color: #d4e4e1;
+        background: linear-gradient(135deg, #e2f7ef, #eef5f6);
+    }
+
+    .all-accounts__modal .modal-title,
+    .all-accounts__modal .all-accounts__modal-section-title {
+        color: #075f46;
+        font-weight: 750;
+    }
+
+    .all-accounts__modal .form-control {
+        border-color: #c9d9dc !important;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+    }
+
+    .all-accounts__modal .btn,
+    .all-accounts__edit-button {
+        border-radius: 0.65rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.14rem 0.32rem rgb(15 23 42 / 0.12);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .all-accounts__modal .btn:hover:not(:disabled),
+    .all-accounts__edit-button:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.25rem 0.55rem rgb(15 23 42 / 0.18);
+    }
+
+    .all-accounts__modal-identity {
+        color: #5f6368;
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+    }
+
+    .all-accounts__modal-section + .all-accounts__modal-section {
+        border-top: 1px solid #dee2e6;
+        margin-top: 1.25rem;
+        padding-top: 1.25rem;
+    }
+
+    .all-accounts__modal-section-title {
+        font-weight: 700;
+        margin-bottom: 0.85rem;
+    }
+
+    .all-accounts__permissions-form {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        width: 100%;
+    }
+
+    .all-accounts__permission-options {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .all-accounts__permissions-form .form-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0;
+    }
+
+    .all-accounts__permissions-form .form-check-input {
+        margin: 0;
+    }
+
+    .all-accounts__permission-save {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+    .all-accounts__permission-validation {
+        flex-basis: 100%;
+    }
+
+    #Nalozi .all-accounts__action-column {
+        min-width: 4rem;
+        width: 4rem;
+    }
+
+    .all-accounts__edit-button {
+        border: 0;
+        background: transparent;
+        color: #0d6efd;
+        font-size: 1.35rem;
+        line-height: 1;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .all-accounts__edit-button:hover,
+    .all-accounts__edit-button:focus-visible {
+        color: #0a58ca;
+    }
+
+    .all-accounts__password-form {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .all-accounts__password-input {
+        flex: 1 1 18rem;
     }
 
     @@media (max-width: 768px) {
@@ -23,31 +224,42 @@
             zoom: 0.34;
         }
 
+        .all-accounts-mobile-zoom,
+        #Nalozi_wrapper,
+        #Nalozi {
+            width: 100% !important;
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+
         .container-fluid {
             padding-right: 0;
             padding-left: 0;
         }
 
-        #Nalozi th:nth-child(5),
-        #Nalozi td:nth-child(5) {
-            width: 30rem;
-            min-width: 30rem;
-            max-width: 30rem;
+        .all-accounts__modal {
+            --bs-modal-width: calc(100vw - 1.5rem);
         }
 
-        #Nalozi td:nth-child(5) form {
-            gap: 0.6rem;
+        #Nalozi_wrapper .dt-length,
+        #Nalozi_wrapper .dataTables_length {
+            font-size: x-large;
         }
 
-        #Nalozi #newPassword {
-            width: 16rem;
-            flex: 0 1 16rem;
-            margin-right: 0 !important;
+        #Nalozi_wrapper .dt-length select,
+        #Nalozi_wrapper .dataTables_length select {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
         }
 
-        #Nalozi #rstBtn {
-            width: 14rem;
-            flex: 0 0 14rem;
+        .all-accounts__permissions-form {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .all-accounts__permission-save {
+            margin-left: 0;
         }
     }
 </style>
@@ -61,11 +273,14 @@
     <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
 }
 
-<h2>@Inventar.Resources.Resource.AllAccounts</h2>
-<small id="passwordHelp" class="form-text text-muted">
-    @Inventar.Resources.Resource.PasswordRequirements
-</small>
-<div class="all-accounts-mobile-zoom">
+<div class="container-fluid all-accounts-page">
+<div class="all-accounts__heading">
+    <h2>@Inventar.Resources.Resource.AllAccounts</h2>
+    <small id="passwordHelp" class="form-text text-muted">
+        @Inventar.Resources.Resource.PasswordRequirements
+    </small>
+</div>
+<div class="all-accounts-mobile-zoom all-accounts__table-surface">
 <table id="Nalozi" class="table stripe tabela inventory-table--role-large-text-mobile" style="font-weight:500">
     <thead class="thead-dark">
         <tr>
@@ -73,8 +288,7 @@
             <th >@Inventar.Resources.Resource.LastName</th>
             <th >Email</th>
             <th >@Inventar.Resources.Resource.Role</th>
-            <th >@Inventar.Resources.Resource.NewPassword</th>
-            <th>@Inventar.Resources.Resource.Delete</th>
+            <th class="all-accounts__action-column"><span class="visually-hidden">@Inventar.Resources.Resource.Edit</span></th>
         </tr>
         <tr class="filters">
             <th><input type="text" placeholder="" /></th>
@@ -82,58 +296,197 @@
             <th><input type="text" placeholder="" /></th>
             <th><input type="text" placeholder="" /></th>
             <th></th>
-            <th></th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var user in Model)
+        @for (var accountIndex = 0; accountIndex < accountUsers.Count; accountIndex++)
         {
-            if (user.Role != "superadmin")
-            {
-                <tr>
-                    <td>@user.FirstName</td>
-                    <td>@user.LastName</td>
-                    <td>@user.Email</td>
-                    <td>@user.Role</td>
-                    <td>
-                        <form asp-action="ChangePassword" method="post" class="d-flex">
-                            <input type="hidden" name="email" value="@user.Email" />
-                            <input type="password"
-                                   id="newPassword"
-                                   name="newPassword"
-                                   placeholder=""
-                                   class="form-control me-2"
-                                   pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{6,}$"
-                                   title="Password must be at least 6 characters and include uppercase, lowercase, a digit, and a special character."
-                                   required />
-                            <button type="submit" id="rstBtn" class="btn btn-sm btn-warning">@Inventar.Resources.Resource.ResetPassword</button>
-                        </form>
-                    </td>
-                    <td>
-                        <form asp-action="DeleteUser" method="post" onsubmit="return confirm('@Inventar.Resources.Resource.DeleteUser_');">
-                            <input type="hidden" name="email" value="@user.Email" />
-                            <button type="submit" class="btn btn-sm btn-danger">@Inventar.Resources.Resource.DeleteAccount</button>
-                        </form>
-                    </td>
-                </tr>
-            }
-
+            var user = accountUsers[accountIndex];
+            var modalId = $"accountActionsModal-{accountIndex}";
+            <tr>
+                <td>@user.FirstName</td>
+                <td>@user.LastName</td>
+                <td>@user.Email</td>
+                <td>@user.Role</td>
+                <td class="all-accounts__action-column">
+                    <button type="button"
+                            class="all-accounts__edit-button"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@modalId"
+                            title="@Inventar.Resources.Resource.Edit"
+                            aria-label="@Inventar.Resources.Resource.Edit">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span class="visually-hidden">@Inventar.Resources.Resource.Edit</span>
+                    </button>
+                </td>
+            </tr>
         }
     </tbody>
 </table>
 </div>
-@section Scripts {
-    <link rel="stylesheet" href="~/css/allAccounts.css" asp-append-version="true" />
+</div>
 
+@for (var accountIndex = 0; accountIndex < accountUsers.Count; accountIndex++)
+{
+    var user = accountUsers[accountIndex];
+    var modalId = $"accountActionsModal-{accountIndex}";
+    var isUser = string.Equals(user.Role, "user", StringComparison.OrdinalIgnoreCase);
+    var isEmployee = string.Equals(user.Role, "employee", StringComparison.OrdinalIgnoreCase);
+    <div class="modal fade all-accounts__modal" id="@modalId" tabindex="-1" aria-labelledby="@($"{modalId}-title")" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="@($"{modalId}-title")">@Inventar.Resources.Resource.Details</h5>
+                        <div class="all-accounts__modal-identity">@user.FirstName @user.LastName | @user.Email</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Inventar.Resources.Resource.Cancel"></button>
+                </div>
+                <div class="modal-body">
+                    <section class="all-accounts__modal-section">
+                        <h6 class="all-accounts__modal-section-title">@permissionsText</h6>
+                        @if (isEmployee || isUser)
+                        {
+                            <form asp-action="UpdateUserPermissions"
+                                  method="post"
+                                  class="all-accounts__permissions-form"
+                                  data-user-inventory-permissions="@isUser.ToString().ToLowerInvariant()">
+                                <input type="hidden" name="Email" value="@user.Email" />
+                                <div class="all-accounts__permission-options">
+                                    <div class="form-check">
+                                        <input id="galleryPermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewProductGallery" value="true" checked="@user.CanViewProductGallery" />
+                                        <input type="hidden" name="CanViewProductGallery" value="false" />
+                                        <label class="form-check-label" for="galleryPermission-@accountIndex">@Inventar.Resources.Resource.ProductGallery</label>
+                                    </div>
+                                    @if (isUser)
+                                    {
+                                        <div class="form-check">
+                                            <input id="kasmirWarehousePermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewKasmirWarehouse" value="true" checked="@user.CanViewKasmirWarehouse" />
+                                            <input type="hidden" name="CanViewKasmirWarehouse" value="false" />
+                                            <label class="form-check-label" for="kasmirWarehousePermission-@accountIndex">@Inventar.Models.Tepih.KasmirWarehouseValue</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="nagradaWarehousePermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewNagradaWarehouse" value="true" checked="@user.CanViewNagradaWarehouse" />
+                                            <input type="hidden" name="CanViewNagradaWarehouse" value="false" />
+                                            <label class="form-check-label" for="nagradaWarehousePermission-@accountIndex">@Inventar.Models.Tepih.NagradaWarehouseValue</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="unitPermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewUnitProducts" value="true" checked="@user.CanViewUnitProducts" />
+                                            <input type="hidden" name="CanViewUnitProducts" value="false" />
+                                            <label class="form-check-label" for="unitPermission-@accountIndex">@(Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit")</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="m2Permission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewM2Products" value="true" checked="@user.CanViewM2Products" />
+                                            <input type="hidden" name="CanViewM2Products" value="false" />
+                                            <label class="form-check-label" for="m2Permission-@accountIndex">m2</label>
+                                        </div>
+                                        <div class="all-accounts__permission-validation text-danger" role="alert" hidden></div>
+                                    }
+                                    @if (isEmployee)
+                                    {
+                                        <div class="form-check">
+                                            <input id="generalPricesPermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewGeneralPrices" value="true" checked="@user.CanViewGeneralPrices" />
+                                            <input type="hidden" name="CanViewGeneralPrices" value="false" />
+                                            <label class="form-check-label" for="generalPricesPermission-@accountIndex">@(Inventar.Resources.Resource.ResourceManager.GetString("GeneralPrices") ?? "General Prices")</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="salesPermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewSales" value="true" checked="@user.CanViewSales" />
+                                            <input type="hidden" name="CanViewSales" value="false" />
+                                            <label class="form-check-label" for="salesPermission-@accountIndex">@Inventar.Resources.Resource.Sales</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="similarProductPricePermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewSimilarProductPrice" value="true" checked="@user.CanViewSimilarProductPrice" />
+                                            <input type="hidden" name="CanViewSimilarProductPrice" value="false" />
+                                            <label class="form-check-label" for="similarProductPricePermission-@accountIndex">@(Inventar.Resources.Resource.ResourceManager.GetString("SimilarProductsPricePermission") ?? "Scanning product price")</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input id="inventoryTotalsPermission-@accountIndex" class="form-check-input" type="checkbox" name="CanViewInventoryTotals" value="true" checked="@user.CanViewInventoryTotals" />
+                                            <input type="hidden" name="CanViewInventoryTotals" value="false" />
+                                            <label class="form-check-label" for="inventoryTotalsPermission-@accountIndex">@(Inventar.Resources.Resource.ResourceManager.GetString("InventoryTotalsPermission") ?? "Totals")</label>
+                                        </div>
+                                    }
+                                </div>
+                                <button type="submit" class="all-accounts__permission-save btn btn-primary">@(Inventar.Resources.Resource.ResourceManager.GetString("Save") ?? "Save")</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="mb-0 text-muted">@noConfigurablePermissionsText</p>
+                        }
+                    </section>
+
+                    <section class="all-accounts__modal-section">
+                        <h6 class="all-accounts__modal-section-title">@Inventar.Resources.Resource.NewPassword</h6>
+                        <form asp-action="ChangePassword" method="post" class="all-accounts__password-form">
+                            <input type="hidden" name="email" value="@user.Email" />
+                            <input type="password"
+                                   id="newPassword-@accountIndex"
+                                   name="newPassword"
+                                   placeholder=""
+                                   class="form-control all-accounts__password-input"
+                                   pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{6,}$"
+                                   title="@Inventar.Resources.Resource.PasswordRequirements"
+                                   required />
+                            <button type="submit" class="btn btn-warning">@Inventar.Resources.Resource.ResetPassword</button>
+                        </form>
+                    </section>
+
+                    <section class="all-accounts__modal-section">
+                        <form asp-action="DeleteUser" method="post" onsubmit="return confirm('@Inventar.Resources.Resource.DeleteUser_');">
+                            <input type="hidden" name="email" value="@user.Email" />
+                            <button type="submit" class="btn btn-danger">@Inventar.Resources.Resource.DeleteAccount</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
     <script>
         $(document).ready(function () {
+            var userInventoryVisibilityRequiredText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(userInventoryVisibilityRequiredText));
+
+            function validateUserInventoryVisibility(form, showMessage) {
+                var hasWarehouse = form.querySelector('input[type="checkbox"][name="CanViewKasmirWarehouse"]').checked ||
+                    form.querySelector('input[type="checkbox"][name="CanViewNagradaWarehouse"]').checked;
+                var hasProductType = form.querySelector('input[type="checkbox"][name="CanViewUnitProducts"]').checked ||
+                    form.querySelector('input[type="checkbox"][name="CanViewM2Products"]').checked;
+                var isValid = hasWarehouse && hasProductType;
+                var validation = form.querySelector('.all-accounts__permission-validation');
+
+                validation.hidden = isValid || !showMessage;
+                if (!isValid && showMessage) {
+                    validation.textContent = userInventoryVisibilityRequiredText;
+                }
+
+                return isValid;
+            }
+
+            document.querySelectorAll('form[data-user-inventory-permissions="true"]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!validateUserInventoryVisibility(form, true)) {
+                        event.preventDefault();
+                    }
+                });
+
+                form.querySelectorAll('input[type="checkbox"]').forEach(function (input) {
+                    input.addEventListener('change', function () {
+                        validateUserInventoryVisibility(form, true);
+                    });
+                });
+            });
+
             var table = $('#Nalozi').DataTable({
                 "paging": true,
                 "pageLength": 10,
                 "order": [[0, "desc"]],
                 "orderCellsTop": true,
                 "fixedHeader": true,
+                "searching": false
             });
+
+            $('#Nalozi thead tr:first-child .dt-column-order').remove();
 
             $('#Nalozi thead tr:eq(1) th').each(function (i) {
                 $('input', this).on('keyup change', function () {

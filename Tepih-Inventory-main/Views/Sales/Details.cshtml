@@ -2,11 +2,90 @@
 @model IEnumerable<SaleDetailsViewModel>
 @{
     var isGroupedByDay = (bool?)ViewBag.IsGroupedByDay ?? false;
+    var dailySalesCompletionId = (int?)ViewBag.DailySalesCompletionId;
+    var splitDailyCompletionGroup = (bool?)ViewBag.SplitDailyCompletionGroup ?? false;
+    var canToggleDailySalesCompletion = (bool?)ViewData["DetailsCanToggleDailySalesCompletion"] ?? false;
+    var isDetailsCompleted = (bool?)ViewData["DetailsIsCompleted"] ?? false;
+    var completionColor = ViewData["DetailsCompletionColor"] as string;
     var saleDateIso = ViewBag.SaleDateIso as string;
     var warehouseText = Inventar.Resources.Resource.ResourceManager.GetString("Warehouse") ?? "Warehouse";
+    var includeKasmir = (bool?)ViewData["DetailsIncludeKasmir"] ?? true;
+    var includeNagrada = (bool?)ViewData["DetailsIncludeNagrada"] ?? true;
+    var includeUnit = (bool?)ViewData["DetailsIncludeUnit"] ?? true;
+    var includeM2 = (bool?)ViewData["DetailsIncludeM2"] ?? true;
+    var unitText = Inventar.Resources.Resource.ResourceManager.GetString("Unit") ?? "unit";
+    var resourceManager = Inventar.Resources.Resource.ResourceManager;
+    var saveChangesText = resourceManager.GetString("SaveChanges") ?? "Save changes";
+    var invalidRabatText = resourceManager.GetString("InvalidRabat") ?? "Enter a rabat between 0 and 100.";
+    var invalidDiscountedPriceText = resourceManager.GetString("InvalidDiscountedPrice") ?? "Discounted price cannot be greater than the original price.";
+    var unableToSaveChangesText = resourceManager.GetString("UnableToSaveChanges") ?? "Unable to save changes.";
+    var changesSavedText = resourceManager.GetString("SalesChangesSaved") ?? "Changes saved successfully.";
+    var nestedViewText = resourceManager.GetString("Nested") ?? "Nested";
+    var detailedViewText = resourceManager.GetString("Detailed") ?? "Detailed";
+    var highlightProductId = (int?)ViewBag.HighlightProductId;
+    var highlightSaleId = (int?)ViewBag.HighlightSaleId;
+    var highlightGroupedTotal = (bool?)ViewBag.HighlightGroupedTotal ?? false;
+    var isReservation = (bool?)ViewBag.IsReservation ?? false;
+    var reservationText = resourceManager.GetString("Reservation") ?? "Reservation";
+    var openScannerText = resourceManager.GetString("OpenScanner") ?? "Open Scanner";
+    var deleteReservationText = resourceManager.GetString("DeleteReservation") ?? "Delete Reservation";
+    var moveToSalesText = resourceManager.GetString("MoveToSales") ?? "Move to Sales";
+    var markCompletedText = resourceManager.GetString("MarkCompleted") ?? "Mark completed";
+    var removeCompletedText = resourceManager.GetString("RemoveCompleted") ?? "Remove completed";
+    var completedText = resourceManager.GetString("Completed") ?? "Completed";
+    var confirmCompletedChangesText = resourceManager.GetString("ConfirmCompletedChanges") ??
+        "Are you sure you want to apply the changes?";
+    var moveReservationConfirmationText = resourceManager.GetString("MoveReservationConfirmation") ??
+        "Are you sure you want to move this reservation to sales? Use Open Scanner if you need to make changes first.";
+    var isEmployeeDetails = (bool?)ViewData["DetailsIsEmployee"] ?? false;
+    var canViewTotalPrice = (bool?)ViewData["DetailsCanViewTotalPrice"] ?? true;
+    var showProductNumberColumn = !isEmployeeDetails;
+    var showFinancialColumns = !isEmployeeDetails;
+    var showTotalPriceColumn = !isEmployeeDetails || canViewTotalPrice;
+    var showEditColumn = !isReservation && !isEmployeeDetails;
+    var showDiscountedPriceColumn = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("admin") || User.IsInRole("superadmin"));
+    var detailsColumnIndex = 0;
+    var detailsNumberColumnIndex = detailsColumnIndex++;
+    var detailsProductNumberColumnIndex = showProductNumberColumn ? detailsColumnIndex++ : -1;
+    var detailsNameColumnIndex = detailsColumnIndex++;
+    var detailsModelColumnIndex = detailsColumnIndex++;
+    var detailsColorColumnIndex = detailsColumnIndex++;
+    var detailsSizeColumnIndex = detailsColumnIndex++;
+    var detailsM2ColumnIndex = detailsColumnIndex++;
+    var detailsM2TotalColumnIndex = detailsColumnIndex++;
+    var detailsQuantityColumnIndex = detailsColumnIndex++;
+    var detailsPriceColumnIndex = showFinancialColumns ? detailsColumnIndex++ : -1;
+    var detailsRabatColumnIndex = showFinancialColumns ? detailsColumnIndex++ : -1;
+    var detailsDiscountedPriceColumnIndex = showFinancialColumns && showDiscountedPriceColumn ? detailsColumnIndex++ : -1;
+    var detailsTotalPriceColumnIndex = showTotalPriceColumn ? detailsColumnIndex++ : -1;
 }
 
 <style>
+    .sales-details-page {
+        color: #263238;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .sales-details-page h2,
+    .sales-details-page h4 {
+        color: #263238;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+    }
+
+    .sales-details__title--completed {
+        color: var(--sales-completion-color, #6d28d9) !important;
+    }
+
+    .sales-details__completed-lock {
+        color: var(--sales-completion-color, #6d28d9);
+        font-size: 0.82em;
+        margin-left: 0.25rem;
+        vertical-align: 0.08em;
+    }
+
     #DetailsTable thead tr.filters th {
         padding: 1px;
     }
@@ -14,6 +93,11 @@
     #DetailsTable thead tr.filters input {
         width: 100% !important;
         box-sizing: border-box;
+    }
+
+    /* DataTables keeps ordering on the header cell, so this visual-only control is not needed. */
+    #DetailsTable thead tr:first-child .dt-column-order {
+        display: none !important;
     }
 
     .sales-details__totals {
@@ -44,31 +128,429 @@
         margin-left: auto;
     }
 
-    .sales-details__heading {
-        display: flex;
+    .sales-details__top-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        grid-template-areas:
+            "title meta"
+            "controls controls";
         align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
+        gap: 0.5rem 0.75rem;
         margin-bottom: 0.5rem;
     }
 
-    .sales-details__heading h2 {
+    .sales-details__title {
+        grid-area: title;
         margin: 0;
+        min-width: 0;
     }
 
     .sales-details__warehouse-filters {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.75rem 1rem;
-        margin: 0;
-        padding: 0;
-        border: 0;
+        width: max-content;
     }
 
-    .sales-details__warehouse-filters .form-check {
+    .sales-details__sale-meta {
+        grid-area: meta;
         margin: 0;
+        align-self: center;
+        white-space: nowrap;
+    }
+
+    .sales-details__type-filters {
+        width: max-content;
+    }
+
+    .sales-details__controls-row {
+        grid-area: controls;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+        align-items: stretch;
+        column-gap: 0.75rem;
+        min-width: 0;
+    }
+
+    .sales-details__warehouse-filters {
+        justify-self: start;
+    }
+
+    .sales-details__type-filters {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    .sales-details__view-mode {
+        display: inline-flex;
+        grid-column: 2;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 0.32rem 0.6rem;
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    .sales-details__view-mode-label {
+        color: #7b8794;
+        font-size: 0.84rem;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+        transition: color 160ms ease, transform 160ms ease;
+        white-space: nowrap;
+    }
+
+    .sales-details__view-mode-label--detailed {
+        color: #d9480f;
+        transform: scale(1.04);
+    }
+
+    .sales-details__view-mode--nested .sales-details__view-mode-label--nested {
+        color: #087f5b;
+        transform: scale(1.04);
+    }
+
+    .sales-details__view-mode--nested .sales-details__view-mode-label--detailed {
+        color: #7b8794;
+        transform: scale(1);
+    }
+
+    .sales-details__view-mode-switch {
+        position: relative;
+        width: 3.1rem;
+        height: 1.66rem;
+        flex: 0 0 auto;
+        padding: 0.14rem;
+        border: 0;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f08c00, #e8590c);
+        box-shadow: inset 0 0.08rem 0.18rem rgb(0 0 0 / 0.2), 0 0.18rem 0.38rem rgb(230 85 13 / 0.28);
+        transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .sales-details__view-mode-switch:hover,
+    .sales-details__view-mode-switch:focus-visible {
+        outline: 0;
+        transform: translateY(-1px);
+    }
+
+    .sales-details__view-mode-switch:focus-visible {
+        box-shadow: 0 0 0 0.22rem rgb(20 184 166 / 0.3);
+    }
+
+    .sales-details__view-mode--nested .sales-details__view-mode-switch {
+        background: linear-gradient(135deg, #12b886, #087f5b);
+        box-shadow: inset 0 0.08rem 0.18rem rgb(0 0 0 / 0.2), 0 0.18rem 0.38rem rgb(8 127 91 / 0.28);
+    }
+
+    .sales-details__view-mode-switch-thumb {
+        display: block;
+        width: 1.38rem;
+        height: 1.38rem;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0.1rem 0.24rem rgb(15 23 42 / 0.34);
+        transform: translateX(1.44rem);
+        transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .sales-details__view-mode--nested .sales-details__view-mode-switch-thumb {
+        transform: translateX(0);
+    }
+
+    #saveDetailsChanges {
+        margin: 0;
+        padding: 0.42rem 0.75rem;
+        border-radius: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        white-space: nowrap;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    #saveDetailsChanges:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
+    }
+
+    .sales-details__datatable-top-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: 0.75rem;
+    }
+
+    .sales-details__datatable-top-row .dt-layout-start,
+    .sales-details__datatable-top-row .dataTables_length {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .sales-details__datatable-top-row .dt-layout-end,
+    .sales-details__datatable-top-row .dataTables_filter {
+        grid-column: 3;
+        justify-self: end;
+        margin: 0;
+    }
+
+    .sales-details__save-toolbar {
+        display: inline-flex;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .sales-details__inline-input {
+        min-width: 5.5rem;
+        width: 100%;
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #181818;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .sales-details__inline-input[readonly] {
+        background-color: #f4f4f4;
+        cursor: not-allowed;
+    }
+
+    .sales-details__nested-mode[hidden],
+    .sales-details__detailed-mode[hidden] {
+        display: none !important;
+    }
+
+    .sales-details__nested-table {
+        width: 100%;
+        margin: 0;
+        border: 2px solid #b8cfca;
+        border-radius: 0.9rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        background: #fff;
+        color: #263238;
+        font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+        font-weight: 650;
+    }
+
+    .sales-details__nested-table th,
+    .sales-details__nested-table td {
+        padding: 0.52rem 0.62rem;
+        border-right: 1px solid #dce8e5;
+        border-bottom: 1px solid #dce8e5;
+        vertical-align: middle;
+    }
+
+    .sales-details__nested-table th:last-child,
+    .sales-details__nested-table td:last-child {
+        border-right: 0;
+    }
+
+    .sales-details__nested-table tr:last-child > td {
+        border-bottom: 0;
+    }
+
+    .sales-details__nested-table > thead > tr > th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+        text-align: center;
+    }
+
+    .sales-details__nested-toggle-column {
+        width: 1%;
+        white-space: nowrap;
+    }
+
+    .sales-details__nested-expand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.85rem;
+        height: 1.85rem;
+        padding: 0;
+        border: 1px solid #99bdb4;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #fff, #e2f4ed);
+        color: #075f46;
+        font-size: 1.08rem;
+        font-weight: 900;
+        line-height: 1;
+        transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .sales-details__nested-expand:hover,
+    .sales-details__nested-expand:focus-visible {
+        background: #d7f1e7;
+        box-shadow: 0 0 0 0.2rem rgb(18 184 134 / 0.16);
+        outline: 0;
+        transform: translateY(-1px);
+    }
+
+    .sales-details__nested-parent > td {
+        background: linear-gradient(135deg, #d9f1e5, #edf9f2);
+        color: #164c38;
+        font-weight: 800;
+    }
+
+    .sales-details__nested-child > td {
+        padding: 0.7rem;
+        background: #eaf4ff;
+    }
+
+    .sales-details__nested-level-two {
+        width: 100%;
+        border: 1px solid #aacbe2;
+        border-radius: 0.7rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+    }
+
+    .sales-details__nested-level-two th,
+    .sales-details__nested-level-two td {
+        padding: 0.42rem 0.5rem;
+        border-right: 1px solid #c8ddec;
+        border-bottom: 1px solid #c8ddec;
+    }
+
+    .sales-details__nested-level-two th:last-child,
+    .sales-details__nested-level-two td:last-child {
+        border-right: 0;
+    }
+
+    .sales-details__nested-level-two > thead > tr > th {
+        background: linear-gradient(135deg, #c9e6fb, #e6f4ff);
+        color: #174a6c;
+        font-weight: 800;
+        text-align: center;
+    }
+
+    .sales-details__nested-size > td {
+        background: #f5fbff;
+        color: #1f5273;
+        font-weight: 750;
+    }
+
+    .sales-details__nested-leaf-host > td {
+        padding: 0.55rem;
+        background: #fff7e4;
+    }
+
+    .sales-details__nested-level-three {
+        width: 100%;
+        border: 1px solid #e9cb8a;
+        border-radius: 0.6rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+    }
+
+    .sales-details__nested-level-three th,
+    .sales-details__nested-level-three td {
+        padding: 0.36rem 0.42rem;
+        border-right: 1px solid #f2dfb5;
+        border-bottom: 1px solid #f2dfb5;
+        text-align: center;
+    }
+
+    .sales-details__nested-level-three th:last-child,
+    .sales-details__nested-level-three td:last-child {
+        border-right: 0;
+    }
+
+    .sales-details__nested-level-three > thead > tr > th {
+        background: linear-gradient(135deg, #f8df9f, #fff1c9);
+        color: #684504;
+        font-weight: 800;
+    }
+
+    .sales-details__nested-leaf > td {
+        background: #fff0f2;
+    }
+
+    .sales-details__nested-leaf--dzak > td {
+        background: #ecd7b3 !important;
+    }
+
+    .sales-details__nested-leaf--direct > td {
+        background: #fff4d6 !important;
+    }
+
+    .sales-details__nested-leaf--negative > td {
+        background: #ffd1d1 !important;
+    }
+
+    .sales-details__nested-leaf--disabled > td {
+        color: gray;
+    }
+
+    .sales-details__nested-edit-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: inherit;
+        font-size: 1.2em;
+        text-decoration: none;
+    }
+
+    .sales-details__nested-input {
+        min-width: 0;
+        width: 100%;
+        padding: 0.18rem 0.14rem;
+        font-size: inherit;
+    }
+
+    .sales-details__nested-group-editor {
+        display: flex;
+        align-items: center;
+        gap: 0.28rem;
+        min-width: 7.25rem;
+    }
+
+    .sales-details__nested-group-editor .sales-details__nested-input {
+        flex: 1 1 auto;
+    }
+
+    .sales-details__nested-save-toolbar {
+        display: flex;
+        justify-content: center;
+        margin: 0.8rem 0;
+    }
+
+    .sales-details__nested-save-toolbar[hidden] {
+        display: none !important;
+    }
+
+    .sales-details__nested-empty {
+        padding: 1rem;
+        color: #6b7280;
+        text-align: center;
+    }
+
+    .sales-details__edit-sale-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.15rem;
+        color: inherit;
+        font-size: 1.25rem;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .sales-details__edit-sale-link:hover,
+    .sales-details__edit-sale-link:focus {
+        color: #0d6efd;
+    }
+
+    #detailsChangesSavedMessage[hidden] {
+        display: none !important;
     }
 
     .sales-details__actions {
@@ -90,14 +572,187 @@
         margin-top: 0 !important;
     }
 
+    .sales-details__actions .btn {
+        border-radius: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.015em;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 23 42 / 0.14);
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .sales-details__actions .btn:hover:not(:disabled) {
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.3rem 0.7rem rgb(15 23 42 / 0.2);
+    }
+
+    .sales-details__completion-button {
+        border: 0;
+        background: linear-gradient(135deg, #0f766e, #0f9f8f);
+        color: #fff;
+        box-shadow: 0 0.18rem 0.4rem rgb(15 118 110 / 0.24);
+    }
+
+    .sales-details__completion-button:hover,
+    .sales-details__completion-button:focus-visible {
+        background: linear-gradient(135deg, #0b6b61, #0f8f81);
+        color: #fff;
+        filter: saturate(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 0.28rem 0.55rem rgb(15 118 110 / 0.28);
+    }
+
+    .sales-details__warehouse-filters,
+    .sales-details__type-filters {
+        border: 1px solid #d7e0e3;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8fafc, #eef5f6);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0.22rem 0.55rem rgb(15 23 42 / 0.08);
+    }
+
+    #DetailsTable th,
+    #DetailsTable td {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    #DetailsTable thead tr:first-child th {
+        background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+        color: #24343a;
+        font-weight: 800;
+    }
+
+    #DetailsTable tbody tr:nth-child(even):not(.sale-row--dzak):not(.sale-row--direct):not(.sale-row--negative-stock-source) > td {
+        background-color: rgb(14 116 144 / 0.06);
+    }
+
+    #DetailsTable thead tr.filters th {
+        background: #faf7fb;
+    }
+
+    #DetailsTable thead tr.filters input,
+    .sales-details-page .dt-search input,
+    .sales-details-page .dataTables_filter input,
+    .sales-details-page .dt-length select,
+    .sales-details-page .dataTables_length select {
+        border-color: #c9d9dc;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #fff, #f1f7f7);
+        color: #1f2937;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+    }
+
     .sale-row--dzak,
     .sale-row--dzak > td {
         background: #ecd7b3 !important;
     }
 
+    .sale-row--negative-stock-source,
+    .sale-row--negative-stock-source > td {
+        background: #ffd1d1 !important;
+    }
+
+    .sale-row--notification-target,
+    .sale-row--notification-target > td {
+        background: #ffe7eb !important;
+        box-shadow: inset 0 0.18rem 0 #c23958, inset 0 -0.18rem 0 #c23958;
+    }
+
+    .sales-details__notification-target-total {
+        display: inline-block;
+        padding: 0.2rem 0.4rem;
+        border: 2px solid #1f7a8c;
+        border-radius: 0.45rem;
+        background: #eaf7fa;
+        color: #14535f;
+        animation: sales-notification-target-pulse 1.35s ease-in-out 3;
+    }
+
+    @@keyframes sales-notification-target-pulse {
+        50% { box-shadow: 0 0 0 0.38rem rgb(31 122 140 / 0.12); }
+    }
+
     @@media (max-width: 768px) {
         .sales-mobile-zoom--wide {
-            zoom: 0.34;
+            zoom: 0.35;
+        }
+
+        .sales-mobile-zoom--wide.sales-mobile-zoom--financial {
+            zoom: 0.33;
+        }
+
+        #DetailsTable {
+            font-size: x-large;
+        }
+
+        #DetailsTable th,
+        #DetailsTable td {
+            padding-right: 0.12rem !important;
+            padding-left: 0.12rem !important;
+        }
+
+        #DetailsTable thead tr:first-child th {
+            padding-right: 0.06rem !important;
+            padding-left: 0.06rem !important;
+        }
+
+        #DetailsTable thead .dt-column-header {
+            gap: 0;
+        }
+
+        #DetailsTable thead tr.filters th {
+            min-width: 0;
+            padding-right: 0.04rem !important;
+            padding-left: 0.04rem !important;
+        }
+
+        #DetailsTable .sales-details__inline-input {
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0.15rem 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #DetailsTable thead tr.filters input {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 0.1rem;
+            padding-left: 0.1rem;
+            font-size: x-large;
+            box-sizing: border-box;
+        }
+
+        #DetailsTable_wrapper .dt-length,
+        #DetailsTable_wrapper .dt-search,
+        #DetailsTable_wrapper .dt-info,
+        #DetailsTable_wrapper .dt-paging,
+        #DetailsTable_wrapper .dataTables_length,
+        #DetailsTable_wrapper .dataTables_filter,
+        #DetailsTable_wrapper .dataTables_info,
+        #DetailsTable_wrapper .dataTables_paginate {
+            font-size: x-large;
+        }
+
+        #DetailsTable_wrapper .dt-length select,
+        #DetailsTable_wrapper .dt-search input,
+        #DetailsTable_wrapper .dataTables_length select,
+        #DetailsTable_wrapper .dataTables_filter input {
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
+        }
+
+        #DetailsTable_wrapper .dt-paging .dt-paging-button,
+        #DetailsTable_wrapper .dataTables_paginate .paginate_button {
+            min-width: 2.1em;
+            min-height: 2.1em;
+            padding: 0.15rem 0.3rem;
+            font-size: x-large;
         }
 
         .container-fluid {
@@ -106,7 +761,7 @@
         }
 
         .sales-details__actions {
-            flex-direction: column;
+            align-items: center;
             gap: 1.5rem;
             margin-top: 1.5rem;
         }
@@ -116,19 +771,92 @@
             gap: 1rem;
         }
 
-        .sales-details__actions form,
-        .sales-details__actions a,
-        .sales-details__actions button {
+        .sales-details__actions > * {
+            width: 80%;
+            margin-right: auto;
+            margin-left: auto;
+        }
+
+        .sales-details__actions form button,
+        .sales-details__actions > div > a {
             width: 100%;
         }
 
-        .sales-details__heading {
-            align-items: flex-start;
-            flex-wrap: wrap;
+        .sales-details__top-grid {
+            grid-template-columns: minmax(0, 1fr) max-content;
+            grid-template-areas:
+                "title meta"
+                "controls controls";
+            align-items: center;
+            gap: 0.35rem 0.45rem;
+            margin: 0 0.2rem 0.75rem;
         }
 
-        .sales-details__warehouse-filters {
-            justify-content: flex-start;
+        .sales-details__sale-meta {
+            align-self: center;
+        }
+
+        .sales-details__warehouse-filters,
+        .sales-details__type-filters {
+            gap: 0.35rem;
+            font-size: 0.78rem;
+            padding: 0.2rem;
+        }
+
+        .sales-details__controls-row {
+            column-gap: 0.35rem;
+        }
+
+        .sales-details__view-mode {
+            gap: 0.36rem;
+            padding: 0.26rem 0.42rem;
+        }
+
+        .sales-details__view-mode-label {
+            font-size: 0.72rem;
+        }
+
+        .sales-details__nested-mobile-zoom {
+            zoom: 0.42;
+        }
+
+        .sales-details__nested-table {
+            font-size: x-large;
+        }
+
+        .sales-details__nested-table th,
+        .sales-details__nested-table td,
+        .sales-details__nested-level-two th,
+        .sales-details__nested-level-two td,
+        .sales-details__nested-level-three th,
+        .sales-details__nested-level-three td {
+            padding-right: 0.18rem;
+            padding-left: 0.18rem;
+        }
+
+        .sales-details__nested-expand {
+            width: 2.15rem;
+            height: 2.15rem;
+            font-size: 1.25rem;
+        }
+
+        .sales-details__desktop-label {
+            display: none;
+        }
+
+        .sales-details__datatable-top-row {
+            column-gap: 0.35rem;
+        }
+
+        #saveDetailsChanges {
+            padding: 0.15rem 0.35rem;
+            font-size: x-large;
+        }
+
+        #detailsNestedSaveToolbar #saveDetailsChanges {
+            padding: 0.42rem 0.75rem;
+            font-size: 1rem;
+            line-height: normal;
         }
 
         .sales-details__summary {
@@ -142,36 +870,91 @@
     }
 </style>
 
-<div class="sales-details__heading">
-    <h2>@Inventar.Resources.Resource.Sales: @ViewBag.CustomerFullName</h2>
-    <fieldset class="sales-details__warehouse-filters">
-        <legend class="visually-hidden">@warehouseText</legend>
-        <div class="form-check">
-            <input id="warehouseKasmirFilter" class="form-check-input" type="checkbox" checked />
-            <label class="form-check-label" for="warehouseKasmirFilter">@Inventar.Models.Tepih.KasmirWarehouseValue</label>
+<div class="sales-details-page">
+<div class="sales-details__top-grid">
+    <h2 class="sales-details__title @(isDetailsCompleted ? "sales-details__title--completed" : string.Empty)"
+        style="@(isDetailsCompleted && !string.IsNullOrWhiteSpace(completionColor) ? $"--sales-completion-color:{completionColor};" : null)">
+        @if (isReservation)
+        {
+            <span class="sales-details__desktop-label">@reservationText: </span>
+        }
+        else
+        {
+            <span class="sales-details__desktop-label">@Inventar.Resources.Resource.Sales: </span>
+        }
+        @ViewBag.CustomerFullName
+        @if (isDetailsCompleted)
+        {
+            <i class="bi bi-lock-fill sales-details__completed-lock"
+               title="@completedText"
+               aria-label="@completedText"></i>
+        }
+    </h2>
+    @if (!isEmployeeDetails || !isGroupedByDay)
+    {
+        <h4 class="sales-details__sale-meta">
+            @if (!isEmployeeDetails)
+            {
+                <span class="sales-details__desktop-label">@ViewBag.SaleTimeLabel: </span>
+            }
+            @ViewBag.SaleTime
+        </h4>
+    }
+    <div class="sales-details__controls-row">
+        <fieldset class="inventory-table__warehouse-filters sales-details__warehouse-filters" data-datatable-state-refresh="true">
+            <legend class="visually-hidden">@warehouseText</legend>
+            <label class="inventory-table__warehouse-filter" for="warehouseKasmirFilter">
+                <input id="warehouseKasmirFilter" type="checkbox" checked="@includeKasmir" />
+                <span>@Inventar.Models.Tepih.KasmirWarehouseValue</span>
+            </label>
+            <label class="inventory-table__warehouse-filter" for="warehouseNagradaFilter">
+                <input id="warehouseNagradaFilter" type="checkbox" checked="@includeNagrada" />
+                <span>@Inventar.Models.Tepih.NagradaWarehouseValue</span>
+            </label>
+        </fieldset>
+        <div id="detailsViewMode" class="sales-details__view-mode @(isEmployeeDetails ? "d-none" : string.Empty)" role="group" aria-label="@nestedViewText / @detailedViewText">
+            <span class="sales-details__view-mode-label sales-details__view-mode-label--nested">@nestedViewText</span>
+            <button id="detailsViewModeToggle"
+                    type="button"
+                    class="sales-details__view-mode-switch"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="@nestedViewText / @detailedViewText">
+                <span class="sales-details__view-mode-switch-thumb" aria-hidden="true"></span>
+            </button>
+            <span class="sales-details__view-mode-label sales-details__view-mode-label--detailed">@detailedViewText</span>
         </div>
-        <div class="form-check">
-            <input id="warehouseNagradaFilter" class="form-check-input" type="checkbox" checked />
-            <label class="form-check-label" for="warehouseNagradaFilter">@Inventar.Models.Tepih.NagradaWarehouseValue</label>
+        <div class="inventory-table__type-filters sales-details__type-filters" data-datatable-state-refresh="true">
+            <label class="inventory-table__type-filter" for="detailsTypeFilterUnit">
+                <input id="detailsTypeFilterUnit" type="checkbox" checked="@includeUnit" />
+                <span>@unitText</span>
+            </label>
+            <label class="inventory-table__type-filter" for="detailsTypeFilterM2">
+                <input id="detailsTypeFilterM2" type="checkbox" checked="@includeM2" />
+                <span>m2</span>
+            </label>
         </div>
-    </fieldset>
+    </div>
 </div>
-<div style="margin-bottom: 20px;">
-    <h4>@ViewBag.SaleTimeLabel: @ViewBag.SaleTime</h4>
+<div id="detailsChangesSavedMessage" class="alert alert-success" role="status" aria-live="polite" hidden>
+    @changesSavedText
 </div>
 @if (TempData["SaleAddedToExistingGroup"] is string saleAddedMessage)
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         @saleAddedMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Inventar.Resources.Resource.Close"></button>
     </div>
 }
-<div class="sales-mobile-zoom--wide">
+<div id="detailsDetailedMode" class="sales-details__detailed-mode sales-mobile-zoom--wide @(showDiscountedPriceColumn ? "sales-mobile-zoom--financial" : string.Empty)">
 <table id="DetailsTable" class="table stripe tabela" style="font-weight:500">
     <thead>
         <tr>
             <th>#</th>
-            <th>@Inventar.Resources.Resource.ProductNumber</th>
+            @if (showProductNumberColumn)
+            {
+                <th>@Inventar.Resources.Resource.ProductNumber</th>
+            }
             <th>@Inventar.Resources.Resource.Name</th>
             <th>Model</th>
             <th>@Inventar.Resources.Resource.Color</th>
@@ -179,14 +962,30 @@
             <th>m²</th>
             <th>@Inventar.Resources.Resource.M2Total</th>
             <th>@Inventar.Resources.Resource.Quantity</th>
-            <th>Rabat %</th>
-            <th>@Inventar.Resources.Resource.Price</th>
-            <th>@Inventar.Resources.Resource.TotalPrice</th>
-            <th></th>
+            @if (showFinancialColumns)
+            {
+                <th>@Inventar.Resources.Resource.Price</th>
+                <th>Rabat %</th>
+                @if (showDiscountedPriceColumn)
+                {
+                    <th>€ - %</th>
+                }
+            }
+            @if (showTotalPriceColumn)
+            {
+                <th>@Inventar.Resources.Resource.TotalPrice</th>
+            }
+            @if (showEditColumn)
+            {
+                <th></th>
+            }
         </tr>
         <tr class="filters">
             <th><input style="width:2rem" type="text" placeholder="" disabled></th>
-            <th><input style="width:5rem" type="text" placeholder="ProductNumber"></th>
+            @if (showProductNumberColumn)
+            {
+                <th><input style="width:5rem" type="text" placeholder="ProductNumber"></th>
+            }
             <th><input style="width:7.5rem" type="text" placeholder="Name"></th>
             <th><input style="width:5rem" type="text" placeholder="Model"></th>
             <th><input style="width:7.5rem" type="text" placeholder="Color"></th>
@@ -194,27 +993,67 @@
             <th><input style="width:5rem" type="text" placeholder="m²"></th>
             <th><input style="width:5rem" type="text" placeholder="m2Total"></th>
             <th><input style="width:5rem" type="text" placeholder="Quantity"></th>
-            <th><input style="width:5rem" type="text" placeholder="Rabat"></th>
-            <th><input style="width:5rem" type="text" placeholder="Price"></th>
-            <th><input style="width:5rem" type="text" placeholder="TotalPrice"></th>
-            <th><input style="width:5rem" type="text" placeholder="" disabled></th>
+            @if (showFinancialColumns)
+            {
+                <th><input style="width:5rem" type="text" placeholder="Price"></th>
+                <th><input style="width:5rem" type="text" placeholder="Rabat"></th>
+                @if (showDiscountedPriceColumn)
+                {
+                    <th><input style="width:5rem" type="text" placeholder="€ - %"></th>
+                }
+            }
+            @if (showTotalPriceColumn)
+            {
+                <th><input style="width:5rem" type="text" placeholder="TotalPrice"></th>
+            }
+            @if (showEditColumn)
+            {
+                <th><input style="width:5rem" type="text" placeholder="" disabled></th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach (var item in Model)
+        @for (var saleModelIndex = 0; saleModelIndex < Model.Count(); saleModelIndex++)
         {
+            var item = Model.ElementAt(saleModelIndex);
+            var priceWithRabat = Inventar.Utils.DecimalPrecision.Round(item.Price * (1m - (item.Rabat ?? 0m) / 100m));
+            var priceColor = item.Price == 0m ? "orangered" : item.Disabled == true ? "gray" : "black";
+            var priceWithRabatColor = priceWithRabat == 0m ? "orangered" : item.Disabled == true ? "gray" : "black";
+            var totalPriceColor = item.PriceTotal == 0m ? "orangered" : item.Disabled == true ? "gray" : "black";
+            var productTypeSortOrder = Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : 1;
             var warehouseFilterKey = string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.KasmirWarehouseValue, StringComparison.OrdinalIgnoreCase)
                 ? "kasmir"
                 : string.Equals(item.Warehouse?.Trim(), Inventar.Models.Tepih.NagradaWarehouseValue, StringComparison.OrdinalIgnoreCase)
                     ? "nagrada"
                     : "none";
-            <tr class="dataRows @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty)"
+            <tr class="dataRows @(item.IsDirectSaleProduct ? "sale-row--direct" : string.Empty) @(item.IsDzakSale ? "sale-row--dzak" : string.Empty) @(item.TepihId == highlightProductId ? "sale-row--negative-stock-source" : string.Empty) @(item.Id == highlightSaleId ? "sale-row--notification-target" : string.Empty)"
                 data-quantity-per-m2-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? item.Quantity : 0)"
                 data-quantity-per-unit-value="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? 0 : item.Quantity)"
                 data-po-mjeri="@item.PoMjeri.ToString().ToLowerInvariant()"
-                data-warehouse-filter-key="@warehouseFilterKey">
-                <td style="color:@(item.Disabled == true ? "gray" : "black")"></td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.ProductNumber</td>
+                data-product-type="@(Inventar.Utils.QuantitySplitHelper.IsM2Like(item.PerM2, item.PoMjeri) ? "m2" : "unit")"
+                data-warehouse="@item.Warehouse"
+                data-warehouse-filter-key="@warehouseFilterKey"
+                data-sale-model-index="@saleModelIndex"
+                data-sale-id="@item.Id"
+                data-product-number="@item.ProductNumber"
+                data-product-name="@item.Name"
+                data-product-model="@item.Model"
+                data-product-color="@item.Color"
+                data-product-disabled="@item.Disabled.ToString().ToLowerInvariant()"
+                data-per-m2="@item.PerM2.ToString().ToLowerInvariant()"
+                data-width="@item.Width"
+                data-length="@item.Length"
+                data-m2-per-unit="@((item.M2PerUnit ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                data-rabat="@((item.Rabat ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                data-discounted-price="@priceWithRabat.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                data-m2-total="@((item.M2Total ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                data-total-price="@(item.PriceTotal.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                <td data-order="@productTypeSortOrder" style="color:@(item.Disabled == true ? "gray" : "black")"></td>
+                @if (showProductNumberColumn)
+                {
+                    <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.ProductNumber</td>
+                }
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">
                     @item.Name
                     @if (item.IsDirectSaleProduct)
@@ -236,81 +1075,133 @@
                 }
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2PerUnit ?? 0m) : "")</td>
                 <td style="color:@(item.Disabled == true ? "gray" : "black")">@(item.PerM2 ? Inventar.Utils.DecimalPrecision.Format(item.M2Total ?? 0m) : "")</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.Quantity</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@item.Rabat</td>
-                <td style="color:@(item.PerM2 ? "green" : "black")">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)€</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal)€</td>
-                <td style="color:@(item.Disabled == true ? "gray" : "black")">
-                    <a href="@Url.Action("Edit", "Sales", new
-                       {
-                           id = item.Id,
-                           returnUrl = ViewBag.ReturnUrl,
-                           returnFromDetails = ViewBag.ReturnFromDetails,
-                           groupByDay = isGroupedByDay,
-                           saleDate = isGroupedByDay ? saleDateIso : null
-                       })">@Inventar.Resources.Resource.Edit</a>
-                    <a href="@Url.Action("Delete", "Sales", new
-                       {
-                           id = item.Id,
-                           returnUrl = ViewBag.ReturnUrl,
-                           returnFromDetails = ViewBag.ReturnFromDetails,
-                           groupByDay = isGroupedByDay,
-                           saleDate = isGroupedByDay ? saleDateIso : null
-                       })">@Inventar.Resources.Resource.Delete</a>
+                <td data-order="@item.Quantity" data-search="@item.Quantity" style="color:@(item.Disabled == true ? "gray" : "black")">
+                    <input type="number"
+                           min="0"
+                           step="1"
+                           class="form-control form-control-sm sales-details__inline-input js-sale-quantity"
+                           value="@item.Quantity"
+                            @(item.IsDzakSale || item.IsDirectSaleProduct ? "readonly" : null) />
                 </td>
+                @if (showFinancialColumns)
+                {
+                    <td style="color:@priceColor">@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)€</td>
+                    <td data-order="@(item.Rabat ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture)" data-search="@(item.Rabat ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture)" style="color:@(item.Disabled == true ? "gray" : "black")">
+                        <input type="number"
+                               min="0"
+                               max="100"
+                               step="0.01"
+                               inputmode="decimal"
+                               class="form-control form-control-sm sales-details__inline-input js-sale-rabat"
+                               value="@Inventar.Utils.DecimalPrecision.Format(item.Rabat ?? 0m)"
+                                @(item.IsDirectSaleProduct ? "readonly" : null) />
+                    </td>
+                    @if (showDiscountedPriceColumn)
+                    {
+                        <td data-order="@priceWithRabat.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-search="@priceWithRabat.ToString(System.Globalization.CultureInfo.InvariantCulture)" style="color:@priceWithRabatColor">
+                            <input type="number"
+                                   min="0"
+                                   step="0.01"
+                                   inputmode="decimal"
+                                   class="form-control form-control-sm sales-details__inline-input js-sale-discounted-price"
+                                   value="@Inventar.Utils.DecimalPrecision.Format(priceWithRabat)"
+                                    @(item.IsDirectSaleProduct ? "readonly" : null) />
+                        </td>
+                    }
+                }
+                @if (showTotalPriceColumn)
+                {
+                    <td data-order="@item.PriceTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-search="@item.PriceTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="js-sale-total-price" style="color:@totalPriceColor">@Inventar.Utils.DecimalPrecision.Format(item.PriceTotal)€</td>
+                }
+                @if (showEditColumn)
+                {
+                    <td style="color:@(item.Disabled == true ? "gray" : "black")">
+                        <a class="sales-details__edit-sale-link"
+                           href="@Url.Action("Edit", "Sales", new
+                           {
+                               id = item.Id,
+                               returnUrl = ViewBag.ReturnUrl,
+                               returnFromDetails = ViewBag.ReturnFromDetails,
+                               groupByDay = isGroupedByDay,
+                               saleDate = isGroupedByDay ? saleDateIso : null
+                           })"
+                           title="@Inventar.Resources.Resource.Edit"
+                           aria-label="@Inventar.Resources.Resource.Edit">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            <span class="visually-hidden">@Inventar.Resources.Resource.Edit</span>
+                        </a>
+                    </td>
+                }
             </tr>
         }
     </tbody>
 </table>
 </div>
+<div id="detailsNestedMode" class="sales-details__nested-mode sales-details__nested-mobile-zoom" hidden>
+    <table class="sales-details__nested-table">
+        <thead>
+            <tr>
+                <th class="sales-details__nested-toggle-column"></th>
+                <th>@Inventar.Resources.Resource.ProductNumber</th>
+                <th>@Inventar.Resources.Resource.Name</th>
+                <th>@(resourceManager.GetString("QuantityOrM2Total") ?? "Quantity / m² Total")</th>
+                <th>@(resourceManager.GetString("GeneralPrice") ?? "General Price")</th>
+                <th>Rabat %</th>
+                @if (showDiscountedPriceColumn)
+                {
+                    <th>€ - %</th>
+                }
+                <th>@Inventar.Resources.Resource.TotalPrice</th>
+            </tr>
+        </thead>
+        <tbody id="detailsNestedTableBody"></tbody>
+    </table>
+</div>
+<div id="detailsNestedSaveToolbar" class="sales-details__nested-save-toolbar" hidden></div>
+<div id="detailsSaveChangesToolbar" class="sales-details__save-toolbar">
+    <button id="saveDetailsChanges" type="button" class="btn btn-primary" disabled>
+        @saveChangesText
+    </button>
+</div>
 
 <div class="sales-details__summary">
-    <div class="sales-details__totals">
-        <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): </strong><span id="totalQuantityPerM2"></span></span>
-        <span>|</span>
-        <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): </strong><span id="totalQuantityPerUnit"></span></span>
-        <span>|</span>
-        <span><strong>@Inventar.Resources.Resource.M2Total: </strong><span id="totalM2"></span></span>
-        <span>|</span>
-        <span><strong>@Inventar.Resources.Resource.TotalPrice: </strong><span id="totalPrice"></span>€</span>
-    </div>
-    <div class="inventory-legend" aria-label="Sale row colors legend">
+    @if (!isEmployeeDetails || canViewTotalPrice)
+    {
+        <div class="sales-details__totals">
+            <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerM2): </strong><span id="totalQuantityPerM2"></span></span>
+            <span>|</span>
+            <span><strong>@Inventar.Resources.Resource.TotalQuantity (@Inventar.Resources.Resource.PerUnit): </strong><span id="totalQuantityPerUnit"></span></span>
+            <span>|</span>
+            <span><strong>@Inventar.Resources.Resource.M2Total: </strong><span id="totalM2"></span></span>
+            <span>|</span>
+            <span class="@(highlightGroupedTotal ? "sales-details__notification-target-total" : string.Empty)"><strong>@Inventar.Resources.Resource.TotalPrice: </strong><span id="totalPrice"></span>€</span>
+        </div>
+    }
+    <div class="inventory-legend" aria-label="@(resourceManager.GetString("SalesRowColorsLegend") ?? "Sales row colors legend")">
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--dzak"></span>@(Inventar.Resources.Resource.ResourceManager.GetString("DzakTab") ?? "Dzak")</span>
         <span class="inventory-legend__item"><span class="inventory-legend__swatch inventory-legend__swatch--temporary"></span>@Inventar.Resources.Resource.TemporaryProduct</span>
     </div>
 </div>
 
 <div class="sales-details__actions">
-<button id="downloadDetailsPDF" class="btn btn-primary">@Inventar.Resources.Resource.DetailedPDF</button>
+@if (!isEmployeeDetails)
+{
+    <button id="downloadDetailsPDF" class="btn btn-primary">@Inventar.Resources.Resource.DetailedPDF</button>
+}
 @if(Model.Count() > 0)
 {
-    <form asp-controller="Pdf"
+    @if (!isEmployeeDetails)
+    {
+    <form id="receiptForm"
+          asp-controller="Pdf"
           asp-action="Faktura"
           method="post">
 
         <input type="hidden" name="custName" value="@ViewBag.CustomerFullName" />
         <input type="hidden" name="vrijemeProdaje" value="@ViewBag.SaleTime" />
-
-        @for (int i = 0; i < Model.Count(); i++)
-        {
-            <input type="hidden" name="model[@i].Id" value="@Model.ElementAt(i).Id" />
-            <input type="hidden" name="model[@i].ProductNumber" value="@Model.ElementAt(i).ProductNumber" />
-            <input type="hidden" name="model[@i].Name" value="@Model.ElementAt(i).Name" />
-            <input type="hidden" name="model[@i].Model" value="@Model.ElementAt(i).Model" />
-            <input type="hidden" name="model[@i].Color" value="@Model.ElementAt(i).Color" />
-            <input type="hidden" name="model[@i].Width" value="@Model.ElementAt(i).Width" />
-            <input type="hidden" name="model[@i].Length" value="@Model.ElementAt(i).Length" />
-            <input type="hidden" name="model[@i].M2PerUnit" value="@Model.ElementAt(i).M2PerUnit" />
-            <input type="hidden" name="model[@i].M2Total" value="@Model.ElementAt(i).M2Total" />
-            <input type="hidden" name="model[@i].Quantity" value="@Model.ElementAt(i).Quantity" />
-            <input type="hidden" name="model[@i].Price" value="@Model.ElementAt(i).Price" />
-            <input type="hidden" name="model[@i].Rabat" value="@Model.ElementAt(i).Rabat" /> //DODATO
-            <input type="hidden" name="model[@i].PerM2" value="@Model.ElementAt(i).PerM2" />
-            <input type="hidden" name="model[@i].PoMjeri" value="@Model.ElementAt(i).PoMjeri" />
-            <input type="hidden" name="model[@i].Seller" value="@Model.ElementAt(i).Seller" />
-            <input type="hidden" name="model[@i].PriceTotal" value="@Inventar.Utils.DecimalPrecision.Round(Model.ElementAt(i).PriceTotal)" />
-
-        }
+        <input type="hidden" name="saleTime" value="@ViewBag.SaleTimeIso" />
+        <input type="hidden" name="isSeparatedSale" value="@((!isGroupedByDay).ToString().ToLowerInvariant())" />
+        <input type="hidden" name="warehouseSummary" />
 
         <button type="submit" class="btn btn-warning text-dark">
             @Inventar.Resources.Resource.Receipt
@@ -326,15 +1217,46 @@
     <button id="downloadDetailsExcel" type="button" class="btn btn-success">
         @Inventar.Resources.Resource.DetailedExcel
     </button>
+    }
 
-    @if (!isGroupedByDay)
+    @if (!isReservation || !isGroupedByDay)
     {
         <a class="btn btn-info"
-           href="@Url.Action("AddSale", "Sales", new { customer = ViewBag.CustomerFullName, saleTime = ViewBag.SaleTimeIso, returnFromDetails = ViewBag.ReturnFromDetails })">
-            @(Inventar.Resources.Resource.ResourceManager.GetString("AddSale") ?? "Add Sale")
+           href="@Url.Action("AddSale", "Sales", new
+           {
+               customer = ViewBag.CustomerFullName,
+               saleTime = isGroupedByDay ? null : ViewBag.SaleTimeIso,
+               saleDate = isGroupedByDay ? saleDateIso : null,
+               groupByDay = isGroupedByDay,
+               returnFromDetails = ViewBag.ReturnFromDetails,
+               includeKasmir,
+               includeNagrada,
+               includeUnit,
+               includeM2,
+               isReservation,
+               dailySalesCompletionId,
+               splitDailyCompletionGroup
+           })">
+            @(isReservation ? openScannerText : (Inventar.Resources.Resource.ResourceManager.GetString("AddSale") ?? "Add Sale"))
         </a>
     }
 
+    @if (isReservation && !isGroupedByDay)
+    {
+        <form asp-action="MoveReservationToSales"
+              asp-controller="Sales"
+              method="post"
+              onsubmit="return confirm('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(moveReservationConfirmationText))');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="customer" value="@ViewBag.CustomerFullName" />
+            <input type="hidden" name="saleTime" value="@ViewBag.SaleTimeIso" />
+            <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
+            <button type="submit" class="btn btn-success">@moveToSalesText</button>
+        </form>
+    }
+
+    @if (!isEmployeeDetails)
+    {
     <form asp-action="DeleteGroupedSale"
           asp-controller="Sales"
           method="post"
@@ -345,10 +1267,38 @@
         <input type="hidden" name="saleDate" value="@(isGroupedByDay ? saleDateIso : string.Empty)" />
         <input type="hidden" name="groupByDay" value="@(isGroupedByDay ? "true" : "false")" />
         <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
+        <input type="hidden" name="isReservation" value="@(isReservation ? "true" : "false")" />
+        <input type="hidden" name="dailySalesCompletionId" value="@dailySalesCompletionId" />
+        <input type="hidden" name="splitDailyCompletionGroup" value="@splitDailyCompletionGroup.ToString().ToLowerInvariant()" />
         <button type="submit" class="btn btn-danger">
-            @Inventar.Resources.Resource.DeleteSale
+            @(isReservation ? deleteReservationText : Inventar.Resources.Resource.DeleteSale)
         </button>
     </form>
+    }
+
+    @if (canToggleDailySalesCompletion)
+    {
+        <form asp-action="ToggleDetailsDailySalesCompletion"
+              asp-controller="Sales"
+              method="post"
+              onsubmit="return confirm('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(confirmCompletedChangesText))');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="customer" value="@ViewBag.CustomerFullName" />
+            <input type="hidden" name="saleTime" value="@(isGroupedByDay ? string.Empty : ViewBag.SaleTimeIso)" />
+            <input type="hidden" name="saleDate" value="@(isGroupedByDay ? saleDateIso : string.Empty)" />
+            <input type="hidden" name="groupByDay" value="@isGroupedByDay.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="dailySalesCompletionId" value="@dailySalesCompletionId" />
+            <input type="hidden" name="splitDailyCompletionGroup" value="@splitDailyCompletionGroup.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="returnFromDetails" value="@ViewBag.ReturnFromDetails" />
+            <input type="hidden" name="includeKasmir" value="@includeKasmir.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="includeNagrada" value="@includeNagrada.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="includeUnit" value="@includeUnit.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="includeM2" value="@includeM2.ToString().ToLowerInvariant()" />
+            <button type="submit" class="btn sales-details__completion-button">
+                @(isDetailsCompleted ? removeCompletedText : markCompletedText)
+            </button>
+        </form>
+    }
 }
 
 
@@ -364,12 +1314,39 @@
 
 </div>
 </div>
+</div>
+
+<div id="receiptSaleModelTemplates" hidden>
+    @for (var i = 0; i < Model.Count(); i++)
+    {
+        var sale = Model.ElementAt(i);
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Id" value="@sale.Id" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="ProductNumber" value="@sale.ProductNumber" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Name" value="@sale.Name" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Model" value="@sale.Model" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Color" value="@sale.Color" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Warehouse" value="@sale.Warehouse" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Width" value="@sale.Width" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Length" value="@sale.Length" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="M2PerUnit" value="@sale.M2PerUnit" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="M2Total" value="@sale.M2Total" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Quantity" value="@sale.Quantity" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Price" value="@sale.Price" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Rabat" value="@sale.Rabat" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="PerM2" value="@sale.PerM2" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="PoMjeri" value="@sale.PoMjeri" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="Seller" value="@sale.Seller" />
+        <input type="hidden" data-sale-model-index="@i" data-sale-model-field="PriceTotal" value="@Inventar.Utils.DecimalPrecision.Round(sale.PriceTotal)" />
+    }
+</div>
 
 @section Scripts {
     <script>
         $(document).ready(function () {
             var warehouseKasmirFilter = document.getElementById('warehouseKasmirFilter');
             var warehouseNagradaFilter = document.getElementById('warehouseNagradaFilter');
+            var typeFilterUnit = document.getElementById('detailsTypeFilterUnit');
+            var typeFilterM2 = document.getElementById('detailsTypeFilterM2');
 
             $.fn.dataTable.ext.search.push(function (settings, _data, dataIndex) {
                 if (settings.nTable.id !== 'DetailsTable') {
@@ -380,26 +1357,83 @@
                 var showKasmir = warehouseKasmirFilter.checked;
                 var showNagrada = warehouseNagradaFilter.checked;
 
-                if (showKasmir && showNagrada) {
-                    return true;
+                if (!showKasmir && !showNagrada && warehouseFilterKey !== 'none') {
+                    return false;
                 }
 
-                if (showKasmir) {
-                    return warehouseFilterKey === 'kasmir';
+                if (showKasmir && !showNagrada && warehouseFilterKey !== 'kasmir') {
+                    return false;
                 }
 
-                if (showNagrada) {
-                    return warehouseFilterKey === 'nagrada';
+                if (showNagrada && !showKasmir && warehouseFilterKey !== 'nagrada') {
+                    return false;
                 }
 
-                return warehouseFilterKey === 'none';
+                var productType = settings.aoData[dataIndex]?.nTr?.dataset.productType || 'unit';
+                return productType === 'm2' ? typeFilterM2.checked : typeFilterUnit.checked;
             });
 
             var table = $('#DetailsTable').DataTable({
                 orderCellsTop: true,
                 fixedHeader: true,
-                order: [[2, "asc"], [3, "asc"], [4, "asc"], [1, "asc"]],
+                orderFixed: { pre: [[0, 'asc']] },
+                order: @Html.Raw(showProductNumberColumn
+                    ? $"[[{detailsNameColumnIndex}, \"asc\"], [{detailsModelColumnIndex}, \"asc\"], [{detailsColorColumnIndex}, \"asc\"], [{detailsProductNumberColumnIndex}, \"asc\"]]"
+                    : $"[[{detailsNameColumnIndex}, \"asc\"], [{detailsModelColumnIndex}, \"asc\"], [{detailsColorColumnIndex}, \"asc\"]]"),
             });
+
+            // Sorting remains available by clicking the column header itself.
+            $('#DetailsTable thead tr:first-child .dt-column-order').remove();
+
+            function moveSaveChangesToDataTableToolbar() {
+                var toolbar = $('#detailsSaveChangesToolbar');
+                var topLayoutRow = $('#DetailsTable_wrapper > .dt-layout-row').first();
+
+                if (toolbar.length && topLayoutRow.length) {
+                    toolbar.appendTo(topLayoutRow);
+                    topLayoutRow.addClass('sales-details__datatable-top-row');
+                    return;
+                }
+
+                // Fallback for installations using the legacy DataTables layout markup.
+                var legacyTopRow = $('#DetailsTable_wrapper > .row').first();
+                if (toolbar.length && legacyTopRow.length) {
+                    toolbar.appendTo(legacyTopRow);
+                    legacyTopRow.addClass('sales-details__datatable-top-row');
+                }
+            }
+
+            moveSaveChangesToDataTableToolbar();
+
+            function revealNotificationTarget() {
+                var targetRow = document.querySelector('#DetailsTable tbody tr.sale-row--notification-target');
+                if (!targetRow) {
+                    return;
+                }
+
+                var targetIndex = table.row(targetRow).index();
+                var appliedIndexes = table.rows({ search: 'applied', order: 'applied' }).indexes().toArray();
+                var targetPosition = appliedIndexes.indexOf(targetIndex);
+                if (targetPosition >= 0) {
+                    table.page(Math.floor(targetPosition / table.page.len())).draw('page');
+                }
+
+                window.setTimeout(function () {
+                    var renderedTarget = document.querySelector('#DetailsTable tbody tr.sale-row--notification-target');
+                    if (!renderedTarget) {
+                        return;
+                    }
+
+                    renderedTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    var totalPriceCell = renderedTarget.querySelector('.js-sale-total-price');
+                    if (totalPriceCell) {
+                        totalPriceCell.tabIndex = -1;
+                        totalPriceCell.focus({ preventScroll: true });
+                    }
+                }, 0);
+            }
+
+            revealNotificationTarget();
 
             $('#DetailsTable thead tr:eq(1) th').each(function (i) {
                 $('input', this).on('keyup change', function () {
@@ -409,8 +1443,726 @@
                 });
             });
 
+            var detailsColumns = {
+                m2Total: @detailsM2TotalColumnIndex,
+                quantity: @detailsQuantityColumnIndex,
+                price: @detailsPriceColumnIndex,
+                rabat: @detailsRabatColumnIndex,
+                discountedPrice: @detailsDiscountedPriceColumnIndex,
+                totalPrice: @detailsTotalPriceColumnIndex
+            };
+            var isEmployeeDetails = @isEmployeeDetails.ToString().ToLowerInvariant();
+            var showTotals = @((!isEmployeeDetails || canViewTotalPrice).ToString().ToLowerInvariant());
+            var showDiscountedPriceColumn = @(showDiscountedPriceColumn.ToString().ToLowerInvariant());
+            var detailsViewMode = document.getElementById('detailsViewMode');
+            var detailsViewModeToggle = document.getElementById('detailsViewModeToggle');
+            var detailsDetailedMode = document.getElementById('detailsDetailedMode');
+            var detailsNestedMode = document.getElementById('detailsNestedMode');
+            var detailsNestedTableBody = document.getElementById('detailsNestedTableBody');
+            var detailsNestedSaveToolbar = document.getElementById('detailsNestedSaveToolbar');
+            var nestedLabels = {
+                size: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Size)),
+                m2: 'm²',
+                quantityOrM2: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("QuantityOrM2Total") ?? "Quantity / m² Total")),
+                quantity: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Quantity)),
+                price: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Price)),
+                generalPrice: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("GeneralPrice") ?? "General Price")),
+                totalPrice: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.TotalPrice)),
+                model: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Model)),
+                color: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Color)),
+                rabat: 'Rabat %',
+                discountedPrice: '€ - %',
+                see: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resourceManager.GetString("See") ?? "See")),
+                edit: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.Edit)),
+                noResults: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.NoResultsFound))
+            };
+            var saveDetailsChangesButton = document.getElementById('saveDetailsChanges');
+            var isReservationDetails = @Html.Raw(isReservation.ToString().ToLowerInvariant());
+            var detailsChangesDirty = false;
+            var invalidRabatMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(invalidRabatText));
+            var invalidDiscountedPriceMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(invalidDiscountedPriceText));
+            var invalidQuantityMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Resources.Resource.InvalidQuantity));
+            var unableToSaveChangesMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(unableToSaveChangesText));
+            var restoredNestedExpandedTargets = new Set();
+            var nestedLevelOneColumnCount = showDiscountedPriceColumn ? 8 : 7;
+            var nestedLevelTwoColumnCount = showDiscountedPriceColumn ? 9 : 8;
+
+            function getNestedExpansionStorageKey() {
+                var detailsUrl = new URL(window.location.href);
+                detailsUrl.searchParams.set('detailsView', 'nested');
+                detailsUrl.hash = '';
+                return 'inventar.sales.details.nested-expansion:' + detailsUrl.pathname + detailsUrl.search;
+            }
+
+            if (new URLSearchParams(window.location.search).get('detailsView') !== 'detailed') {
+                try {
+                    var savedExpandedTargets = JSON.parse(sessionStorage.getItem(getNestedExpansionStorageKey()) || '[]');
+                    if (Array.isArray(savedExpandedTargets)) {
+                        restoredNestedExpandedTargets = new Set(savedExpandedTargets);
+                    }
+
+                    sessionStorage.removeItem(getNestedExpansionStorageKey());
+                } catch {
+                    // The nested view remains usable if session storage is unavailable.
+                }
+            }
+
+            function persistNestedExpandedState() {
+                if (!detailsViewMode.classList.contains('sales-details__view-mode--nested')) {
+                    return;
+                }
+
+                var expandedTargets = Array.from(
+                    detailsNestedTableBody.querySelectorAll('.js-nested-toggle[aria-expanded="true"]'))
+                    .map(function (button) { return button.dataset.nestedTarget; });
+
+                try {
+                    if (expandedTargets.length === 0) {
+                        sessionStorage.removeItem(getNestedExpansionStorageKey());
+                        return;
+                    }
+
+                    sessionStorage.setItem(
+                        getNestedExpansionStorageKey(),
+                        JSON.stringify(expandedTargets));
+                } catch {
+                    // Navigation should not be interrupted if storage is unavailable.
+                }
+            }
+
+            function roundCurrency(value) {
+                return Math.round((value + Number.EPSILON) * 100) / 100;
+            }
+
+            function escapeNestedHtml(value) {
+                return $('<span>').text(value ?? '').html();
+            }
+
+            function parseNestedNumber(value) {
+                var parsed = window.InventarNumber.parseUiNumber(String(value ?? ''));
+                return Number.isFinite(parsed) ? parsed : 0;
+            }
+
+            function formatNestedDecimal(value) {
+                return parseNestedNumber(value).toFixed(2);
+            }
+
+            function formatNestedQuantityOrM2(isM2Like, quantity, m2Total) {
+                return isM2Like
+                    ? formatNestedDecimal(m2Total) + ' m²'
+                    : String(Math.trunc(parseNestedNumber(quantity)));
+            }
+
+            function getNestedSize(row) {
+                var width = row.dataset.width;
+                var length = row.dataset.length;
+                return width && length ? width + 'X' + length : '';
+            }
+
+            var nestedTextComparer = new Intl.Collator(undefined, {
+                sensitivity: 'base',
+                numeric: true
+            });
+
+            function compareNestedText(left, right) {
+                return nestedTextComparer.compare(String(left ?? ''), String(right ?? ''));
+            }
+
+            function getNestedSizeParts(size) {
+                var match = String(size ?? '').trim().match(/^(\d+(?:[.,]\d+)?)\s*[xX]\s*(\d+(?:[.,]\d+)?)/);
+                if (!match) {
+                    return {
+                        width: Number.POSITIVE_INFINITY,
+                        length: Number.POSITIVE_INFINITY,
+                        text: String(size ?? '')
+                    };
+                }
+
+                return {
+                    width: Number.parseFloat(match[1].replace(',', '.')),
+                    length: Number.parseFloat(match[2].replace(',', '.')),
+                    text: String(size ?? '')
+                };
+            }
+
+            function compareNestedSizes(left, right) {
+                var leftSize = getNestedSizeParts(left.size);
+                var rightSize = getNestedSizeParts(right.size);
+
+                if (leftSize.width !== rightSize.width) {
+                    return leftSize.width - rightSize.width;
+                }
+
+                if (leftSize.length !== rightSize.length) {
+                    return leftSize.length - rightSize.length;
+                }
+
+                var textComparison = compareNestedText(leftSize.text, rightSize.text);
+                return textComparison !== 0
+                    ? textComparison
+                    : left.price - right.price;
+            }
+
+            function getOrCreateNestedGroup(groups, key, createGroup) {
+                if (!groups.has(key)) {
+                    groups.set(key, createGroup());
+                }
+
+                return groups.get(key);
+            }
+
+            function buildNestedEditableInput(leafRow, field, value, readOnly, step) {
+                return `<input type="number"
+                               min="0"
+                               step="${step}"
+                               inputmode="decimal"
+                               class="form-control form-control-sm sales-details__inline-input sales-details__nested-input js-nested-sale-input"
+                               data-sale-id="${leafRow.saleId}"
+                               data-nested-field="${field}"
+                               value="${escapeNestedHtml(value)}"
+                               ${readOnly ? 'readonly' : ''} />`;
+            }
+
+            function getNestedSharedValue(rows, field) {
+                if (!rows || rows.length === 0) {
+                    return { isShared: false, value: 0 };
+                }
+
+                var firstValue = parseNestedNumber(rows[0][field]);
+                var isShared = rows.every(function (row) {
+                    return Math.abs(parseNestedNumber(row[field]) - firstValue) < 0.005;
+                });
+
+                return {
+                    isShared: isShared,
+                    value: firstValue
+                };
+            }
+
+            function buildNestedSharedPrice(rows) {
+                var sharedPrice = getNestedSharedValue(rows, 'price');
+                return sharedPrice.isShared
+                    ? formatNestedDecimal(sharedPrice.value) + '€'
+                    : escapeNestedHtml(nestedLabels.see);
+            }
+
+            function buildNestedGroupEditor(rows, field) {
+                var sharedValue = getNestedSharedValue(rows, field);
+                var isReadOnly = rows.some(function (row) {
+                    return field === 'rabat'
+                        ? row.rabatReadOnly
+                        : row.discountedPriceReadOnly;
+                });
+                var saleIds = rows.map(function (row) { return row.saleId; }).join(',');
+                var fieldLabel = field === 'rabat'
+                    ? nestedLabels.rabat
+                    : nestedLabels.discountedPrice;
+
+                return `<div class="sales-details__nested-group-editor">
+                            <input type="number"
+                                   min="0"
+                                   ${field === 'rabat' ? 'max="100"' : ''}
+                                   step="0.01"
+                                   inputmode="decimal"
+                                   class="form-control form-control-sm sales-details__inline-input sales-details__nested-input js-nested-group-input"
+                                   data-nested-group-field="${field}"
+                                   data-nested-sale-ids="${escapeNestedHtml(saleIds)}"
+                                   value="${sharedValue.isShared ? formatNestedDecimal(sharedValue.value) : ''}"
+                                   placeholder="${sharedValue.isShared ? '' : escapeNestedHtml(nestedLabels.see)}"
+                                   aria-label="${escapeNestedHtml(fieldLabel)}"
+                                   ${isReadOnly ? 'readonly' : ''} />
+                        </div>`;
+            }
+
+            function buildNestedDetailsTable(preserveExpandedState = false) {
+                if (!detailsNestedTableBody) {
+                    return;
+                }
+
+                var expandedTargets = preserveExpandedState
+                    ? new Set(Array.from(detailsNestedTableBody.querySelectorAll('.js-nested-toggle[aria-expanded="true"]'))
+                        .map(button => button.dataset.nestedTarget))
+                    : new Set();
+
+                if (detailsViewMode.classList.contains('sales-details__view-mode--nested')
+                    && restoredNestedExpandedTargets.size > 0) {
+                    restoredNestedExpandedTargets.forEach(function (target) {
+                        expandedTargets.add(target);
+                    });
+                    restoredNestedExpandedTargets.clear();
+                }
+
+                var groups = new Map();
+                table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                    var row = this.node();
+                    var isM2Like = row.dataset.productType === 'm2';
+                    var quantityInput = row.querySelector('.js-sale-quantity');
+                    var rabatInput = row.querySelector('.js-sale-rabat');
+                    var discountedPriceInput = row.querySelector('.js-sale-discounted-price');
+                    var quantity = parseNestedNumber(quantityInput?.value);
+                    var m2Total = parseNestedNumber(row.dataset.m2Total);
+                    var totalPrice = parseNestedNumber(row.dataset.totalPrice);
+                    var price = parseNestedNumber(row.dataset.price);
+                    var m2PerUnit = parseNestedNumber(row.dataset.m2PerUnit);
+                    var productNumber = row.dataset.productNumber || '';
+                    var productName = row.dataset.productName || '';
+                    var size = getNestedSize(row);
+                    var parentKey = [isM2Like ? 'm2' : 'unit', productNumber, productName]
+                        .map(value => String(value).trim().toLocaleUpperCase())
+                        .join('|');
+                    var parentGroup = getOrCreateNestedGroup(groups, parentKey, function () {
+                        return {
+                            productNumber: productNumber,
+                            productName: productName,
+                            isM2Like: isM2Like,
+                            quantity: 0,
+                            m2Total: 0,
+                            totalPrice: 0,
+                            rows: [],
+                            sizeGroups: new Map()
+                        };
+                    });
+
+                    parentGroup.quantity += quantity;
+                    parentGroup.m2Total += m2Total;
+                    parentGroup.totalPrice += totalPrice;
+
+                    // Price belongs to level two so products with a rare different price stay accurate.
+                    var sizeKey = [size, m2PerUnit.toFixed(2), price.toFixed(2)]
+                        .map(value => String(value).trim().toLocaleUpperCase())
+                        .join('|');
+                    var sizeGroup = getOrCreateNestedGroup(parentGroup.sizeGroups, sizeKey, function () {
+                        return {
+                            size: size,
+                            m2PerUnit: m2PerUnit,
+                            price: price,
+                            quantity: 0,
+                            m2Total: 0,
+                            totalPrice: 0,
+                            rows: []
+                        };
+                    });
+
+                    sizeGroup.quantity += quantity;
+                    sizeGroup.m2Total += m2Total;
+                    sizeGroup.totalPrice += totalPrice;
+                    var leafRow = {
+                        saleId: row.dataset.saleId,
+                        model: row.dataset.productModel || '',
+                        color: row.dataset.productColor || '',
+                        price: price,
+                        m2Total: m2Total,
+                        quantity: quantity,
+                        rabat: parseNestedNumber(rabatInput?.value),
+                        discountedPrice: parseNestedNumber(discountedPriceInput?.value),
+                        quantityReadOnly: quantityInput?.hasAttribute('readonly') === true,
+                        rabatReadOnly: rabatInput?.hasAttribute('readonly') === true,
+                        discountedPriceReadOnly: discountedPriceInput?.hasAttribute('readonly') === true,
+                        totalPrice: totalPrice,
+                        href: row.querySelector('.sales-details__edit-sale-link')?.getAttribute('href') || '',
+                        isDzak: row.classList.contains('sale-row--dzak'),
+                        isDirect: row.classList.contains('sale-row--direct'),
+                        isNegative: row.classList.contains('sale-row--negative-stock-source'),
+                        isDisabled: row.dataset.productDisabled === 'true'
+                    };
+                    sizeGroup.rows.push(leafRow);
+                    parentGroup.rows.push(leafRow);
+                });
+
+                if (groups.size === 0) {
+                    detailsNestedTableBody.innerHTML = `<tr><td class="sales-details__nested-empty" colspan="${nestedLevelOneColumnCount}">${escapeNestedHtml(nestedLabels.noResults)}</td></tr>`;
+                    return;
+                }
+
+                var levelThreeHeader = [
+                    nestedLabels.model,
+                    nestedLabels.color,
+                    nestedLabels.m2,
+                    nestedLabels.quantity,
+                    nestedLabels.rabat
+                ];
+                if (showDiscountedPriceColumn) {
+                    levelThreeHeader.push(nestedLabels.discountedPrice);
+                }
+                levelThreeHeader.push(nestedLabels.totalPrice);
+                if (!isReservationDetails) {
+                    levelThreeHeader.push('');
+                }
+
+                var sortedParentGroups = Array.from(groups.values()).sort(function (left, right) {
+                    var productNumberComparison = compareNestedText(left.productNumber, right.productNumber);
+                    if (productNumberComparison !== 0) {
+                        return productNumberComparison;
+                    }
+
+                    var productNameComparison = compareNestedText(left.productName, right.productName);
+                    if (productNameComparison !== 0) {
+                        return productNameComparison;
+                    }
+
+                    return Number(right.isM2Like) - Number(left.isM2Like);
+                });
+
+                var content = '';
+                sortedParentGroups.forEach(function (parentGroup, parentIndex) {
+                    var parentTargetId = 'detailsNestedLevelOne-' + parentIndex;
+                    var parentExpanded = expandedTargets.has(parentTargetId);
+                    content += `
+                        <tr class="sales-details__nested-parent">
+                            <td class="sales-details__nested-toggle-column">
+                                <button type="button" class="sales-details__nested-expand js-nested-toggle" data-nested-target="${parentTargetId}" aria-expanded="${parentExpanded}" aria-label="${escapeNestedHtml(nestedLabels.size)}">${parentExpanded ? '▾' : '▸'}</button>
+                            </td>
+                            <td>${escapeNestedHtml(parentGroup.productNumber)}</td>
+                            <td>${escapeNestedHtml(parentGroup.productName)}</td>
+                            <td>${formatNestedQuantityOrM2(parentGroup.isM2Like, parentGroup.quantity, parentGroup.m2Total)}</td>
+                            <td>${buildNestedSharedPrice(parentGroup.rows)}</td>
+                            <td>${buildNestedGroupEditor(parentGroup.rows, 'rabat')}</td>
+                            ${showDiscountedPriceColumn ? `<td>${buildNestedGroupEditor(parentGroup.rows, 'discountedPrice')}</td>` : ''}
+                            <td>${formatNestedDecimal(parentGroup.totalPrice)}€</td>
+                        </tr>
+                        <tr id="${parentTargetId}" class="sales-details__nested-child" ${parentExpanded ? '' : 'hidden'}>
+                            <td colspan="${nestedLevelOneColumnCount}">
+                                <table class="sales-details__nested-level-two">
+                                    <thead>
+                                        <tr>
+                                            <th class="sales-details__nested-toggle-column"></th>
+                                            <th>${escapeNestedHtml(nestedLabels.size)}</th>
+                                            <th>${escapeNestedHtml(nestedLabels.m2)}</th>
+                                            <th>${escapeNestedHtml(nestedLabels.quantity)}</th>
+                                            <th>${escapeNestedHtml(nestedLabels.quantityOrM2)}</th>
+                                            <th>${escapeNestedHtml(nestedLabels.generalPrice)}</th>
+                                            <th>${escapeNestedHtml(nestedLabels.rabat)}</th>
+                                            ${showDiscountedPriceColumn ? `<th>${escapeNestedHtml(nestedLabels.discountedPrice)}</th>` : ''}
+                                            <th>${escapeNestedHtml(nestedLabels.totalPrice)}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                    Array.from(parentGroup.sizeGroups.values())
+                        .sort(compareNestedSizes)
+                        .forEach(function (sizeGroup, sizeIndex) {
+                        var sizeTargetId = parentTargetId + '-size-' + sizeIndex;
+                        var sizeExpanded = expandedTargets.has(sizeTargetId);
+                        content += `
+                            <tr class="sales-details__nested-size">
+                                <td class="sales-details__nested-toggle-column">
+                                    <button type="button" class="sales-details__nested-expand js-nested-toggle" data-nested-target="${sizeTargetId}" aria-expanded="${sizeExpanded}" aria-label="${escapeNestedHtml(nestedLabels.model)}">${sizeExpanded ? '▾' : '▸'}</button>
+                                </td>
+                                <td>${escapeNestedHtml(sizeGroup.size)}</td>
+                                <td>${parentGroup.isM2Like ? formatNestedDecimal(sizeGroup.m2PerUnit) : ''}</td>
+                                <td>${Math.trunc(parseNestedNumber(sizeGroup.quantity))}</td>
+                                <td>${formatNestedQuantityOrM2(parentGroup.isM2Like, sizeGroup.quantity, sizeGroup.m2Total)}</td>
+                                <td>${buildNestedSharedPrice(sizeGroup.rows)}</td>
+                                <td>${buildNestedGroupEditor(sizeGroup.rows, 'rabat')}</td>
+                                ${showDiscountedPriceColumn ? `<td>${buildNestedGroupEditor(sizeGroup.rows, 'discountedPrice')}</td>` : ''}
+                                <td>${formatNestedDecimal(sizeGroup.totalPrice)}€</td>
+                            </tr>
+                            <tr id="${sizeTargetId}" class="sales-details__nested-leaf-host" ${sizeExpanded ? '' : 'hidden'}>
+                                <td colspan="${nestedLevelTwoColumnCount}">
+                                    <table class="sales-details__nested-level-three">
+                                        <thead>
+                                            <tr>${levelThreeHeader.map(header => `<th>${escapeNestedHtml(header)}</th>`).join('')}</tr>
+                                        </thead>
+                                        <tbody>`;
+
+                        sizeGroup.rows
+                            .sort(function (left, right) {
+                                var modelComparison = compareNestedText(left.model, right.model);
+                                return modelComparison !== 0
+                                    ? modelComparison
+                                    : compareNestedText(left.color, right.color);
+                            })
+                            .forEach(function (leafRow) {
+                            var rowClasses = ['sales-details__nested-leaf'];
+                            if (leafRow.isDzak) {
+                                rowClasses.push('sales-details__nested-leaf--dzak');
+                            }
+                            if (leafRow.isDirect) {
+                                rowClasses.push('sales-details__nested-leaf--direct');
+                            }
+                            if (leafRow.isNegative) {
+                                rowClasses.push('sales-details__nested-leaf--negative');
+                            }
+                            if (leafRow.isDisabled) {
+                                rowClasses.push('sales-details__nested-leaf--disabled');
+                            }
+
+                            var cells = [
+                                escapeNestedHtml(leafRow.model),
+                                escapeNestedHtml(leafRow.color),
+                                parentGroup.isM2Like
+                                    ? `<span class="js-nested-m2-total" data-nested-sale-id="${leafRow.saleId}">${formatNestedDecimal(leafRow.m2Total)}</span>`
+                                    : '',
+                                buildNestedEditableInput(leafRow, 'quantity', Math.trunc(leafRow.quantity), leafRow.quantityReadOnly, '1'),
+                                buildNestedEditableInput(leafRow, 'rabat', formatNestedDecimal(leafRow.rabat), leafRow.rabatReadOnly, '0.01')
+                            ];
+                            if (showDiscountedPriceColumn) {
+                                cells.push(buildNestedEditableInput(leafRow, 'discountedPrice', formatNestedDecimal(leafRow.discountedPrice), leafRow.discountedPriceReadOnly, '0.01'));
+                            }
+                            cells.push(`<span class="js-nested-total-price" data-nested-sale-id="${leafRow.saleId}">${formatNestedDecimal(leafRow.totalPrice)}€</span>`);
+                            if (!isReservationDetails) {
+                                cells.push(leafRow.href
+                                    ? `<a class="sales-details__nested-edit-link" href="${escapeNestedHtml(leafRow.href)}" title="${escapeNestedHtml(nestedLabels.edit)}" aria-label="${escapeNestedHtml(nestedLabels.edit)}"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>`
+                                    : '');
+                            }
+
+                            content += `<tr class="${rowClasses.join(' ')}">${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+                            });
+
+                        content += `
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>`;
+                        });
+
+                    content += `
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>`;
+                });
+
+                detailsNestedTableBody.innerHTML = content;
+            }
+
+            function synchronizeDetailsViewState(useNestedView) {
+                var currentUrl = new URL(window.location.href);
+                if (useNestedView) {
+                    currentUrl.searchParams.delete('detailsView');
+                } else {
+                    currentUrl.searchParams.set('detailsView', 'detailed');
+                }
+
+                window.history.replaceState(
+                    window.history.state,
+                    document.title,
+                    currentUrl.pathname + currentUrl.search + currentUrl.hash);
+
+                document.querySelectorAll('.sales-details__edit-sale-link').forEach(function (editLink) {
+                    var editUrl = new URL(editLink.href, window.location.origin);
+                    var returnUrl = editUrl.searchParams.get('returnUrl');
+                    if (!returnUrl) {
+                        return;
+                    }
+
+                    var detailsReturnUrl = new URL(returnUrl, window.location.origin);
+                    if (useNestedView) {
+                        detailsReturnUrl.searchParams.delete('detailsView');
+                    } else {
+                        detailsReturnUrl.searchParams.set('detailsView', 'detailed');
+                    }
+
+                    var localReturnUrl = detailsReturnUrl.pathname + detailsReturnUrl.search + detailsReturnUrl.hash;
+                    try {
+                        // The route helper encodes this value once when the Edit URL is generated.
+                        localReturnUrl = decodeURIComponent(localReturnUrl);
+                    } catch (_) {
+                        // Keep the existing path if a malformed legacy query value is encountered.
+                    }
+
+                    editUrl.searchParams.set('returnUrl', localReturnUrl);
+                    editLink.href = editUrl.toString();
+                });
+            }
+
+            function setDetailsViewMode(useNestedView) {
+                detailsViewMode.classList.toggle('sales-details__view-mode--nested', useNestedView);
+                detailsViewModeToggle.setAttribute('aria-checked', useNestedView ? 'true' : 'false');
+                detailsDetailedMode.hidden = useNestedView;
+                detailsNestedMode.hidden = !useNestedView;
+                synchronizeDetailsViewState(useNestedView);
+
+                if (useNestedView) {
+                    buildNestedDetailsTable();
+                    $('#detailsSaveChangesToolbar').appendTo(detailsNestedSaveToolbar);
+                    detailsNestedSaveToolbar.hidden = false;
+                    return;
+                }
+
+                detailsNestedSaveToolbar.hidden = true;
+                moveSaveChangesToDataTableToolbar();
+                table.columns.adjust().draw(false);
+            }
+
+            detailsViewModeToggle.addEventListener('click', function () {
+                setDetailsViewMode(!detailsViewMode.classList.contains('sales-details__view-mode--nested'));
+            });
+
+            $('#detailsNestedTableBody').on('click', '.js-nested-toggle', function () {
+                var target = document.getElementById(this.dataset.nestedTarget);
+                if (!target) {
+                    return;
+                }
+
+                var isExpanded = this.getAttribute('aria-expanded') === 'true';
+                this.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
+                this.textContent = isExpanded ? '▸' : '▾';
+                target.hidden = isExpanded;
+            });
+
+            $('#detailsNestedTableBody').on('click', '.sales-details__nested-edit-link', persistNestedExpandedState);
+            $(document).on('click', '.sales-details__edit-sale-link', persistNestedExpandedState);
+
+            function getInputValue(input) {
+                if (!input || input.value.trim() === '') {
+                    return null;
+                }
+
+                var value = window.InventarNumber.parseUiNumber(input.value);
+                return Number.isFinite(value) ? value : null;
+            }
+
+            function setInputValidity(input, valid, message) {
+                if (!input) {
+                    return;
+                }
+
+                input.classList.toggle('is-invalid', !valid);
+                input.setCustomValidity(valid ? '' : message);
+            }
+
+            function setCellSortAndSearch(cell, value) {
+                if (!cell) {
+                    return;
+                }
+
+                var normalizedValue = Number(value).toFixed(2);
+                cell.dataset.order = normalizedValue;
+                cell.dataset.search = normalizedValue;
+                table.cell(cell).invalidate('dom');
+            }
+
+            function persistInputValue(input) {
+                if (input) {
+                    // DataTables reads the HTML attribute when a row is invalidated or redrawn.
+                    input.setAttribute('value', input.value);
+                }
+            }
+
+            function syncReceiptSaleValue(row, field, value) {
+                var modelIndex = row.dataset.saleModelIndex;
+                document.querySelectorAll('#receiptSaleModelTemplates [data-sale-model-index="' + modelIndex + '"][data-sale-model-field="' + field + '"]')
+                    .forEach(function (input) {
+                        input.value = value;
+                    });
+            }
+
+            function calculateM2Total(row, quantity) {
+                if (row.dataset.perM2 !== 'true') {
+                    return 0;
+                }
+
+                var width = Number(row.dataset.width) || 0;
+                var length = Number(row.dataset.length) || 0;
+                return roundCurrency(roundCurrency((width * length) / 10000) * quantity);
+            }
+
+            function calculateLineTotal(row, quantity, rabat, m2Total) {
+                var price = window.InventarNumber.parseUiNumber(row.dataset.price);
+                var baseAmount;
+
+                if (row.dataset.poMjeri === 'true') {
+                    var length = Number(row.dataset.length) || 0;
+                    baseAmount = price * (Math.max(length, 100) / 100) * quantity;
+                } else if (row.dataset.perM2 === 'true') {
+                    baseAmount = price * m2Total;
+                } else {
+                    baseAmount = price * quantity;
+                }
+
+                return roundCurrency(roundCurrency(baseAmount) * (1 - rabat / 100));
+            }
+
+            function updateDetailsRow(row, source) {
+                var quantityInput = row.querySelector('.js-sale-quantity');
+                var rabatInput = row.querySelector('.js-sale-rabat');
+                var discountedPriceInput = row.querySelector('.js-sale-discounted-price');
+                var quantity = getInputValue(quantityInput);
+                var rabat = rabatInput
+                    ? getInputValue(rabatInput)
+                    : window.InventarNumber.parseUiNumber(row.dataset.rabat);
+                var price = window.InventarNumber.parseUiNumber(row.dataset.price);
+
+                var quantityIsValid = Number.isInteger(quantity) && quantity >= 0;
+                setInputValidity(quantityInput, quantityIsValid, invalidQuantityMessage);
+                if (!quantityIsValid) {
+                    return false;
+                }
+
+                var rabatIsValid = rabat !== null && rabat >= 0 && rabat <= 100 && roundCurrency(rabat) === rabat;
+                setInputValidity(rabatInput, rabatIsValid, invalidRabatMessage);
+                if (rabatInput && !rabatIsValid) {
+                    return false;
+                }
+
+                if (discountedPriceInput) {
+                    if (source === 'discountedPrice') {
+                        var discountedPrice = getInputValue(discountedPriceInput);
+                        var discountedPriceIsValid = discountedPrice !== null &&
+                            discountedPrice >= 0 &&
+                            discountedPrice <= price &&
+                            roundCurrency(discountedPrice) === discountedPrice;
+                        setInputValidity(discountedPriceInput, discountedPriceIsValid, invalidDiscountedPriceMessage);
+                        if (!discountedPriceIsValid) {
+                            return false;
+                        }
+
+                        rabat = price === 0 ? 0 : roundCurrency((price - discountedPrice) / price * 100);
+                        rabatInput.value = rabat.toFixed(2);
+                        setInputValidity(rabatInput, true, '');
+                    } else {
+                        discountedPriceInput.value = roundCurrency(price * (1 - rabat / 100)).toFixed(2);
+                        setInputValidity(discountedPriceInput, true, '');
+                    }
+                }
+
+                var m2Total = calculateM2Total(row, quantity);
+                var totalPrice = calculateLineTotal(row, quantity, rabat, m2Total);
+                var isM2Like = row.dataset.productType === 'm2';
+
+                row.dataset.quantityPerM2Value = isM2Like ? quantity.toString() : '0';
+                row.dataset.quantityPerUnitValue = isM2Like ? '0' : quantity.toString();
+                row.dataset.m2Total = m2Total.toFixed(2);
+                row.dataset.totalPrice = totalPrice.toFixed(2);
+
+                persistInputValue(quantityInput);
+                persistInputValue(rabatInput);
+                persistInputValue(discountedPriceInput);
+
+                var m2TotalCell = row.cells[detailsColumns.m2Total];
+                m2TotalCell.textContent = row.dataset.perM2 === 'true' ? m2Total.toFixed(2) : '';
+                setCellSortAndSearch(m2TotalCell, m2Total);
+
+                var quantityCell = row.cells[detailsColumns.quantity];
+                setCellSortAndSearch(quantityCell, quantity);
+                if (rabatInput) {
+                    setCellSortAndSearch(rabatInput.closest('td'), rabat);
+                }
+                if (discountedPriceInput) {
+                    setCellSortAndSearch(discountedPriceInput.closest('td'), discountedPriceInput.value);
+                }
+
+                if (detailsColumns.totalPrice >= 0) {
+                    var totalPriceCell = row.cells[detailsColumns.totalPrice];
+                    totalPriceCell.textContent = totalPrice.toFixed(2) + '€';
+                    totalPriceCell.style.color = totalPrice === 0 ? 'orangered' : '';
+                    setCellSortAndSearch(totalPriceCell, totalPrice);
+                }
+
+                syncReceiptSaleValue(row, 'Quantity', quantity);
+                syncReceiptSaleValue(row, 'Rabat', rabat.toFixed(2));
+                syncReceiptSaleValue(row, 'M2Total', m2Total.toFixed(2));
+                syncReceiptSaleValue(row, 'PriceTotal', totalPrice.toFixed(2));
+
+                updateTotals();
+                return true;
+            }
+
             function updateTotals() {
-                var data = table.rows({ search: 'applied' }).data();
+                if (!showTotals) {
+                    return;
+                }
                 var totalQuantityPerM2 = 0;
                 var totalQuantityPerUnit = 0;
                 var totalM2 = 0;
@@ -418,23 +2170,294 @@
 
                 table.rows({ search: 'applied' }).every(function () {
                     var row = this.node();
-                    var rowData = this.data();
 
                     totalQuantityPerM2 += parseInt(row.dataset.quantityPerM2Value, 10) || 0;
                     totalQuantityPerUnit += parseInt(row.dataset.quantityPerUnitValue, 10) || 0;
-                    totalPrice += window.InventarNumber.parseUiNumber(rowData[11]);
-                    totalM2 += window.InventarNumber.parseUiNumber(rowData[7]);
+                    totalPrice += window.InventarNumber.parseUiNumber(row.dataset.totalPrice);
+                    totalM2 += window.InventarNumber.parseUiNumber(
+                        row.cells[detailsColumns.m2Total]?.textContent);
                 });
 
                 $('#totalQuantityPerM2').text(totalQuantityPerM2);
                 $('#totalQuantityPerUnit').text(totalQuantityPerUnit);
                 $('#totalPrice').text(totalPrice.toFixed(2));
+                $('#totalPrice').css('color', totalPrice === 0 ? 'orangered' : '');
                 $('#totalM2').text(totalM2.toFixed(2));
 
             }
 
+            function setDetailsChangesDirty() {
+                detailsChangesDirty = true;
+                saveDetailsChangesButton.disabled = false;
+            }
+
+            function getNestedSourceInput(row, field) {
+                var selector = field === 'quantity'
+                    ? '.js-sale-quantity'
+                    : field === 'rabat'
+                        ? '.js-sale-rabat'
+                        : '.js-sale-discounted-price';
+                return row.querySelector(selector);
+            }
+
+            function syncNestedRowFromDetailedRow(row, saleId) {
+                var fieldSelectors = {
+                    quantity: '.js-sale-quantity',
+                    rabat: '.js-sale-rabat',
+                    discountedPrice: '.js-sale-discounted-price'
+                };
+
+                Object.entries(fieldSelectors).forEach(function ([field, sourceSelector]) {
+                    var sourceInput = row.querySelector(sourceSelector);
+                    if (!sourceInput) {
+                        return;
+                    }
+
+                    detailsNestedTableBody
+                        .querySelectorAll('.js-nested-sale-input[data-sale-id="' + saleId + '"][data-nested-field="' + field + '"]')
+                        .forEach(function (nestedInput) {
+                            nestedInput.value = sourceInput.value;
+                            nestedInput.classList.toggle('is-invalid', sourceInput.classList.contains('is-invalid'));
+                            nestedInput.setCustomValidity(sourceInput.validationMessage || '');
+                        });
+                });
+
+                var m2Total = row.dataset.perM2 === 'true' ? formatNestedDecimal(row.dataset.m2Total) : '';
+                detailsNestedTableBody
+                    .querySelectorAll('.js-nested-m2-total[data-nested-sale-id="' + saleId + '"]')
+                    .forEach(function (element) {
+                        element.textContent = m2Total;
+                    });
+
+                var totalPrice = formatNestedDecimal(row.dataset.totalPrice) + '€';
+                detailsNestedTableBody
+                    .querySelectorAll('.js-nested-total-price[data-nested-sale-id="' + saleId + '"]')
+                    .forEach(function (element) {
+                        element.textContent = totalPrice;
+                    });
+            }
+
+            function updateNestedInput(input, normalizeAfterUpdate) {
+                var saleId = input.dataset.saleId;
+                var field = input.dataset.nestedField;
+                var sourceRow = document.querySelector('#DetailsTable tbody tr[data-sale-id="' + saleId + '"]');
+                var sourceInput = sourceRow ? getNestedSourceInput(sourceRow, field) : null;
+                if (!sourceRow || !sourceInput) {
+                    return;
+                }
+
+                sourceInput.value = input.value;
+                var updated = updateDetailsRow(sourceRow, field === 'discountedPrice' ? 'discountedPrice' : 'other');
+                setDetailsChangesDirty();
+                syncNestedRowFromDetailedRow(sourceRow, saleId);
+
+                if (!updated) {
+                    return;
+                }
+
+                if (!normalizeAfterUpdate) {
+                    return;
+                }
+
+                if (field === 'quantity') {
+                    sourceInput.value = Math.trunc(getInputValue(sourceInput)).toString();
+                } else {
+                    sourceInput.value = getInputValue(sourceInput).toFixed(2);
+                }
+                persistInputValue(sourceInput);
+                buildNestedDetailsTable(true);
+            }
+
+            function getNestedGroupSourceRows(input) {
+                var rowsBySaleId = new Map();
+                table.rows().every(function () {
+                    var row = this.node();
+                    rowsBySaleId.set(String(row.dataset.saleId), row);
+                });
+
+                return String(input.dataset.nestedSaleIds || '')
+                    .split(',')
+                    .filter(function (saleId) { return saleId.length > 0; })
+                    .map(function (saleId) { return rowsBySaleId.get(saleId); })
+                    .filter(function (row) { return row !== undefined; });
+            }
+
+            function isValidNestedGroupValue(field, value, sourceRows) {
+                if (value === null || value < 0 || roundCurrency(value) !== value) {
+                    return false;
+                }
+
+                if (field === 'rabat') {
+                    return value <= 100;
+                }
+
+                return sourceRows.every(function (row) {
+                    var price = window.InventarNumber.parseUiNumber(row.cells[detailsColumns.price].textContent);
+                    return value <= price;
+                });
+            }
+
+            function applyNestedGroupValue(input, normalizeAfterUpdate) {
+                var field = input.dataset.nestedGroupField;
+                var sourceRows = getNestedGroupSourceRows(input);
+                if (input.value.trim() === '') {
+                    setInputValidity(input, true, '');
+                    if (normalizeAfterUpdate) {
+                        buildNestedDetailsTable(true);
+                    }
+                    return false;
+                }
+
+                var value = getInputValue(input);
+                var isValid = sourceRows.length > 0 && isValidNestedGroupValue(field, value, sourceRows);
+                var invalidMessage = field === 'rabat'
+                    ? invalidRabatMessage
+                    : invalidDiscountedPriceMessage;
+
+                setInputValidity(input, isValid, invalidMessage);
+                if (!isValid) {
+                    return false;
+                }
+
+                sourceRows.forEach(function (sourceRow) {
+                    var sourceInput = getNestedSourceInput(sourceRow, field);
+                    if (!sourceInput || sourceInput.hasAttribute('readonly')) {
+                        return;
+                    }
+
+                    sourceInput.value = value.toFixed(2);
+                    updateDetailsRow(sourceRow, field === 'discountedPrice' ? 'discountedPrice' : 'other');
+                    syncNestedRowFromDetailedRow(sourceRow, sourceRow.dataset.saleId);
+                });
+
+                setDetailsChangesDirty();
+                if (!normalizeAfterUpdate) {
+                    return true;
+                }
+
+                input.value = value.toFixed(2);
+                buildNestedDetailsTable(true);
+                return true;
+            }
+
+            $('#detailsNestedTableBody').on('input', '.js-nested-sale-input', function () {
+                updateNestedInput(this, false);
+            });
+
+            $('#detailsNestedTableBody').on('blur', '.js-nested-sale-input', function () {
+                updateNestedInput(this, true);
+            });
+
+            $('#detailsNestedTableBody').on('input', '.js-nested-group-input', function () {
+                applyNestedGroupValue(this, false);
+            });
+
+            $('#detailsNestedTableBody').on('blur', '.js-nested-group-input', function () {
+                applyNestedGroupValue(this, true);
+            });
+
+            $('#detailsNestedTableBody').on('keydown', '.js-nested-group-input', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    this.blur();
+                }
+            });
+
+            $('#DetailsTable tbody').on('input', '.js-sale-quantity, .js-sale-rabat, .js-sale-discounted-price', function () {
+                var source = this.classList.contains('js-sale-discounted-price') ? 'discountedPrice' : 'other';
+                updateDetailsRow(this.closest('tr'), source);
+                setDetailsChangesDirty();
+            });
+
+            $('#DetailsTable tbody').on('blur', '.js-sale-quantity, .js-sale-rabat, .js-sale-discounted-price', function () {
+                var row = this.closest('tr');
+                if (!updateDetailsRow(row, this.classList.contains('js-sale-discounted-price') ? 'discountedPrice' : 'other')) {
+                    return;
+                }
+
+                if (this.classList.contains('js-sale-quantity')) {
+                    this.value = Math.trunc(getInputValue(this)).toString();
+                } else {
+                    this.value = getInputValue(this).toFixed(2);
+                }
+            });
+
+            function collectDetailsChanges() {
+                var lines = [];
+                var valid = true;
+
+                table.rows().every(function () {
+                    var row = this.node();
+                    var discountedInput = row.querySelector('.js-sale-discounted-price');
+                    if (!updateDetailsRow(row, discountedInput ? 'discountedPrice' : 'other')) {
+                        valid = false;
+                        return;
+                    }
+
+                    lines.push({
+                        id: Number(row.dataset.saleId),
+                        quantity: Math.trunc(getInputValue(row.querySelector('.js-sale-quantity'))),
+                        rabat: row.querySelector('.js-sale-rabat')
+                            ? Number(getInputValue(row.querySelector('.js-sale-rabat')).toFixed(2))
+                            : Number(row.dataset.rabat || 0),
+                        discountedPrice: discountedInput
+                            ? Number(getInputValue(discountedInput).toFixed(2))
+                            : Number(row.dataset.discountedPrice || row.dataset.price || 0)
+                    });
+                });
+
+                return valid ? lines : null;
+            }
+
+            saveDetailsChangesButton.addEventListener('click', async function () {
+                var lines = collectDetailsChanges();
+                if (!lines) {
+                    window.alert(invalidQuantityMessage + ' ' + invalidRabatMessage + ' ' + invalidDiscountedPriceMessage);
+                    return;
+                }
+
+                saveDetailsChangesButton.disabled = true;
+                try {
+                    var response = await fetch('@Url.Action("SaveDetailsChanges", "Sales")', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': document.querySelector('meta[name="request-verification-token"]').content
+                        },
+                        body: JSON.stringify({
+                            customer: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string?)ViewBag.CustomerFullName)),
+                            saleTime: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string?)ViewBag.SaleTimeIso)),
+                            saleDate: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(saleDateIso)),
+                            groupByDay: @isGroupedByDay.ToString().ToLowerInvariant(),
+                            isReservation: isReservationDetails,
+                            lines: lines
+                        })
+                    });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || unableToSaveChangesMessage);
+                    }
+
+                    detailsChangesDirty = false;
+                    table.draw(false);
+                    var savedMessage = document.getElementById('detailsChangesSavedMessage');
+                    savedMessage.hidden = false;
+                    window.setTimeout(function () {
+                        savedMessage.hidden = true;
+                    }, 4500);
+                } catch (error) {
+                    window.alert(error.message || unableToSaveChangesMessage);
+                    saveDetailsChangesButton.disabled = false;
+                }
+            });
+
+            saveDetailsChangesButton.disabled = true;
+
             table.on('draw', function () {
                 updateTotals();
+                buildNestedDetailsTable(
+                    detailsViewMode.classList.contains('sales-details__view-mode--nested'));
 
                 let counter = 1;
                 table.rows({ search: 'applied', order: 'applied' }).every(function () {
@@ -447,13 +2470,25 @@
                 table.draw();
             });
 
+            $('#detailsTypeFilterUnit, #detailsTypeFilterM2').on('change', function () {
+                if (!typeFilterUnit.checked && !typeFilterM2.checked) {
+                    this.checked = true;
+                    return;
+                }
+
+                table.draw();
+            });
+
             updateTotals();
             table.draw();
+
+            setDetailsViewMode(!isEmployeeDetails && new URLSearchParams(window.location.search).get('detailsView') !== 'detailed');
         });
     </script>
         
     <script>
         const warehouseExportLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(warehouseText));
+        const unitExportLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(unitText));
         const kasmirWarehouseValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Models.Tepih.KasmirWarehouseValue));
         const nagradaWarehouseValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Inventar.Models.Tepih.NagradaWarehouseValue));
 
@@ -468,8 +2503,59 @@
                 selectedWarehouses.push(nagradaWarehouseValue);
             }
 
-            return warehouseExportLabel + ': ' + selectedWarehouses.join(' & ');
+            var selectedTypes = [];
+            if (document.getElementById('detailsTypeFilterUnit').checked) {
+                selectedTypes.push(unitExportLabel);
+            }
+            if (document.getElementById('detailsTypeFilterM2').checked) {
+                selectedTypes.push('m2');
+            }
+
+            return warehouseExportLabel + ': ' + selectedWarehouses.join(' & ')
+                + ' | ' + selectedTypes.join(' & ');
         }
+
+        function syncReceiptRowsWithVisibleDetails() {
+            var receiptForm = document.getElementById('receiptForm');
+            if (!receiptForm) {
+                return true;
+            }
+
+            receiptForm.querySelectorAll('[data-receipt-model-input]').forEach(function (input) {
+                input.remove();
+            });
+
+            var table = $('#DetailsTable').DataTable();
+            var selectedModelIndexes = [];
+            table.rows({ search: 'applied', order: 'applied' }).every(function () {
+                selectedModelIndexes.push(this.node().dataset.saleModelIndex);
+            });
+
+            var templates = document.querySelectorAll('#receiptSaleModelTemplates [data-sale-model-index]');
+            selectedModelIndexes.forEach(function (sourceIndex, targetIndex) {
+                templates.forEach(function (template) {
+                    if (template.dataset.saleModelIndex !== sourceIndex) {
+                        return;
+                    }
+
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'model[' + targetIndex + '].' + template.dataset.saleModelField;
+                    input.value = template.value;
+                    input.dataset.receiptModelInput = 'true';
+                    receiptForm.appendChild(input);
+                });
+            });
+
+            receiptForm.querySelector('[name="warehouseSummary"]').value = getWarehouseExportSummary();
+            return selectedModelIndexes.length > 0;
+        }
+
+        $('#receiptForm').on('submit', function (event) {
+            if (!syncReceiptRowsWithVisibleDetails()) {
+                event.preventDefault();
+            }
+        });
 
         function collectDetailsExportPayload() {
             var table = $('#DetailsTable').DataTable();
@@ -478,17 +2564,22 @@
             var rowQuantityPerM2Values = [];
             var rowQuantityPerUnitValues = [];
             var rowPoMjeriValues = [];
+            var rowWarehouseValues = [];
 
-            table.rows({ search: 'applied' }).every(function () {
+            table.rows({ search: 'applied', order: 'applied' }).every(function () {
                 var row = this.node();
                 var rowData = [];
                 $(row).find('td').each(function () {
-                    rowData.push($(this).text().trim());
+                    var inlineInput = $(this).find('.sales-details__inline-input').first();
+                    rowData.push(inlineInput.length
+                        ? (inlineInput.val() || '').toString().trim()
+                        : $(this).text().trim());
                 });
                 data.push(rowData);
                 rowQuantityPerM2Values.push(parseInt(row?.dataset.quantityPerM2Value || '0', 10) || 0);
                 rowQuantityPerUnitValues.push(parseInt(row?.dataset.quantityPerUnitValue || '0', 10) || 0);
                 rowPoMjeriValues.push(row?.dataset.poMjeri === 'true');
+                rowWarehouseValues.push(row?.dataset.warehouse || '');
             });
 
             // Remove last column (actions)
@@ -511,7 +2602,8 @@
 
             // Heading text from h2 and h4
             var h2Text = $('h2').text().trim();
-            var h4Text = $('h4').text().trim() + ' | ' + getWarehouseExportSummary();
+            // The server derives warehouse and product-type text from the exported rows.
+            var h4Text = $('h4').text().trim();
 
             // Column headers excluding last
             var headers = [];
@@ -530,9 +2622,13 @@
                 TotalQuantityPerUnit: totalQuantityPerUnit,
                 TotalM2: totalM2,
                 TotalPrice: totalPrice,
+                BuyerName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string?)ViewBag.CustomerFullName)),
+                SaleTime: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string?)ViewBag.SaleTimeIso)),
+                IsSeparatedSale: @((!isGroupedByDay).ToString().ToLowerInvariant()),
                 RowQuantityPerM2Values: rowQuantityPerM2Values,
                 RowQuantityPerUnitValues: rowQuantityPerUnitValues,
-                RowPoMjeriValues: rowPoMjeriValues
+                RowPoMjeriValues: rowPoMjeriValues,
+                RowWarehouseValues: rowWarehouseValues
             };
         }
 
@@ -543,13 +2639,31 @@
                 contentType: 'application/json',
                 data: JSON.stringify(collectDetailsExportPayload()),
                 xhrFields: { responseType: 'blob' },
-                success: function (blob) {
+                success: function (blob, _status, xhr) {
                     var link = document.createElement('a');
                     link.href = window.URL.createObjectURL(blob);
-                    link.download = fileName;
+                    link.download = getExportFileName(xhr, fileName);
                     link.click();
+                    window.setTimeout(function () {
+                        window.URL.revokeObjectURL(link.href);
+                    }, 0);
                 }
             });
+        }
+
+        function getExportFileName(xhr, fallbackFileName) {
+            var contentDisposition = xhr.getResponseHeader('content-disposition') || '';
+            var encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+            if (encodedMatch) {
+                try {
+                    return decodeURIComponent(encodedMatch[1]);
+                } catch {
+                    return fallbackFileName;
+                }
+            }
+
+            var simpleMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+            return simpleMatch ? simpleMatch[1] : fallbackFileName;
         }
 
         $('#downloadDetailsPDF').on('click', function () {
@@ -563,7 +2677,8 @@
     </script>
     <style>
         #DetailsTable thead tr:first-child th {
-            background-color: khaki;
+            background: linear-gradient(135deg, #e5f0ef 0%, #efe0f1 100%);
+            color: #24343a;
         }
 
         .sale-row--direct td {
